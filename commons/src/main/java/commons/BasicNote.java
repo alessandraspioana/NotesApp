@@ -1,8 +1,11 @@
 package commons;
 
+import jakarta.persistence.Id;
+
 import java.util.Objects;
 
 public class BasicNote implements Note {
+    @Id
     private String title;
     private String content;
 
