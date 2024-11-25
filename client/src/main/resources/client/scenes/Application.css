@@ -1,0 +1,13 @@
+.root {
+    -fx-background-color: rgba(17, 17, 17, 0.91);
+}
+.label {
+    -fx-padding: 10px 15px 10px 15px;
+    -fx-background-color: rgb(90, 54, 255);
+    -fx-text-fill: white;
+}
+.text-area {
+    -fx-control-inner-background: #5a36ff;
+    -fx-text-fill: white;
+    -fx-highlight-text-fill: black;
+}
