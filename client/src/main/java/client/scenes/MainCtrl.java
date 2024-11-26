@@ -17,41 +17,46 @@ package client.scenes;
 
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.util.Pair;
+import javafx.scene.image.Image;
+
+import java.awt.*;
+import java.net.URL;
 
 public class MainCtrl {
 
-    private Stage primaryStage;
+    private Stage stage;
+    private Scene scene;
 
-    private QuoteOverviewCtrl overviewCtrl;
-    private Scene overview;
+    /**
+     * this method initializes the stage
+     * @param stage this is a stage object
+     * @param nodes this is a Notes Controller and Parent pair object
+     */
+    public void initialize(Stage stage, Pair<NotesCtrl, Parent> nodes) {
+        this.stage = stage;
+        scene = new Scene(nodes.getValue(), Color.BLUE);
 
-    private AddQuoteCtrl addCtrl;
-    private Scene add;
+        String css = this.getClass().getResource("application.css").toExternalForm();
+        scene.getStylesheets().add(css);
+        stage.getIcons().add(new Image("client/scenes/V3.PNG"));
 
-    public void initialize(Stage primaryStage, Pair<QuoteOverviewCtrl, Parent> overview,
-            Pair<AddQuoteCtrl, Parent> add) {
-        this.primaryStage = primaryStage;
-        this.overviewCtrl = overview.getKey();
-        this.overview = new Scene(overview.getValue());
 
-        this.addCtrl = add.getKey();
-        this.add = new Scene(add.getValue());
+        /// these lines of code make it so the app icon shows up on mac
+        URL url = getClass().getResource("V3.PNG");
+        if (url == null) {
+            System.out.println("Resource not found!");
+        } else {
+            System.out.println("Resource loaded successfully: " + url);
+            java.awt.Image dockIcon = Toolkit.getDefaultToolkit().getImage(url);
+            Taskbar.getTaskbar().setIconImage(dockIcon);
+        }
 
-        showOverview();
-        primaryStage.show();
-    }
+        stage.setTitle("NetNote");
 
-    public void showOverview() {
-        primaryStage.setTitle("Quotes: Overview");
-        primaryStage.setScene(overview);
-        overviewCtrl.refresh();
-    }
-
-    public void showAdd() {
-        primaryStage.setTitle("Quotes: Adding Quote");
-        primaryStage.setScene(add);
-        add.setOnKeyPressed(e -> addCtrl.keyPressed(e));
+        this.stage.setScene(scene);
+        this.stage.show();
     }
 }
