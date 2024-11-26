@@ -32,15 +32,26 @@ public class Main extends Application {
     private static final Injector INJECTOR = createInjector(new MyModule());
     private static final MyFXML FXML = new MyFXML(INJECTOR);
 
+    /**
+     * this method just starts upp the app
+     * @param args idk
+     * @throws URISyntaxException idk
+     * @throws IOException idk
+     */
     public static void main(String[] args) throws URISyntaxException, IOException {
         launch();
     }
 
+    /**
+     * this starts up the stage
+     * @param primaryStage this is a stage that we input
+     * @throws Exception idk
+     */
     @Override
     public void start(Stage primaryStage) throws Exception {
 
         var nodes = FXML.load(NotesCtrl.class, "client", "scenes", "Notes.fxml");
-        primaryStage.setTitle("NetNote");
+
 
         var mainCtrl = INJECTOR.getInstance(MainCtrl.class);
         mainCtrl.initialize(primaryStage, nodes);

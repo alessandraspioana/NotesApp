@@ -20,21 +20,43 @@ import javafx.scene.Scene;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.util.Pair;
+import javafx.scene.image.Image;
+
+import java.awt.*;
+import java.net.URL;
 
 public class MainCtrl {
 
     private Stage stage;
     private Scene scene;
 
+    /**
+     * this method initializes the stage
+     * @param stage this is a stage object
+     * @param nodes this is a Notes Controller and Parent pair object
+     */
     public void initialize(Stage stage, Pair<NotesCtrl, Parent> nodes) {
         this.stage = stage;
         scene = new Scene(nodes.getValue(), Color.BLUE);
+
         String css = this.getClass().getResource("application.css").toExternalForm();
         scene.getStylesheets().add(css);
+        stage.getIcons().add(new Image("client/scenes/V3.PNG"));
+
+
+        /// these lines of code make it so the app icon shows up on mac
+        URL url = getClass().getResource("V3.PNG");
+        if (url == null) {
+            System.out.println("Resource not found!");
+        } else {
+            System.out.println("Resource loaded successfully: " + url);
+            java.awt.Image dockIcon = Toolkit.getDefaultToolkit().getImage(url);
+            Taskbar.getTaskbar().setIconImage(dockIcon);
+        }
+
+        stage.setTitle("NetNote");
+
         this.stage.setScene(scene);
         this.stage.show();
     }
-
-
-
 }
