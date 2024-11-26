@@ -33,17 +33,28 @@ public class Main extends Application {
     private static final MyFXML FXML = new MyFXML(INJECTOR);
 
     /**
-     * this method just starts upp the app
-     * @param args idk
-     * @throws URISyntaxException idk
-     * @throws IOException idk
+     * this method just starts upp the app in a try-catch block
+     * @param args command-line arguments
+     * @throws URISyntaxException if there is an error with URI syntax during application startup.
+     * @throws IOException if an I/O error occurs during application startup.
      */
     public static void main(String[] args) throws URISyntaxException, IOException {
-        launch();
+        try {
+            launch();
+        }
+        catch(Exception error){
+                error.printStackTrace();
+        }
+        finally{
+            System.exit(0);
+        }
     }
 
     /**
-     * this starts up the stage
+     * this starts up the stage (JavaFX application)
+     * This method is called when the application is launched. It loads the FXML for the notes scene,
+     * initializes the {@link MainCtrl} controller, and sets up the primary stage with the loaded scene.
+     *
      * @param primaryStage this is a stage that we input
      * @throws Exception idk
      */

@@ -44,14 +44,18 @@ public class MainCtrl {
         stage.getIcons().add(new Image("client/scenes/V3.PNG"));
 
 
-        /// these lines of code make it so the app icon shows up on mac
-        URL url = getClass().getResource("V3.PNG");
-        if (url == null) {
-            System.out.println("Resource not found!");
-        } else {
-            System.out.println("Resource loaded successfully: " + url);
-            java.awt.Image dockIcon = Toolkit.getDefaultToolkit().getImage(url);
-            Taskbar.getTaskbar().setIconImage(dockIcon);
+        /// these lines of code make it so the app icon shows up on Mac
+        String nameOfOs = System.getProperty("os.name");
+        if (nameOfOs.contains("Mac")) {
+
+            URL url = getClass().getResource("V3.PNG");
+            if (url == null) {
+                System.out.println("Resource not found!");
+            } else {
+                System.out.println("Resource loaded successfully: " + url);
+                java.awt.Image dockIcon = Toolkit.getDefaultToolkit().getImage(url);
+                Taskbar.getTaskbar().setIconImage(dockIcon);
+            }
         }
 
         stage.setTitle("NetNote");
