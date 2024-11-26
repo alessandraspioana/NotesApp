@@ -4,12 +4,9 @@ package client.scenes;
 import client.services.MarkdownService;
 import jakarta.inject.Inject;
 import javafx.fxml.FXML;
-import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.web.WebView;
-import org.commonmark.node.Node;
-import org.commonmark.parser.Parser;
-import org.commonmark.renderer.html.HtmlRenderer;
+
 
 /**
  * this sets up the text area and label for now
