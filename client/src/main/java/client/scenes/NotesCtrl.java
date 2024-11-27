@@ -9,7 +9,7 @@ import javafx.scene.web.WebView;
 
 
 /**
- * this sets up the text area and label for now
+ * this sets up the text area and WebView for now
  * (in general it will set up all the objects in the scene)
  * and it contains the click method that takes the text from the text area
  * and puts it into the label
@@ -63,7 +63,6 @@ public class NotesCtrl {
     private void updatePreview(String markdownText) {
         try {
             String renderedHtml = markdownService.renderMarkdown(markdownText);
-
 
             webView.getEngine().loadContent(renderedHtml);
 
