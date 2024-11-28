@@ -15,6 +15,7 @@
  */
 package client;
 
+import client.services.MarkdownService;
 import com.google.inject.Binder;
 import com.google.inject.Module;
 import com.google.inject.Scopes;
@@ -24,11 +25,17 @@ import client.scenes.MainCtrl;
 public class MyModule implements Module {
 
     /**
-     * idk how this works i just know you need it
-     * @param binder idk
+     *Configures dependency injection bindings for the application.
+     *Binds the following components as singletons:
+     *MainCtrl - Main application controller.
+     *MarkdownService - Service for rendering Markdown.
+     *
+     *@param binder the {@link Binder} to configure bindings.
      */
     @Override
     public void configure(Binder binder) {
         binder.bind(MainCtrl.class).in(Scopes.SINGLETON);
+        binder.bind(MarkdownService.class).in(Scopes.SINGLETON); // Register MarkdownService
+
     }
 }

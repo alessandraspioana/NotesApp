@@ -7,7 +7,7 @@
     -fx-text-fill: white;
 }
 .text-area {
-    -fx-control-inner-background: #5a36ff;
-    -fx-text-fill: white;
+    -fx-control-inner-background: white;
+    -fx-text-fill: black;
     -fx-highlight-text-fill: black;
 }
