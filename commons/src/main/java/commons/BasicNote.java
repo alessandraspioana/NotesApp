@@ -1,0 +1,82 @@
+package commons;
+
+import jakarta.persistence.Id;
+
+import java.util.Objects;
+
+public class BasicNote implements Note {
+    @Id
+    private String title;
+    private String content;
+
+    /**
+     * The BasicNote constructor, title has to be passed as a parameter,
+     * the content will be initialized to an empty String
+     * @param startTitle the title of the created note
+     */
+    public BasicNote(String startTitle) {
+        title = startTitle;
+        content = "";
+    }
+
+    /**
+     * get the note's title
+     *
+     * @return the title as a String
+     */
+    @Override
+    public String getTitle() {
+        return title;
+    }
+
+    /**
+     * set the note's title
+     *
+     * @param newTitle the new title for the note
+     */
+    @Override
+    public void setTitle(String newTitle) {
+        title = newTitle;
+    }
+
+    /**
+     * get the note's content
+     *
+     * @return the content as a String
+     */
+    @Override
+    public String getContent() {
+        return content;
+    }
+
+    /**
+     * set the note's content
+     *
+     * @param newContent the new content for the note
+     */
+    @Override
+    public void setContent(String newContent) {
+        content = newContent;
+    }
+
+    /**
+     * checks if two note objects are equal
+     * @param o the object to check against
+     * @return true if equal, 0 otherwise
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        BasicNote basicNote = (BasicNote) o;
+        return Objects.equals(title, basicNote.title) && Objects.equals(content, basicNote.content);
+    }
+
+    /**
+     * the standard hashCode method
+     * @return the note's hash code
+     */
+    @Override
+    public int hashCode() {
+        return Objects.hash(title, content);
+    }
+}
