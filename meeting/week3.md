@@ -13,12 +13,11 @@ z| Key           | Value  |
 #### 2. Check - in : How is everyone doing ? (1 min)
     - it was really windy
 #### 3. Announcements by the team (3 min )
-    -
+    - the team announced that some issues have already been divided throughout the team members, and also a few hundred lines of code have already been written
 #### 4. Approval of the agenda - Does anyone have any additions ? (1 min)
     - no additions
-
 #### 5. Approval of last minutes - Did everyone read the minutes from the previous meeting ? (1 min)
-
+    - everyone had seen and read the previous meeting's notes
 #### 6. Announcements by the TA (4 min)
     - make sure coc is smart
     - remember about knockout criteria
