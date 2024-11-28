@@ -39,7 +39,7 @@ public class MainCtrl {
         this.stage = stage;
         scene = new Scene(nodes.getValue(), Color.BLUE);
 
-        String css = this.getClass().getResource("application.css").toExternalForm();
+        String css = this.getClass().getResource("Application.css").toExternalForm();
         scene.getStylesheets().add(css);
         stage.getIcons().add(new Image("client/scenes/V3.png"));
 
