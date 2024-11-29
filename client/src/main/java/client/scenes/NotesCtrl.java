@@ -4,9 +4,16 @@ package client.scenes;
 import client.services.MarkdownService;
 import jakarta.inject.Inject;
 import javafx.fxml.FXML;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.web.WebView;
 
+import javafx.event.ActionEvent;
+import java.lang.reflect.Array;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * this sets up the text area and WebView for now
@@ -15,6 +22,9 @@ import javafx.scene.web.WebView;
  * and puts it into the label
  */
 public class NotesCtrl {
+
+    @FXML
+    private TextField searchBar;
 
     @FXML
     private TextArea textArea;
@@ -29,6 +39,11 @@ public class NotesCtrl {
      * The {@link MarkdownService} used to convert Markdown text to HTML.
      */
     private final MarkdownService markdownService;
+
+    @FXML
+    private ListView<String> notesList;
+
+    ArrayList<String> notes = new ArrayList<>(Arrays.asList("Notes", "Notes2", "WDT Notes", "CSEP", "Cooking Recipes", "Uni Stuff"));
 
     /**
      * Constructs a new {@code NotesCtrl} with the given {@link MarkdownService}.
@@ -52,6 +67,8 @@ public class NotesCtrl {
 
         // Render initial empty state
         updatePreview("");
+
+        notesList.getItems().addAll(notes);
     }
 
 
@@ -70,6 +87,33 @@ public class NotesCtrl {
             webView.getEngine().loadContent("<p>Error rendering Markdown: " + e.getMessage() + "</p>");
         }
     }
+
+    @FXML
+    void search(ActionEvent event) {
+        notesList.getItems().clear();
+        notesList.getItems().addAll(searchFunction(searchBar.getText(), notes));
+    }
+
+    private List<String> searchFunction(String text, List<String> notes) {
+        String[] split = text.trim().split(" ");
+
+        List<String> result = new ArrayList<>();
+
+        for (String note : notes) {
+            boolean match = false;
+            for (String searchWord : split){
+                if(note.toLowerCase().contains(searchWord.toLowerCase())){
+                    match = true;
+                    break;
+                }
+            }
+
+            if(match) result.add(note);
+        }
+
+        return result;
+    }
+
 }
 
 
