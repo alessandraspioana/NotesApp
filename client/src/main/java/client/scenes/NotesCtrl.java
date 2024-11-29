@@ -10,7 +10,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.web.WebView;
 
 import javafx.event.ActionEvent;
-import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
