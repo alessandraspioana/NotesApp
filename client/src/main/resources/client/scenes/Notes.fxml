@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.layout.Pane?>
 <?import javafx.scene.web.WebView?>
@@ -7,9 +8,11 @@
 <Pane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="400.0" prefWidth="600.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.NotesCtrl">
    <children>
       <!-- Markdown Editor -->
-      <TextArea fx:id="textArea" layoutX="60.0" layoutY="110.0" prefHeight="181.0" prefWidth="218.0" />
+      <TextArea fx:id="textArea" layoutX="25.0" layoutY="76.0" prefHeight="215.0" prefWidth="262.0" />
 
       <!-- Markdown Preview -->
-      <WebView fx:id="webView" layoutX="300.0" layoutY="110.0" prefHeight="181.0" prefWidth="218.0" />
+      <WebView fx:id="webView" layoutX="293.0" layoutY="76.0" prefHeight="215.0" prefWidth="262.0" />
+      <CheckBox fx:id="checkBox" layoutX="256.0" layoutY="41.0" mnemonicParsing="false" onAction="#showErrors" text="Show Errors" />
+      <TextArea fx:id="errorBox" layoutX="115.0" layoutY="303.0" prefHeight="83.0" prefWidth="346.0" visible="false" />
    </children>
 </Pane>

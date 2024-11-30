@@ -27,6 +27,8 @@ import com.google.inject.Injector;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
+import client.utils.ServerUtils;
+
 public class Main extends Application {
 
     private static final Injector INJECTOR = createInjector(new MyModule());
@@ -61,8 +63,16 @@ public class Main extends Application {
     @Override
     public void start(Stage primaryStage) throws Exception {
 
-        var nodes = FXML.load(NotesCtrl.class, "client", "scenes", "Notes.fxml");
+        var serverUtils = INJECTOR.getInstance(ServerUtils.class);
 
+        ///this pops up an error message if the server is not started when the client is trying to be ran
+        if(!serverUtils.isServerAvailable()) {
+            var msg = "Server needs to be started before the client, but it does not seem to be available. Shutting down.";
+            System.err.println(msg);
+            return;
+        }
+
+        var nodes = FXML.load(NotesCtrl.class, "client", "scenes", "Notes.fxml");
 
         var mainCtrl = INJECTOR.getInstance(MainCtrl.class);
         mainCtrl.initialize(primaryStage, nodes);
