@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
@@ -26,6 +27,8 @@
       <ListView fx:id="notesList" layoutY="-1.0" prefHeight="262.0" prefWidth="135.0" />
 
       <!-- Search button -->
-      <Button layoutX="397.0" layoutY="14.0" mnemonicParsing="false" text="Search" onAction="#search" />
+      <Button layoutX="397.0" layoutY="14.0" mnemonicParsing="false" onAction="#search" text="Search" />
+      <CheckBox fx:id="checkBox" layoutX="308.0" layoutY="62.0" mnemonicParsing="false" onAction="#showErrors" text="Show Errors" textFill="WHITE" />
+      <TextArea fx:id="errorBox" layoutX="194.0" layoutY="313.0" prefHeight="66.0" prefWidth="338.0" visible="false" />
    </children>
 </Pane>
