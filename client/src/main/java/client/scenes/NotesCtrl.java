@@ -127,6 +127,7 @@ public class NotesCtrl {
      */
     public void showErrors() {
         if(checkBox.isSelected()) {
+            
             errorBox.setVisible(true);
             textArea.setEditable(false);
 
