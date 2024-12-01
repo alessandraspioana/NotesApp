@@ -1,14 +1,18 @@
 package commons;
 
-import jakarta.persistence.Id;
-
+import jakarta.persistence.*;
 import java.util.Objects;
 
+@Entity
 public class BasicNote implements Note {
+
     @Id
     private String title;
     private String content;
 
+    @ManyToOne
+    @JoinColumn(name = "collectionId", insertable = false, updatable = false)
+    private Collection collection;
     /**
      * The BasicNote constructor, title has to be passed as a parameter,
      * the content will be initialized to an empty String
@@ -17,6 +21,10 @@ public class BasicNote implements Note {
     public BasicNote(String startTitle) {
         title = startTitle;
         content = "";
+    }
+
+    public BasicNote() {
+        //no-argument constructor
     }
 
     /**
@@ -59,17 +67,23 @@ public class BasicNote implements Note {
         content = newContent;
     }
 
+
     /**
      * checks if two note objects are equal
      * @param o the object to check against
      * @return true if equal, 0 otherwise
      */
+
+
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         BasicNote basicNote = (BasicNote) o;
         return Objects.equals(title, basicNote.title) && Objects.equals(content, basicNote.content);
     }
+
+
 
     /**
      * the standard hashCode method
@@ -79,4 +93,5 @@ public class BasicNote implements Note {
     public int hashCode() {
         return Objects.hash(title, content);
     }
+
 }
