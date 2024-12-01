@@ -2,6 +2,8 @@ package client.scenes;
 
 
 import client.services.MarkdownService;
+import client.services.NoteService;
+import commons.BasicNote;
 import jakarta.inject.Inject;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -16,7 +18,6 @@ import javafx.stage.Stage;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 
@@ -52,7 +53,7 @@ public class NotesCtrl {
     private TextArea errorBox;
 
     @FXML
-    private ListView<String> notesList;
+    private ListView<BasicNote> notesList;
 
     /**
      * The button used to trigger the 'Create Note' pop-up
@@ -72,16 +73,21 @@ public class NotesCtrl {
     @FXML
     private Button create;
 
-    ArrayList<String> notes = new ArrayList<>(Arrays.asList("Notes", "Notes2", "WDT Notes", "CSEP", "Cooking Recipes", "Uni Stuff"));
+    /**
+     * the note service we'll use to communicate with our server
+     */
+    private final NoteService noteService;
 
     /**
      * Constructs a new {@code NotesCtrl} with the given {@link MarkdownService}.
      *
      * @param markdownService the service responsible for converting Markdown text to HTML (found in client/services folder).
+     * @param noteService the service for communicating with our server
      */
     @Inject
-    public NotesCtrl(MarkdownService markdownService) {
+    public NotesCtrl(MarkdownService markdownService, NoteService noteService) {
         this.markdownService = markdownService;
+        this.noteService = noteService;
     }
 
     /**
@@ -97,7 +103,11 @@ public class NotesCtrl {
         // Render initial empty state
         updatePreview("");
 
-        notesList.getItems().addAll(notes);
+        try {
+            notesList.getItems().addAll(noteService.getAllNotes());
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
 
@@ -120,27 +130,11 @@ public class NotesCtrl {
     @FXML
     void search(ActionEvent event) {
         notesList.getItems().clear();
-        notesList.getItems().addAll(searchFunction(searchBar.getText(), notes));
-    }
-
-    private List<String> searchFunction(String text, List<String> notes) {
-        String[] split = text.trim().split(" ");
-
-        List<String> result = new ArrayList<>();
-
-        for (String note : notes) {
-            boolean match = false;
-            for (String searchWord : split){
-                if(note.toLowerCase().contains(searchWord.toLowerCase())){
-                    match = true;
-                    break;
-                }
-            }
-
-            if(match) result.add(note);
+        try {
+            notesList.getItems().addAll(noteService.searchNotes(searchBar.getText()));
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
-
-        return result;
     }
 
     /**

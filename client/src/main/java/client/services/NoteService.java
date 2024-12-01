@@ -6,6 +6,7 @@ NoteService is for connecting frontend with backend
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import commons.BasicNote;
+import jakarta.inject.Singleton;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -13,9 +14,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
 
+@Singleton
 public class NoteService {
 
-    private static final String Base_URL = "https:localhost:8080/api/Notes";
+    private static final String Base_URL = "http://localhost:8080/api/notes";
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
     // for parsing json data
@@ -126,6 +128,10 @@ public class NoteService {
 
     // search notes by keyword
     public List<BasicNote> searchNotes(String query) throws Exception {
+        if (query.isEmpty()) {
+            return this.getAllNotes();
+        }
+
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(Base_URL + "/search?query=" + query))
                 .GET()
