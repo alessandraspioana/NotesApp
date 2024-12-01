@@ -94,4 +94,13 @@ public class BasicNote implements Note {
         return Objects.hash(title, content);
     }
 
+    /**
+     * returns the string representation of the note which is IT'S TITLE
+     * @return the note's title
+     */
+    @Override
+    public String toString() {
+        return this.title;
+    }
+
 }
