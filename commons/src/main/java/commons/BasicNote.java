@@ -1,16 +1,18 @@
 package commons;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-
+import jakarta.persistence.*;
 import java.util.Objects;
 
 @Entity
 public class BasicNote implements Note {
+
     @Id
     private String title;
     private String content;
 
+    @ManyToOne
+    @JoinColumn(name = "collectionId", insertable = false, updatable = false)
+    private Collection collection;
     /**
      * The BasicNote constructor, title has to be passed as a parameter,
      * the content will be initialized to an empty String

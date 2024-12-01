@@ -37,7 +37,7 @@ public class MainCtrl {
      */
     public void initialize(Stage stage, Pair<NotesCtrl, Parent> nodes) {
         this.stage = stage;
-        scene = new Scene(nodes.getValue(), Color.BLUE);
+        scene = new Scene(nodes.getValue(), Color.WHITE);
 
         String css = this.getClass().getResource("Application.css").toExternalForm();
         scene.getStylesheets().add(css);

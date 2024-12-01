@@ -1,13 +1,13 @@
-.root {
-    -fx-background-color: rgba(17, 17, 17, 0.91);
+.top-HBox{
+    -fx-padding: 10;
+    -fx-background-color: #969696;
 }
-.label {
-    -fx-padding: 10px 15px 10px 15px;
-    -fx-background-color: rgb(90, 54, 255);
-    -fx-text-fill: white;
+
+.search-button {
+    -fx-pref-height: 30px;
+    -fx-pref-width: 30px;
 }
-.text-area {
-    -fx-control-inner-background: white;
-    -fx-text-fill: black;
-    -fx-highlight-text-fill: black;
+
+.error-Box {
+    -fx-border-color: red;
 }
