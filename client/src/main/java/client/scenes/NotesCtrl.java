@@ -207,7 +207,7 @@ public class NotesCtrl {
      * @param line line of text that is being checked
      * @return whether the error shows up or not
      */
-    private boolean spaceAfterHashtag(String line) {
+    public boolean spaceAfterHashtag(String line) {
         if(line.charAt(0) == '#') {
             if(line.length() == 1)
                 return true;
@@ -222,7 +222,7 @@ public class NotesCtrl {
      * @param line line of text that is being checked
      * @return whether the error shows up or not
      */
-    private boolean spaceAfterHyphen(String line) {
+    public boolean spaceAfterHyphen(String line) {
         if(line.charAt(0) == '-') {
             if(line.length() == 1)
                 return true;
@@ -237,7 +237,7 @@ public class NotesCtrl {
      * @param line line of text that is being checked
      * @return whether the error shows up or not
      */
-    private boolean spaceAfterStar(String line) {
+    public boolean spaceAfterStar(String line) {
         if(line.charAt(0) == '*') {
             if(line.length() == 1)
                 return true;
@@ -252,7 +252,7 @@ public class NotesCtrl {
      * @param line line of text that is being checked
      * @return whether the error shows up or not
      */
-    private boolean spaceAfterNumberList(String line) {
+    public boolean spaceAfterNumberList(String line) {
         if(line.charAt(0) >= '1' && line.charAt(0) <= '9' && line.charAt(1) == '.') {
             if(line.length() == 2)
                 return true;
@@ -267,7 +267,7 @@ public class NotesCtrl {
      * @param line line of text that is being checked
      * @return whether the error shows up or not
      */
-    private boolean onlyHashtags(String line) {
+    public boolean onlyHashtags(String line) {
         if(line.charAt(0) == '#') {
             if(line.length() == 1)
                 return true;
@@ -289,7 +289,7 @@ public class NotesCtrl {
      * @param line line of text that is being checked
      * @return whether the error shows up or not
      */
-    private boolean isBulletList(String line) {
+    public boolean isBulletList(String line) {
         // Check if the line starts with '-' or '*' followed by a space
         return line.trim().startsWith("- ") || line.trim().startsWith("* ");
     }
@@ -299,7 +299,7 @@ public class NotesCtrl {
      * @param line line of text that is being checked
      * @return whether the error shows up or not
      */
-    private boolean isNumberedList(String line) {
+    public boolean isNumberedList(String line) {
         // Check if the line starts with a number followed by '.' and a space
         return line.matches("^\\d+\\.\\s+.*");
     }
@@ -310,7 +310,7 @@ public class NotesCtrl {
      * @param lastLine line of text that is being checked
      * @return whether the error shows up or not
      */
-    private boolean spaceBetweenParagraphs(String currentLine, String lastLine) {
+    public boolean spaceBetweenParagraphs(String currentLine, String lastLine) {
         // If either line is blank, it's valid for separating paragraphs
         if (lastLine.isBlank() || currentLine.isBlank()) {
             return true;
