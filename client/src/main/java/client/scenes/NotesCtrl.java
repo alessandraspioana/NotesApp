@@ -4,13 +4,17 @@ package client.scenes;
 import client.services.MarkdownService;
 import jakarta.inject.Inject;
 import javafx.fxml.FXML;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.ListView;
-import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
 import javafx.scene.web.WebView;
 
 import javafx.event.ActionEvent;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -49,6 +53,24 @@ public class NotesCtrl {
 
     @FXML
     private ListView<String> notesList;
+
+    /**
+     * The button used to trigger the 'Create Note' pop-up
+     */
+    @FXML
+    private Button newNote;
+
+    /**
+     * The button used to go back to the main scene
+     */
+    @FXML
+    private Button cancel;
+
+    /**
+     * The button used to trigger the creation of a new note.
+     */
+    @FXML
+    private Button create;
 
     ArrayList<String> notes = new ArrayList<>(Arrays.asList("Notes", "Notes2", "WDT Notes", "CSEP", "Cooking Recipes", "Uni Stuff"));
 
@@ -308,6 +330,50 @@ public class NotesCtrl {
 
         // Otherwise, a blank line is required
         return false;
+    }
+
+    /**
+     * This method is called when the "newNote" button is clicked.
+     * It opens a pop-up window with the scene in which a user can create a new note (the file NewNotes.fxml)
+     * If the FXML file cannot be loaded, it logs an error message to the console.
+     *
+     * @param event the action event triggered by clicking the "newNote" button
+     */
+    @FXML
+    private void createNotePopUp(ActionEvent event){
+        Stage stage;
+        Parent root = null;
+
+        // newNote button was pressed
+        if(event.getSource() == newNote) {
+            stage = (Stage) newNote.getScene().getWindow();
+
+            try {
+                FXMLLoader loader = new FXMLLoader();
+                loader.setLocation(getClass().getResource("NewNote.fxml"));
+                root = loader.load();
+
+            } catch (IOException e) {
+                // Handle the case where the FXML file could not be loaded
+                System.err.println("Error loading FXML file: " + e.getMessage());
+                e.printStackTrace();
+            } catch (NullPointerException e) {
+                // Handle the case where the FXML file could not be found (null resource)
+                System.err.println("FXML file not found: " + e.getMessage());
+                e.printStackTrace();
+            }
+
+            stage.setScene(new Scene(root));
+            stage.initModality(Modality.APPLICATION_MODAL); //this makes it a pop-up
+            stage.initOwner(newNote.getScene().getWindow()); // newNote button was the owner of this action
+            stage.showAndWait(); // waits - takes control of the application until we dismiss it
+        }
+        // the cancel button was pressed
+        else{
+            stage = (Stage) cancel.getScene().getWindow();
+            stage.close();
+        }
+
     }
 
 }
