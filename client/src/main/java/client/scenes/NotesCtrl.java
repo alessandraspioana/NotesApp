@@ -50,7 +50,7 @@ public class NotesCtrl {
     @FXML
     private ListView<String> notesList;
 
-    ArrayList<String> notes = new ArrayList<>(Arrays.asList("Notes", "Notes2", "WDT Notes", "CSEP", "Cooking Recipes", "Uni Stuff"));
+    private ArrayList<String> notes = new ArrayList<>(Arrays.asList("Notes", "Notes2", "WDT Notes", "CSEP", "Cooking Recipes", "Uni Stuff"));
 
     /**
      * Constructs a new {@code NotesCtrl} with the given {@link MarkdownService}.

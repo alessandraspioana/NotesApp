@@ -3,17 +3,9 @@ package client.scenes;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import javafx.fxml.FXML;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
-import javafx.scene.web.WebView;
-
-import org.mockito.internal.matchers.Not;
 import static org.junit.jupiter.api.Assertions.*;
-
-import javax.swing.*;
 import java.util.List;
 
 public class NotesCtrlTest {
