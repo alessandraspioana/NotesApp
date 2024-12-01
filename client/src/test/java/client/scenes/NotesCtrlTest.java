@@ -1,6 +1,7 @@
 package client.scenes;
 
 
+import client.services.MarkdownService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import javafx.scene.control.CheckBox;
@@ -20,7 +21,8 @@ public class NotesCtrlTest {
         textArea = new TextArea();
         checkBox = new CheckBox();
         errorBox = new TextArea();
-        errorMarkdown = new NotesCtrl();
+        MarkdownService service = new MarkdownService();
+        errorMarkdown = new NotesCtrl(service);
     }
 
     // Tests for getErrors method
@@ -90,15 +92,6 @@ public class NotesCtrlTest {
         assertTrue(errorMarkdown.isBulletList("- Item"));
         assertTrue(errorMarkdown.isBulletList("* Item"));
         assertFalse(errorMarkdown.isBulletList("Item"));
-    }
-
-    // Test for isNumberedList method
-    @Test
-    void testIsNumberedList(){
-        assertTrue(errorMarkdown.isNumberedList("1. Item"));
-        assertTrue(errorMarkdown.isNumberedList("10. Item"));
-        assertFalse(errorMarkdown.isNumberedList("Item"));
-        assertFalse(errorMarkdown.isNumberedList("1Item"));
     }
 
     // Test for spaceBetweenParagraphs method
