@@ -15,7 +15,7 @@ import java.util.List;
 
 public class NoteService {
 
-    private static final String Base_URL = "https:localhost:8080/api/quotes";
+    private static final String Base_URL = "https:localhost:8080/api/Notes";
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
     // for parsing json data
@@ -29,7 +29,7 @@ public class NoteService {
                 .GET()
                 .build();
 
-        //recieve the response from backend
+        //receive the response from backend
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
         //parse JSON response into List<BasicNote>, i.e., a java object
@@ -43,7 +43,7 @@ public class NoteService {
     }
 
     // get a note based on id
-    public BasicNote getNoteByid(long id) throws Exception {
+    public BasicNote getNoteById(long id) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(Base_URL + "/" + id))
                 .GET()
@@ -89,10 +89,10 @@ public class NoteService {
     }
 
     //update a note(title, content)
-    public BasicNote updateNoteByid(long id, BasicNote updateNote) throws Exception {
+    public BasicNote updateNoteById(long id, BasicNote updateNote) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(Base_URL + "/" + id))
-                .header("Content-Type", "application/json")
+                .header("Content-Type", "application/json")     //tell the backend that data format is JSON
                 .PUT(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(updateNote)))
                 .build();
 
@@ -107,7 +107,7 @@ public class NoteService {
     }
 
     //modify the title of note
-    public BasicNote changeNoteTitleByid(long id, String newTitle) throws Exception {
+    public BasicNote changeNoteTitleById(long id, String newTitle) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(Base_URL + "/" + id + "/title"))
                 .header("Content-Type", "application/json")
