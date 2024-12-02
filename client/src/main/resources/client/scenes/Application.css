@@ -1,13 +1,46 @@
-.root {
-    -fx-background-color: rgba(17, 17, 17, 0.91);
+* {
+    -fx-font-family: "Comic Sans MS";
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
 }
-.label {
-    -fx-padding: 10px 15px 10px 15px;
-    -fx-background-color: rgb(90, 54, 255);
-    -fx-text-fill: white;
+
+.text-field{
+    -fx-background-radius: 20px;
+    -fx-border-radius: 20px;
+    -fx-border-color: black;
 }
-.text-area {
-    -fx-control-inner-background: white;
-    -fx-text-fill: black;
-    -fx-highlight-text-fill: black;
+.button{
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-border-color: black;
+}
+
+.top-HBox{
+    -fx-background-color: #a9a9a9;
+    -fx-border-color: black;
+    -fx-padding: 7;
+}
+
+.list-view-wrap{
+    -fx-background-color: #a9a9a9;
+    -fx-border-color: black;
+}
+
+.cell{
+    -fx-background-color: #a9a9a9;
+    -fx-horizontal-grid-lines-visible: none;
+}
+.web-view-wrap{
+    -fx-background-color: black;
+    -fx-border-color: black;
+}
+
+.error-Box {
+    -fx-background-color: #a9a9a9;
+    -fx-border-color: red;
+}
+
+.text-area{
+    -fx-background-color: #a9a9a9;
+    -fx-border-color: black;
 }

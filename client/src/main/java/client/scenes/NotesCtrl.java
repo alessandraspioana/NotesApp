@@ -2,18 +2,26 @@ package client.scenes;
 
 
 import client.services.MarkdownService;
+import client.services.NoteService;
+import commons.BasicNote;
 import jakarta.inject.Inject;
 import javafx.fxml.FXML;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.TextArea;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.Dragboard;
+import javafx.scene.input.TransferMode;
 import javafx.scene.web.WebView;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Scanner;
+import javafx.event.ActionEvent;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 
-import org.apache.commons.lang3.StringUtils;
-
+import java.io.IOException;
+import java.util.*;
 
 /**
  * this sets up the text area and WebView for now
@@ -24,16 +32,13 @@ import org.apache.commons.lang3.StringUtils;
 public class NotesCtrl {
 
     @FXML
+    private TextField searchBar;
+
+    @FXML
     private TextArea textArea;
 
-    @FXML
-    private CheckBox checkBox;
-
-    @FXML
-    private TextArea errorBox;
-
     /**
-     * The {@link WebView} used for displaying the rendered HTML version of the Markdown.
+     * The {@link WebView used for displaying the rendered HTML version of the Markdown.
      */
     @FXML
     private WebView webView; // Rendered Markdown view
@@ -43,14 +48,48 @@ public class NotesCtrl {
      */
     private final MarkdownService markdownService;
 
+    @FXML
+    private Button showErrorsButton;
+
+    @FXML
+    private TextArea errorBox;
+
+    @FXML
+    private ListView<BasicNote> notesList;
+
+    /**
+     * The button used to trigger the 'Create Note' pop-up
+     */
+    @FXML
+    private Button newNote;
+
+    /**
+     * The button used to go back to the main scene
+     */
+    @FXML
+    private Button cancel;
+
+    /**
+     * The button used to trigger the creation of a new note.
+     */
+    @FXML
+    private Button create;
+
+    /**
+     * the note service we'll use to communicate with our server
+     */
+    private final NoteService noteService;
+
     /**
      * Constructs a new {@code NotesCtrl} with the given {@link MarkdownService}.
      *
      * @param markdownService the service responsible for converting Markdown text to HTML (found in client/services folder).
+     * @param noteService the service for communicating with our server
      */
     @Inject
-    public NotesCtrl(MarkdownService markdownService) {
+    public NotesCtrl(MarkdownService markdownService, NoteService noteService) {
         this.markdownService = markdownService;
+        this.noteService = noteService;
     }
 
     /**
@@ -58,6 +97,9 @@ public class NotesCtrl {
      * an initial empty state in the {@link WebView}.
      */
     public void initialize() {
+        // Error box can't be edited this way
+        errorBox.setEditable(false);
+
         // Add a listener to the text area for live updates
         textArea.textProperty().addListener((observable, oldValue, newValue) -> {
             updatePreview(newValue);
@@ -65,6 +107,69 @@ public class NotesCtrl {
 
         // Render initial empty state
         updatePreview("");
+
+        // Enable drag-and-drop functionality for reordering notes in the ListView
+        // This code sets up custom ListCell rendering and event handling for drag and drop.
+
+        // Set the cell factory to handle drag events on each note item in the ListView.
+        notesList.setCellFactory(param -> {
+            ListCell<BasicNote> cell = new ListCell<BasicNote>() {
+                @Override
+                protected void updateItem(BasicNote item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty ? null : item.getTitle());
+                }
+            };
+
+            // Handle the start of a drag event
+            cell.setOnDragDetected(event -> {
+                if (!cell.isEmpty()) {
+                    Dragboard db = cell.startDragAndDrop(TransferMode.MOVE);
+                    ClipboardContent content = new ClipboardContent();
+                    content.putString(cell.getItem().toString());
+                    db.setContent(content);
+                    event.consume();
+                }
+            });
+
+            // Handle the drag-over event
+            cell.setOnDragOver(event -> {
+                if (event.getGestureSource() != cell && event.getDragboard().hasString()) {
+                    event.acceptTransferModes(TransferMode.MOVE);
+                }
+                event.consume();
+            });
+
+            // Handle the drag-dropped event
+            cell.setOnDragDropped(event -> {
+                Dragboard db = event.getDragboard();
+                if (db.hasString()) {
+                    String draggedItem = db.getString();
+                    int draggedIndex = 0;
+                    for (int i = 0; i<notesList.getItems().size(); ++i) {
+                        if (notesList.getItems().get(i).getTitle().equals(draggedItem)) {
+                            draggedIndex = i;
+                            break;
+                        }
+                    }
+                    int targetIndex = notesList.getItems().indexOf(cell.getItem());
+
+                    // Only swap if the indices are different
+                    if (draggedIndex != targetIndex) {
+                        Collections.swap(notesList.getItems(), draggedIndex, targetIndex);
+                    }
+                }
+                event.setDropCompleted(true);
+                event.consume();
+            });
+
+            return cell;
+        });
+        try {
+            notesList.getItems().addAll(noteService.getAllNotes());
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
 
@@ -84,25 +189,26 @@ public class NotesCtrl {
         }
     }
 
+    @FXML
+    void search(ActionEvent event) {
+        notesList.getItems().clear();
+        try {
+            notesList.getItems().addAll(noteService.searchNotes(searchBar.getText()));
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     /**
      * this method shows the list of errors in the error box
      * as well as tweaking the editability of the text area
      */
     public void showErrors() {
-        if(checkBox.isSelected()) {
-            errorBox.setVisible(true);
-            textArea.setEditable(false);
-
-            String listOfErrors = "";
-            for(String error: getErrors()) {
-                listOfErrors += error + "\n";
-            }
-            errorBox.setText(listOfErrors);
+        String listOfErrors = "";
+        for(String error: getErrors()) {
+            listOfErrors += error + "\n";
         }
-        else {
-            textArea.setEditable(true);
-            errorBox.setVisible(false);
-        }
+        errorBox.setText(listOfErrors);
     }
 
     /**
@@ -122,7 +228,7 @@ public class NotesCtrl {
         while(textAreaScanner.hasNextLine()) {
             String line = textAreaScanner.nextLine();
             if(!line.isBlank()) {
-                if (!spaceAfterHashtag(line) && onlyHashtags(line)) {
+                if (!onlyHashtags(line) && !spaceAfterHashtag(line)) {
                     errors.add("Line " + (index + 1) + ": Consider adding a space after the #");
                 }
                 if (!spaceAfterHyphen(line)) {
@@ -134,13 +240,13 @@ public class NotesCtrl {
                 if (!spaceAfterNumberList(line)) {
                     errors.add("Line " + (index + 1) + ": Consider adding a space after the number");
                 }
-                if (!onlyHashtags(line)) {
+                if (onlyHashtags(line)) {
                     errors.add("Line " + (index + 1) + ": Unfinished header");
                 }
             }
             // Check for missing space between paragraphs
             if (!spaceBetweenParagraphs(line, lastLine) && index != 0) {
-                errors.add("Line " + index + ": Consider leaving an empty line to initiate a new paragraph.");
+                errors.add("Line " + (index + 1) + ": Consider leaving an empty line above to initiate a new paragraph.");
             }
             index++;
             lastLine = line;
@@ -150,25 +256,32 @@ public class NotesCtrl {
 
     /**
      * checks if there is a space after the hashtag so it starts a new header
-     * @param line line of code that is being checked
+     * @param line line of text that is being checked
      * @return whether the error shows up or not
      */
-    private boolean spaceAfterHashtag(String line) {
+    public boolean spaceAfterHashtag(String line) {
         if(line.charAt(0) == '#') {
-            if(line.length() == 1)
+            if(line.length() > 1) {
+                int i = 1;
+                while(i < line.length() && line.charAt(i) == '#') {
+                    i++;
+                }
+                if(line.charAt(i) != ' ') {
+                    System.out.println(line.charAt(i));
+                    return false;
+                }
                 return true;
-            else if(line.charAt(1) != ' ')
-                return false;
+            }
         }
         return true;
     }
 
     /**
-     *
-     * @param line line of code that is being checked
+     * checks if there is a space after the hyphen so it starts a new bullet item
+     * @param line line of text that is being checked
      * @return whether the error shows up or not
      */
-    private boolean spaceAfterHyphen(String line) {
+    public boolean spaceAfterHyphen(String line) {
         if(line.charAt(0) == '-') {
             if(line.length() == 1)
                 return true;
@@ -179,11 +292,11 @@ public class NotesCtrl {
     }
 
     /**
-     *
-     * @param line line of code that is being checked
+     * checks if there is a space after the star so it starts a new bullet item
+     * @param line line of text that is being checked
      * @return whether the error shows up or not
      */
-    private boolean spaceAfterStar(String line) {
+    public boolean spaceAfterStar(String line) {
         if(line.charAt(0) == '*') {
             if(line.length() == 1)
                 return true;
@@ -194,11 +307,11 @@ public class NotesCtrl {
     }
 
     /**
-     *
-     * @param line line of code that is being checked
+     * checks if there is a space after the number so it starts a new bullet item
+     * @param line line of text that is being checked
      * @return whether the error shows up or not
      */
-    private boolean spaceAfterNumberList(String line) {
+    public boolean spaceAfterNumberList(String line) {
         if(line.charAt(0) >= '1' && line.charAt(0) <= '9' && line.charAt(1) == '.') {
             if(line.length() == 2)
                 return true;
@@ -209,44 +322,47 @@ public class NotesCtrl {
     }
 
     /**
-     *
-     * @param line line of code that is being checked
+     * checks if the line is full of hashtags (unfinished headers)
+     * @param line line of text that is being checked
      * @return whether the error shows up or not
      */
-    private boolean onlyHashtags(String line) {
-        if(line.charAt(0) == '#') {
-            if(line.length() == 1)
-                return true;
-            else {
-                boolean notOnlyHashtags = false;
-                for(int i = 1; i < line.length(); i++) {
-                    if(line.charAt(i) != '#')
-                        notOnlyHashtags = true;
-                }
-                return notOnlyHashtags;
+    public boolean onlyHashtags(String line) {
+        for(int i = 0; i < line.length(); i++) {
+            if(line.charAt(i) != '#') {
+                return false;
             }
         }
         return true;
     }
 
 
-    private boolean isBulletList(String line) {
+    /**
+     * alternate checker for bullet lists ( - and * )
+     * @param line line of text that is being checked
+     * @return whether the error shows up or not
+     */
+    public boolean isBulletList(String line) {
         // Check if the line starts with '-' or '*' followed by a space
         return line.trim().startsWith("- ") || line.trim().startsWith("* ");
     }
 
-    private boolean isNumberedList(String line) {
+    /**
+     * alternate checker for numbered list
+     * @param line line of text that is being checked
+     * @return whether the error shows up or not
+     */
+    public boolean isNumberedList(String line) {
         // Check if the line starts with a number followed by '.' and a space
         return line.matches("^\\d+\\.\\s+.*");
     }
 
     /**
-     * checks whether there is
-     * @param currentLine
-     * @param lastLine
-     * @return
+     * checks whether there is a space between 2 paragraphs
+     * @param currentLine line of text that is being checked
+     * @param lastLine line of text that is being checked
+     * @return whether the error shows up or not
      */
-    private boolean spaceBetweenParagraphs(String currentLine, String lastLine) {
+    public boolean spaceBetweenParagraphs(String currentLine, String lastLine) {
         // If either line is blank, it's valid for separating paragraphs
         if (lastLine.isBlank() || currentLine.isBlank()) {
             return true;
@@ -261,6 +377,88 @@ public class NotesCtrl {
         // Otherwise, a blank line is required
         return false;
     }
+
+
+
+    //TODO Create a New Note Pop-up - create the note and add it to the list, error if title empty or taken
+    /**
+     * The button used to trigger the 'Create Note' pop-up
+     */
+
+    /**
+     * This method is called when the "newNote" button is clicked.
+     * It opens a pop-up window with the scene in which a user can create a new note (the file NewNotes.fxml)
+     * If the FXML file cannot be loaded, it logs an error message to the console.
+     *
+     * @param event the action event triggered by clicking the "newNote" button
+     */
+    @FXML
+    private void createNotePopUp(ActionEvent event) {
+        Stage stage;
+        Parent root = null;
+
+        stage = new Stage();
+
+        try {
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("CreateNote.fxml"));
+            root = loader.load();
+
+            // Get the controller for the pop-up
+            CreateNote createNoteCtrl = loader.getController();
+
+            // Pass a reference to this controller
+            createNoteCtrl.setNotesCtrl(this);
+
+        } catch (IOException e) {
+            // Handle the case where the FXML file could not be loaded
+            System.err.println("Error loading FXML file: " + e.getMessage());
+            e.printStackTrace();
+        } catch (NullPointerException e) {
+            // Handle the case where the FXML file could not be found (null resource)
+            System.err.println("FXML file not found: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        stage.setScene(new Scene(root));
+
+        // logo of the app
+        try {
+            stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
+        } catch (NullPointerException e) {
+            System.err.println("Icon file not found: " + e.getMessage());
+            e.printStackTrace();
+        }
+        stage.initModality(Modality.APPLICATION_MODAL); //this makes it a pop-up
+        stage.initOwner(newNote.getScene().getWindow()); // newNote button was the owner of this action
+        stage.showAndWait(); // waits - takes control of the application until we dismiss it
+
+    }
+
+    /**
+     * Adds a new note to the notes list.
+     *
+     * @param note the name of the new note to add
+     */
+    public void addNoteToList(BasicNote note) {
+        notesList.getItems().add(note); // Update the ListView
+    }
+
+    /**
+     * Checks if a note with the specified title already exists in the list.
+     *
+     * @param title the title of the note to check for duplication
+     * @return true if the title already exists, false otherwise
+     */
+    public boolean isTitleDuplicate(String title) {
+        for (int i = 0; i<notesList.getItems().size(); ++i) {
+            if (notesList.getItems().get(i).getTitle().equals(title)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 
 }
 
