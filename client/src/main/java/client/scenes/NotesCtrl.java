@@ -63,6 +63,9 @@ public class NotesCtrl {
     @FXML
     private Button newNote;
 
+    @FXML
+    private Button deleteNote;
+
     /**
      * The button used to go back to the main scene
      */
@@ -199,6 +202,17 @@ public class NotesCtrl {
         }
     }
 
+    public void deleteNote() throws IOException{
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/client/scenes/DeleteNote.fxml"));
+        Parent root = loader.load();
+        Stage stage = new Stage();
+
+        stage.setTitle("Delete Confirmation");
+        stage.setScene(new Scene(root));
+        stage.initModality(Modality.APPLICATION_MODAL); // Makes it a modal window
+        stage.showAndWait();
+    }
+
     /**
      * this method shows the list of errors in the error box
      * as well as tweaking the editability of the text area
@@ -246,7 +260,7 @@ public class NotesCtrl {
             }
             // Check for missing space between paragraphs
             if (!spaceBetweenParagraphs(line, lastLine) && index != 0) {
-                errors.add("Line " + (index + 1) + ": Consider leaving an empty line above to initiate a new paragraph.");
+                errors.add("Line " + (index + 1) + ": Consider leaving an empty line above to initiate a new paragraph");
             }
             index++;
             lastLine = line;
@@ -267,7 +281,6 @@ public class NotesCtrl {
                     i++;
                 }
                 if(line.charAt(i) != ' ') {
-                    System.out.println(line.charAt(i));
                     return false;
                 }
                 return true;
