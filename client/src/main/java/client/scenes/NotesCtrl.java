@@ -2,6 +2,8 @@ package client.scenes;
 
 
 import client.services.MarkdownService;
+import client.services.NoteService;
+import commons.BasicNote;
 import jakarta.inject.Inject;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -53,18 +55,41 @@ public class NotesCtrl {
     private TextArea errorBox;
 
     @FXML
-    private ListView<String> notesList;
+    private ListView<BasicNote> notesList;
 
-    ArrayList<String> notes = new ArrayList<>(Arrays.asList("Notes", "Notes2", "WDT Notes", "CSEP", "Cooking Recipes", "Uni Stuff"));
+    /**
+     * The button used to trigger the 'Create Note' pop-up
+     */
+    @FXML
+    private Button newNote;
+
+    /**
+     * The button used to go back to the main scene
+     */
+    @FXML
+    private Button cancel;
+
+    /**
+     * The button used to trigger the creation of a new note.
+     */
+    @FXML
+    private Button create;
+
+    /**
+     * the note service we'll use to communicate with our server
+     */
+    private final NoteService noteService;
 
     /**
      * Constructs a new {@code NotesCtrl} with the given {@link MarkdownService}.
      *
      * @param markdownService the service responsible for converting Markdown text to HTML (found in client/services folder).
+     * @param noteService the service for communicating with our server
      */
     @Inject
-    public NotesCtrl(MarkdownService markdownService) {
+    public NotesCtrl(MarkdownService markdownService, NoteService noteService) {
         this.markdownService = markdownService;
+        this.noteService = noteService;
     }
 
     /**
@@ -80,19 +105,16 @@ public class NotesCtrl {
         // Render initial empty state
         updatePreview("");
 
-        notesList.getItems().addAll(notes);
-
-
         // Enable drag-and-drop functionality for reordering notes in the ListView
         // This code sets up custom ListCell rendering and event handling for drag and drop.
 
         // Set the cell factory to handle drag events on each note item in the ListView.
         notesList.setCellFactory(param -> {
-            ListCell<String> cell = new ListCell<String>() {
+            ListCell<BasicNote> cell = new ListCell<BasicNote>() {
                 @Override
-                protected void updateItem(String item, boolean empty) {
+                protected void updateItem(BasicNote item, boolean empty) {
                     super.updateItem(item, empty);
-                    setText(empty ? null : item);
+                    setText(empty ? null : item.getTitle());
                 }
             };
 
@@ -101,7 +123,7 @@ public class NotesCtrl {
                 if (!cell.isEmpty()) {
                     Dragboard db = cell.startDragAndDrop(TransferMode.MOVE);
                     ClipboardContent content = new ClipboardContent();
-                    content.putString(cell.getItem());
+                    content.putString(cell.getItem().toString());
                     db.setContent(content);
                     event.consume();
                 }
@@ -120,7 +142,13 @@ public class NotesCtrl {
                 Dragboard db = event.getDragboard();
                 if (db.hasString()) {
                     String draggedItem = db.getString();
-                    int draggedIndex = notesList.getItems().indexOf(draggedItem);
+                    int draggedIndex = 0;
+                    for (int i = 0; i<notesList.getItems().size(); ++i) {
+                        if (notesList.getItems().get(i).getTitle().equals(draggedItem)) {
+                            draggedIndex = i;
+                            break;
+                        }
+                    }
                     int targetIndex = notesList.getItems().indexOf(cell.getItem());
 
                     // Only swap if the indices are different
@@ -134,6 +162,11 @@ public class NotesCtrl {
 
             return cell;
         });
+        try {
+            notesList.getItems().addAll(noteService.getAllNotes());
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
 
@@ -156,27 +189,11 @@ public class NotesCtrl {
     @FXML
     void search(ActionEvent event) {
         notesList.getItems().clear();
-        notesList.getItems().addAll(searchFunction(searchBar.getText(), notes));
-    }
-
-    private List<String> searchFunction(String text, List<String> notes) {
-        String[] split = text.trim().split(" ");
-
-        List<String> result = new ArrayList<>();
-
-        for (String note : notes) {
-            boolean match = false;
-            for (String searchWord : split){
-                if(note.toLowerCase().contains(searchWord.toLowerCase())){
-                    match = true;
-                    break;
-                }
-            }
-
-            if(match) result.add(note);
+        try {
+            notesList.getItems().addAll(noteService.searchNotes(searchBar.getText()));
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
-
-        return result;
     }
 
     /**
@@ -374,8 +391,6 @@ public class NotesCtrl {
     /**
      * The button used to trigger the 'Create Note' pop-up
      */
-    @FXML
-    private Button newNote;
 
     /**
      * This method is called when the "newNote" button is clicked.
@@ -432,8 +447,7 @@ public class NotesCtrl {
      *
      * @param note the name of the new note to add
      */
-    public void addNoteToList(String note) {
-        notes.add(note); // Add to the internal list
+    public void addNoteToList(BasicNote note) {
         notesList.getItems().add(note); // Update the ListView
     }
 
@@ -444,7 +458,12 @@ public class NotesCtrl {
      * @return true if the title already exists, false otherwise
      */
     public boolean isTitleDuplicate(String title) {
-        return notesList.getItems().contains(title);
+        for (int i = 0; i<notesList.getItems().size(); ++i) {
+            if (notesList.getItems().get(i).getTitle().equals(title)) {
+                return true;
+            }
+        }
+        return false;
     }
 
 

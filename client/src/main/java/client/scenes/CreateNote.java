@@ -1,5 +1,6 @@
 package client.scenes;
 
+import commons.BasicNote;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
@@ -54,10 +55,10 @@ public class CreateNote {
     private void createNote(ActionEvent event) {
         if (notesCtrl != null) {
 
-            String newNote = noteName.getText().trim();
+            BasicNote newNote = new BasicNote(noteName.getText().trim());
 
             // Validate input
-            if (newNote.isEmpty()) {
+            if (newNote.getTitle().isEmpty()) {
                 // Show a warning for empty input
                 // Display error message
                 errorMessage.setText("Note title cannot be empty.");
@@ -67,7 +68,7 @@ public class CreateNote {
             }
 
             // Check for duplicate titles
-            if (notesCtrl != null && notesCtrl.isTitleDuplicate(newNote)) {
+            if (notesCtrl != null && notesCtrl.isTitleDuplicate(newNote.getTitle())) {
                 // Show a warning for duplicate titles
                 errorMessage.setText("Note title already exists. Please choose a unique title.");
                 errorMessage.setVisible(true);
@@ -77,7 +78,7 @@ public class CreateNote {
 
             errorMessage.setVisible(false);
 
-            if (!newNote.isEmpty()) {
+            if (!newNote.getTitle().isEmpty()) {
                 // Add the new note to the list in NotesCtrl
                 notesCtrl.addNoteToList(newNote);
             }
