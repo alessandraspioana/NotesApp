@@ -41,14 +41,14 @@ public class MainCtrl {
 
         String css = this.getClass().getResource("Application.css").toExternalForm();
         scene.getStylesheets().add(css);
-        stage.getIcons().add(new Image("client/scenes/V3.png"));
+        stage.getIcons().add(new Image("client/scenes/AppLogo.png"));
 
 
         /// these lines of code make it so the app icon shows up on Mac
         String nameOfOs = System.getProperty("os.name");
         if (nameOfOs.contains("Mac")) {
 
-            URL url = getClass().getResource("V3.png");
+            URL url = getClass().getResource("AppLogo.png");
             if (url == null) {
                 System.out.println("Resource not found!");
             } else {
