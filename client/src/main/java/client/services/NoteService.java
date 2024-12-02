@@ -22,7 +22,7 @@ public class NoteService {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     //get all notes
-    public List<BasicNote> getAllNotes() throws Exception {
+    public String getAllNotes() throws Exception {
         //send the request and get all notes from backend at the address Base_URL
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(Base_URL))
