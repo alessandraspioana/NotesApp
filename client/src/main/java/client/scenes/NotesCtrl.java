@@ -438,7 +438,10 @@ public class NotesCtrl {
     }
 
     /**
-     * Check if the given title already exists in the list.
+     * Checks if a note with the specified title already exists in the list.
+     *
+     * @param title the title of the note to check for duplication
+     * @return true if the title already exists, false otherwise
      */
     public boolean isTitleDuplicate(String title) {
         return notesList.getItems().contains(title);
