@@ -2,7 +2,6 @@ package client.scenes;
 
 
 import client.services.MarkdownService;
-import client.services.NoteService;
 import jakarta.inject.Inject;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -56,12 +55,6 @@ public class NotesCtrl {
     @FXML
     private ListView<String> notesList;
 
-    /**
-     * the note service we'll use to communicate with our server
-     */
-    private final NoteService noteService;
-
-
     ArrayList<String> notes = new ArrayList<>(Arrays.asList("Notes", "Notes2", "WDT Notes", "CSEP", "Cooking Recipes", "Uni Stuff"));
 
     /**
@@ -70,9 +63,8 @@ public class NotesCtrl {
      * @param markdownService the service responsible for converting Markdown text to HTML (found in client/services folder).
      */
     @Inject
-    public NotesCtrl(MarkdownService markdownService, NoteService noteService) {
+    public NotesCtrl(MarkdownService markdownService) {
         this.markdownService = markdownService;
-        this.noteService = noteService;
     }
 
     /**
@@ -88,11 +80,8 @@ public class NotesCtrl {
         // Render initial empty state
         updatePreview("");
 
-        try {
-            notesList.getItems().addAll(noteService.getAllNotes());
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        notesList.getItems().addAll(notes);
+
 
         // Enable drag-and-drop functionality for reordering notes in the ListView
         // This code sets up custom ListCell rendering and event handling for drag and drop.
