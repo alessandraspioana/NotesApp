@@ -8,6 +8,10 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.Dragboard;
+import javafx.scene.input.TransferMode;
 import javafx.scene.web.WebView;
 
 import javafx.event.ActionEvent;
@@ -15,10 +19,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Scanner;
+import java.util.*;
 
 /**
  * this sets up the text area and WebView for now
@@ -35,7 +36,7 @@ public class NotesCtrl {
     private TextArea textArea;
 
     /**
-     * The {@link WebView} used for displaying the rendered HTML version of the Markdown.
+     * The {@link WebView used for displaying the rendered HTML version of the Markdown.
      */
     @FXML
     private WebView webView; // Rendered Markdown view
@@ -53,24 +54,6 @@ public class NotesCtrl {
 
     @FXML
     private ListView<String> notesList;
-
-    /**
-     * The button used to trigger the 'Create Note' pop-up
-     */
-    @FXML
-    private Button newNote;
-
-    /**
-     * The button used to go back to the main scene
-     */
-    @FXML
-    private Button cancel;
-
-    /**
-     * The button used to trigger the creation of a new note.
-     */
-    @FXML
-    private Button create;
 
     ArrayList<String> notes = new ArrayList<>(Arrays.asList("Notes", "Notes2", "WDT Notes", "CSEP", "Cooking Recipes", "Uni Stuff"));
 
@@ -98,6 +81,59 @@ public class NotesCtrl {
         updatePreview("");
 
         notesList.getItems().addAll(notes);
+
+
+        // Enable drag-and-drop functionality for reordering notes in the ListView
+        // This code sets up custom ListCell rendering and event handling for drag and drop.
+
+        // Set the cell factory to handle drag events on each note item in the ListView.
+        notesList.setCellFactory(param -> {
+            ListCell<String> cell = new ListCell<String>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty ? null : item);
+                }
+            };
+
+            // Handle the start of a drag event
+            cell.setOnDragDetected(event -> {
+                if (!cell.isEmpty()) {
+                    Dragboard db = cell.startDragAndDrop(TransferMode.MOVE);
+                    ClipboardContent content = new ClipboardContent();
+                    content.putString(cell.getItem());
+                    db.setContent(content);
+                    event.consume();
+                }
+            });
+
+            // Handle the drag-over event
+            cell.setOnDragOver(event -> {
+                if (event.getGestureSource() != cell && event.getDragboard().hasString()) {
+                    event.acceptTransferModes(TransferMode.MOVE);
+                }
+                event.consume();
+            });
+
+            // Handle the drag-dropped event
+            cell.setOnDragDropped(event -> {
+                Dragboard db = event.getDragboard();
+                if (db.hasString()) {
+                    String draggedItem = db.getString();
+                    int draggedIndex = notesList.getItems().indexOf(draggedItem);
+                    int targetIndex = notesList.getItems().indexOf(cell.getItem());
+
+                    // Only swap if the indices are different
+                    if (draggedIndex != targetIndex) {
+                        Collections.swap(notesList.getItems(), draggedIndex, targetIndex);
+                    }
+                }
+                event.setDropCompleted(true);
+                event.consume();
+            });
+
+            return cell;
+        });
     }
 
 
@@ -332,6 +368,15 @@ public class NotesCtrl {
         return false;
     }
 
+
+
+    //TODO Create a New Note Pop-up - create the note and add it to the list, error if title empty or taken
+    /**
+     * The button used to trigger the 'Create Note' pop-up
+     */
+    @FXML
+    private Button newNote;
+
     /**
      * This method is called when the "newNote" button is clicked.
      * It opens a pop-up window with the scene in which a user can create a new note (the file NewNotes.fxml)
@@ -340,41 +385,65 @@ public class NotesCtrl {
      * @param event the action event triggered by clicking the "newNote" button
      */
     @FXML
-    private void createNotePopUp(ActionEvent event){
+    private void createNotePopUp(ActionEvent event) {
         Stage stage;
         Parent root = null;
 
-        // newNote button was pressed
-        if(event.getSource() == newNote) {
-            stage = (Stage) newNote.getScene().getWindow();
+        stage = new Stage();
 
-            try {
-                FXMLLoader loader = new FXMLLoader();
-                loader.setLocation(getClass().getResource("NewNote.fxml"));
-                root = loader.load();
+        try {
 
-            } catch (IOException e) {
-                // Handle the case where the FXML file could not be loaded
-                System.err.println("Error loading FXML file: " + e.getMessage());
-                e.printStackTrace();
-            } catch (NullPointerException e) {
-                // Handle the case where the FXML file could not be found (null resource)
-                System.err.println("FXML file not found: " + e.getMessage());
-                e.printStackTrace();
-            }
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("CreateNote.fxml"));
+            root = loader.load();
 
-            stage.setScene(new Scene(root));
-            stage.initModality(Modality.APPLICATION_MODAL); //this makes it a pop-up
-            stage.initOwner(newNote.getScene().getWindow()); // newNote button was the owner of this action
-            stage.showAndWait(); // waits - takes control of the application until we dismiss it
+            // Get the controller for the pop-up
+            CreateNote createNoteCtrl = loader.getController();
+
+            // Pass a reference to this controller
+            createNoteCtrl.setNotesCtrl(this);
+
+        } catch (IOException e) {
+            // Handle the case where the FXML file could not be loaded
+            System.err.println("Error loading FXML file: " + e.getMessage());
+            e.printStackTrace();
+        } catch (NullPointerException e) {
+            // Handle the case where the FXML file could not be found (null resource)
+            System.err.println("FXML file not found: " + e.getMessage());
+            e.printStackTrace();
         }
-        // the cancel button was pressed
-        else{
-            stage = (Stage) cancel.getScene().getWindow();
-            stage.close();
+
+        stage.setScene(new Scene(root));
+
+        // logo of the app
+        try {
+            stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
+        } catch (NullPointerException e) {
+            System.err.println("Icon file not found: " + e.getMessage());
+            e.printStackTrace();
         }
+        stage.initModality(Modality.APPLICATION_MODAL); //this makes it a pop-up
+        stage.initOwner(newNote.getScene().getWindow()); // newNote button was the owner of this action
+        stage.showAndWait(); // waits - takes control of the application until we dismiss it
 
     }
+
+    /**
+     * Adds a new note to the notes list.
+     *
+     * @param note the name of the new note to add
+     */
+    public void addNoteToList(String note) {
+        notes.add(note); // Add to the internal list
+        notesList.getItems().add(note); // Update the ListView
+    }
+
+    /**
+     * Check if the given title already exists in the list.
+     */
+    public boolean isTitleDuplicate(String title) {
+        return notesList.getItems().contains(title);
+    }
+
 
 }
 

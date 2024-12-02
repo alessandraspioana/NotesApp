@@ -1,13 +1,46 @@
-.top-HBox{
-    -fx-padding: 10;
-    -fx-background-color: #969696;
+* {
+    -fx-font-family: "Comic Sans MS";
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
 }
 
-.search-button {
-    -fx-pref-height: 30px;
-    -fx-pref-width: 30px;
+.text-field{
+    -fx-background-radius: 20px;
+    -fx-border-radius: 20px;
+    -fx-border-color: black;
+}
+.button{
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-border-color: black;
+}
+
+.top-HBox{
+    -fx-background-color: #a9a9a9;
+    -fx-border-color: black;
+    -fx-padding: 7;
+}
+
+.list-view-wrap{
+    -fx-background-color: #a9a9a9;
+    -fx-border-color: black;
+}
+
+.cell{
+    -fx-background-color: #a9a9a9;
+    -fx-horizontal-grid-lines-visible: none;
+}
+.web-view-wrap{
+    -fx-background-color: black;
+    -fx-border-color: black;
 }
 
 .error-Box {
+    -fx-background-color: #a9a9a9;
     -fx-border-color: red;
+}
+
+.text-area{
+    -fx-background-color: #a9a9a9;
+    -fx-border-color: black;
 }
