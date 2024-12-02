@@ -2,6 +2,7 @@ package client.scenes;
 
 
 import client.services.MarkdownService;
+import client.services.NoteService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -13,7 +14,7 @@ public class NotesCtrlTest {
     @BeforeEach
     void setUp() {
         MarkdownService service = new MarkdownService();
-        errorMarkdown = new NotesCtrl(service);
+        errorMarkdown = new NotesCtrl(service, new NoteService());
     }
 
     // Test for the spaceAfterHashtag method
