@@ -49,7 +49,7 @@ public class NotesCtrl {
     private final MarkdownService markdownService;
 
     @FXML
-    private CheckBox checkBox;
+    private Button showErrorsButton;
 
     @FXML
     private TextArea errorBox;
@@ -62,6 +62,9 @@ public class NotesCtrl {
      */
     @FXML
     private Button newNote;
+
+    @FXML
+    private Button deleteNote;
 
     /**
      * The button used to go back to the main scene
@@ -97,6 +100,9 @@ public class NotesCtrl {
      * an initial empty state in the {@link WebView}.
      */
     public void initialize() {
+        // Error box can't be edited this way
+        errorBox.setEditable(false);
+
         // Add a listener to the text area for live updates
         textArea.textProperty().addListener((observable, oldValue, newValue) -> {
             updatePreview(newValue);
@@ -196,26 +202,27 @@ public class NotesCtrl {
         }
     }
 
+    public void deleteNote() throws IOException{
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/client/scenes/DeleteNote.fxml"));
+        Parent root = loader.load();
+        Stage stage = new Stage();
+
+        stage.setTitle("Delete Confirmation");
+        stage.setScene(new Scene(root));
+        stage.initModality(Modality.APPLICATION_MODAL); // Makes it a modal window
+        stage.showAndWait();
+    }
+
     /**
      * this method shows the list of errors in the error box
      * as well as tweaking the editability of the text area
      */
     public void showErrors() {
-        if(checkBox.isSelected()) {
-            
-            errorBox.setVisible(true);
-            textArea.setEditable(false);
-
-            String listOfErrors = "";
-            for(String error: getErrors()) {
-                listOfErrors += error + "\n";
-            }
-            errorBox.setText(listOfErrors);
+        String listOfErrors = "";
+        for(String error: getErrors()) {
+            listOfErrors += error + "\n";
         }
-        else {
-            textArea.setEditable(true);
-            errorBox.setVisible(false);
-        }
+        errorBox.setText(listOfErrors);
     }
 
     /**
@@ -235,7 +242,7 @@ public class NotesCtrl {
         while(textAreaScanner.hasNextLine()) {
             String line = textAreaScanner.nextLine();
             if(!line.isBlank()) {
-                if (!spaceAfterHashtag(line) && onlyHashtags(line)) {
+                if (!onlyHashtags(line) && !spaceAfterHashtag(line)) {
                     errors.add("Line " + (index + 1) + ": Consider adding a space after the #");
                 }
                 if (!spaceAfterHyphen(line)) {
@@ -247,13 +254,13 @@ public class NotesCtrl {
                 if (!spaceAfterNumberList(line)) {
                     errors.add("Line " + (index + 1) + ": Consider adding a space after the number");
                 }
-                if (!onlyHashtags(line)) {
+                if (onlyHashtags(line)) {
                     errors.add("Line " + (index + 1) + ": Unfinished header");
                 }
             }
             // Check for missing space between paragraphs
             if (!spaceBetweenParagraphs(line, lastLine) && index != 0) {
-                errors.add("Line " + index + ": Consider leaving an empty line to initiate a new paragraph.");
+                errors.add("Line " + (index + 1) + ": Consider leaving an empty line above to initiate a new paragraph");
             }
             index++;
             lastLine = line;
@@ -268,10 +275,16 @@ public class NotesCtrl {
      */
     public boolean spaceAfterHashtag(String line) {
         if(line.charAt(0) == '#') {
-            if(line.length() == 1)
+            if(line.length() > 1) {
+                int i = 1;
+                while(i < line.length() && line.charAt(i) == '#') {
+                    i++;
+                }
+                if(line.charAt(i) != ' ') {
+                    return false;
+                }
                 return true;
-            else if(line.charAt(1) != ' ')
-                return false;
+            }
         }
         return true;
     }
@@ -327,16 +340,9 @@ public class NotesCtrl {
      * @return whether the error shows up or not
      */
     public boolean onlyHashtags(String line) {
-        if(line.charAt(0) == '#') {
-            if(line.length() == 1)
-                return true;
-            else {
-                boolean notOnlyHashtags = false;
-                for(int i = 1; i < line.length(); i++) {
-                    if(line.charAt(i) != '#')
-                        notOnlyHashtags = true;
-                }
-                return notOnlyHashtags;
+        for(int i = 0; i < line.length(); i++) {
+            if(line.charAt(i) != '#') {
+                return false;
             }
         }
         return true;

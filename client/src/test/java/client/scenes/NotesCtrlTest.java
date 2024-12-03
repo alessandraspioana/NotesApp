@@ -23,7 +23,7 @@ public class NotesCtrlTest {
         assertTrue(errorMarkdown.spaceAfterHashtag("# Header"));
         assertTrue(errorMarkdown.spaceAfterHashtag("#"));
         assertFalse(errorMarkdown.spaceAfterHashtag("#Header"));
-        // assertTrue(errorMarkdown.spaceAfterHashtag("## Header"));
+        assertTrue(errorMarkdown.spaceAfterHashtag("## Header"));
     }
 
     // Test for the spaceAfterHyphen method
@@ -54,8 +54,8 @@ public class NotesCtrlTest {
     @Test
     void testOnlyHashtags(){
         assertTrue(errorMarkdown.onlyHashtags("#"));
-        // assertFalse(errorMarkdown.onlyHashtags("###Header"));
-        assertFalse(errorMarkdown.onlyHashtags("###"));
+        assertFalse(errorMarkdown.onlyHashtags("###Header"));
+        assertTrue(errorMarkdown.onlyHashtags("###"));
     }
 
     // Test for isBulletList method
