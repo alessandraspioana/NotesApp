@@ -5,6 +5,9 @@ import client.services.MarkdownService;
 import client.services.NoteService;
 import commons.BasicNote;
 import jakarta.inject.Inject;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -21,6 +24,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.*;
 
 /**
@@ -53,6 +57,8 @@ public class NotesCtrl {
 
     @FXML
     private TextArea errorBox;
+
+    BasicNote currentNote;
 
     @FXML
     private ListView<BasicNote> notesList;
@@ -107,9 +113,13 @@ public class NotesCtrl {
         textArea.textProperty().addListener((observable, oldValue, newValue) -> {
             updatePreview(newValue);
         });
-
-        // Render initial empty state
-        updatePreview("");
+        
+        notesList.getSelectionModel().selectedItemProperty().addListener((_, oldSelection, newSelection) -> {
+            // TODO: here we should also force sync the old current note to the server
+            currentNote = newSelection;
+            textArea.setText(currentNote.getContent());
+            textArea.setEditable(true);
+        });
 
         // Enable drag-and-drop functionality for reordering notes in the ListView
         // This code sets up custom ListCell rendering and event handling for drag and drop.
@@ -158,7 +168,7 @@ public class NotesCtrl {
                     int targetIndex = notesList.getItems().indexOf(cell.getItem());
 
                     // Only swap if the indices are different
-                    if (draggedIndex != targetIndex) {
+                    if (draggedIndex != targetIndex && targetIndex != -1) {
                         Collections.swap(notesList.getItems(), draggedIndex, targetIndex);
                     }
                 }
@@ -173,6 +183,14 @@ public class NotesCtrl {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+
+        currentNote = null;
+        textArea.setText("Select or add a note to get started");
+        textArea.setEditable(false);
+        webView.getEngine().loadContent("");
+
+        // Render initial empty state
+        updatePreview("");
     }
 
 
@@ -182,6 +200,10 @@ public class NotesCtrl {
      * @param markdownText the Markdown text to be rendered as HTML.
      */
     private void updatePreview(String markdownText) {
+        if (currentNote == null) {
+            return;
+        }
+        currentNote.setContent(markdownText);
         try {
             String renderedHtml = markdownService.renderMarkdown(markdownText);
 
@@ -205,12 +227,26 @@ public class NotesCtrl {
     public void deleteNote() throws IOException{
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/client/scenes/DeleteNote.fxml"));
         Parent root = loader.load();
+        DeleteNote deleteController = loader.getController();
         Stage stage = new Stage();
 
         stage.setTitle("Delete Confirmation");
         stage.setScene(new Scene(root));
         stage.initModality(Modality.APPLICATION_MODAL); // Makes it a modal window
         stage.showAndWait();
+        if (deleteController.deletionConfirmed && currentNote != null) {
+            // user confirmed they want to delete the note, we go through
+            try {
+                noteService.deleteNote(currentNote);
+                notesList.getItems().remove(currentNote);
+                currentNote = null;
+                textArea.setText("Select or add a note to get started");
+                textArea.setEditable(false);
+                webView.getEngine().loadContent("");
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }
     }
 
     /**
@@ -454,7 +490,11 @@ public class NotesCtrl {
      * @param note the name of the new note to add
      */
     public void addNoteToList(BasicNote note) {
-        notesList.getItems().add(note); // Update the ListView
+        try {
+            notesList.getItems().add(noteService.createNote(note));
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
     /**

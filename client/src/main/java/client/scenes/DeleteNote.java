@@ -8,6 +8,8 @@ import javafx.stage.Stage;
 
 public class DeleteNote {
 
+    public boolean deletionConfirmed = false;
+
     @FXML
     private Label confirmationLabel;
 
@@ -28,8 +30,7 @@ public class DeleteNote {
     // Action for the Delete button
     @FXML
     private void onDelete(ActionEvent event) {
-        // Logic to delete the selected note (you will handle this in the main scene/controller)
-        System.out.println("Delete button clicked");
+        deletionConfirmed = true;
 
         // Close the confirmation window
         Stage stage = (Stage) deleteButton.getScene().getWindow();

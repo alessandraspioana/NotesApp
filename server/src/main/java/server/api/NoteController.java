@@ -64,7 +64,7 @@ public class NoteController {
      */
     @PostMapping(path = { "", "/" })
     public ResponseEntity<BasicNote> add(@RequestBody BasicNote note) {
-        if (isNullOrEmpty(note.getContent())) {
+        if (isNullOrEmpty(note.getTitle())) {
             return ResponseEntity.badRequest().build();
         }
         BasicNote saved = repo.save(note);

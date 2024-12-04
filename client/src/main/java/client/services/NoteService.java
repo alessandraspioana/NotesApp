@@ -65,7 +65,7 @@ public class NoteService {
     public BasicNote createNote(BasicNote note) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(Base_URL))
-                .header("content-Type", "application/json")
+                .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(note)))
                 .build();
 
@@ -78,9 +78,9 @@ public class NoteService {
     }
 
     //delete a note
-    public void deleteNoteById(long id) throws Exception {
+    public void deleteNote(BasicNote note) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(Base_URL + "/" + id))
+                .uri(URI.create(Base_URL + "/" + note.getID()))
                 .DELETE()
                 .build();
 
@@ -91,9 +91,9 @@ public class NoteService {
     }
 
     //update a note(title, content)
-    public BasicNote updateNoteById(long id, BasicNote updateNote) throws Exception {
+    public BasicNote updateNote(BasicNote updateNote) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(Base_URL + "/" + id))
+                .uri(URI.create(Base_URL + "/" + updateNote.getID()))
                 .header("Content-Type", "application/json")     //tell the backend that data format is JSON
                 .PUT(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(updateNote)))
                 .build();
@@ -102,7 +102,7 @@ public class NoteService {
         if (response.statusCode() == 200){
             return objectMapper.readValue(response.body(), BasicNote.class);
         }else if(response.statusCode() == 404){
-            throw new RuntimeException("note not found with ID:" + id);
+            throw new RuntimeException("note not found with ID:" + updateNote.getID());
         }else {
             throw new RuntimeException("failed to update note: " + response.statusCode());
         }

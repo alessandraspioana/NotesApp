@@ -7,6 +7,9 @@ import java.util.Objects;
 public class BasicNote implements Note {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    public long id;
+
     private String title;
     private String content;
 
@@ -67,23 +70,25 @@ public class BasicNote implements Note {
         content = newContent;
     }
 
+    /**
+     * Get the note's database ID
+     * @return the ID
+     */
+    public long getID() {
+        return id;
+    }
 
     /**
      * checks if two note objects are equal
      * @param o the object to check against
      * @return true if equal, 0 otherwise
      */
-
-
-
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         BasicNote basicNote = (BasicNote) o;
         return Objects.equals(title, basicNote.title) && Objects.equals(content, basicNote.content);
     }
-
-
 
     /**
      * the standard hashCode method
