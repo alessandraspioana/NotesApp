@@ -113,13 +113,32 @@ public class NotesCtrl {
         textArea.textProperty().addListener((observable, oldValue, newValue) -> {
             updatePreview(newValue);
         });
-        
-        notesList.getSelectionModel().selectedItemProperty().addListener((_, oldSelection, newSelection) -> {
+
+        // Initialize currentNote based on selected item in the ListView
+        currentNote = notesList.getSelectionModel().getSelectedItem();
+
+        // Add a listener to update currentNote when selection changes
+        notesList.getSelectionModel().selectedItemProperty().addListener((observable, oldSelection, newSelection) -> {
             // TODO: here we should also force sync the old current note to the server
             currentNote = newSelection;
-            textArea.setText(currentNote.getContent());
-            textArea.setEditable(true);
+            if (currentNote != null) {
+                textArea.setText(currentNote.getContent()); // Populate text area with selected note's content
+                textArea.setEditable(true);
+                webView.getEngine().loadContent(currentNote.getContent());
+            } else {
+                textArea.setText("Select or add a note to get started");
+                textArea.setEditable(false);
+                webView.getEngine().loadContent("");
+            }
         });
+
+        // If no note is selected initially, render empty state
+        if (currentNote == null) {
+            textArea.setText("Select or add a note to get started");
+            textArea.setEditable(false);
+            webView.getEngine().loadContent("");
+            updatePreview("");
+        }
 
         // Enable drag-and-drop functionality for reordering notes in the ListView
         // This code sets up custom ListCell rendering and event handling for drag and drop.
@@ -184,13 +203,13 @@ public class NotesCtrl {
             throw new RuntimeException(e);
         }
 
-        currentNote = null;
-        textArea.setText("Select or add a note to get started");
-        textArea.setEditable(false);
-        webView.getEngine().loadContent("");
-
-        // Render initial empty state
-        updatePreview("");
+//        currentNote = null;
+//        textArea.setText("Select or add a note to get started");
+//        textArea.setEditable(false);
+//        webView.getEngine().loadContent("");
+//
+//        // Render initial empty state
+//        updatePreview("");
     }
 
 
@@ -225,27 +244,50 @@ public class NotesCtrl {
     }
 
     public void deleteNote() throws IOException{
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/client/scenes/DeleteNote.fxml"));
-        Parent root = loader.load();
-        DeleteNote deleteController = loader.getController();
-        Stage stage = new Stage();
 
-        stage.setTitle("Delete Confirmation");
-        stage.setScene(new Scene(root));
-        stage.initModality(Modality.APPLICATION_MODAL); // Makes it a modal window
-        stage.showAndWait();
-        if (deleteController.deletionConfirmed && currentNote != null) {
-            // user confirmed they want to delete the note, we go through
+        if(currentNote!= null) { // this is not allowing the 'delete note' window to appear if a note is not selected
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/client/scenes/DeleteNote.fxml"));
+            Parent root = loader.load();
+            DeleteNote deleteController = loader.getController();
+            Stage stage = new Stage();
+
+            // loads the icon of the app on the 'delete note' window
             try {
-                noteService.deleteNote(currentNote);
-                notesList.getItems().remove(currentNote);
-                currentNote = null;
-                textArea.setText("Select or add a note to get started");
-                textArea.setEditable(false);
-                webView.getEngine().loadContent("");
-            } catch (Exception e) {
-                throw new RuntimeException(e);
+                stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
+            } catch (NullPointerException e) {
+                System.err.println("Icon file not found: " + e.getMessage());
+                e.printStackTrace();
             }
+            stage.setResizable(false); // makes the window to not change size
+
+            stage.setTitle("Delete Note");
+            stage.setScene(new Scene(root));
+            stage.initModality(Modality.APPLICATION_MODAL); // Makes it a modal window
+            stage.showAndWait();
+            if (deleteController.deletionConfirmed && currentNote != null) {
+                try {
+                    noteService.deleteNote(currentNote);
+                    notesList.getItems().remove(currentNote);
+
+                    if (!notesList.getItems().isEmpty()) {
+                        // Select the next available note
+                        notesList.getSelectionModel().selectFirst();
+                        currentNote = notesList.getSelectionModel().getSelectedItem();
+                    } else {
+                        // If no notes are left, reset currentNote
+                        currentNote = null;
+                        textArea.setText("Select or add a note to get started");
+                        textArea.setEditable(false);
+                        webView.getEngine().loadContent("");
+                    }
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+
+            // Initialize currentNote based on selected item in the ListView
+            currentNote = notesList.getSelectionModel().getSelectedItem();
         }
     }
 
@@ -478,6 +520,9 @@ public class NotesCtrl {
             System.err.println("Icon file not found: " + e.getMessage());
             e.printStackTrace();
         }
+        stage.setTitle("Create Note"); // title of the pop-up scene
+        stage.setResizable(false); // makes the pop-up window to not change size
+
         stage.initModality(Modality.APPLICATION_MODAL); //this makes it a pop-up
         stage.initOwner(newNote.getScene().getWindow()); // newNote button was the owner of this action
         stage.showAndWait(); // waits - takes control of the application until we dismiss it

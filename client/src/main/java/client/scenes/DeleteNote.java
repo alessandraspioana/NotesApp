@@ -39,4 +39,11 @@ public class DeleteNote {
         // Notify the main controller to handle deletion
         // You could use a callback or pass the necessary logic through constructor injection
     }
+
+    @FXML
+    private void initialize(){
+        confirmationLabel.setWrapText(true);
+
+    }
+
 }
