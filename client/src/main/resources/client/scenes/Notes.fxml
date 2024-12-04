@@ -16,7 +16,7 @@
          <children>
 
             <!-- Search Button -->
-            <Button mnemonicParsing="false" onAction="#search" styleClass="search-button" text="Serach">
+            <Button mnemonicParsing="false" onAction="#search" styleClass="search-button" text="Search">
                <HBox.margin>
                   <Insets />
                </HBox.margin>
