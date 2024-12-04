@@ -5,9 +5,6 @@ import client.services.MarkdownService;
 import client.services.NoteService;
 import commons.BasicNote;
 import jakarta.inject.Inject;
-import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -24,7 +21,6 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 import java.io.IOException;
-import java.time.Duration;
 import java.util.*;
 
 /**
@@ -284,7 +280,7 @@ public class NotesCtrl {
                 if (!spaceAfterHyphen(line)) {
                     errors.add("Line " + (index + 1) + ": Consider adding a space after the -");
                 }
-                if (!spaceAfterStar(line)) {
+                if (!spaceAfterStar(line) && !symbolClosedCorrectly(line, '*')) {
                     errors.add("Line " + (index + 1) + ": Consider adding a space after the *");
                 }
                 if (!spaceAfterNumberList(line)) {
@@ -292,6 +288,15 @@ public class NotesCtrl {
                 }
                 if (onlyHashtags(line)) {
                     errors.add("Line " + (index + 1) + ": Unfinished header");
+                }
+                if(!underlinesSpacedCorrectly(line)) {
+                    errors.add("Line " + (index + 1) + ": No whitespace before or after the underscores");
+                }
+                if(!symbolClosedCorrectly(line, '*')) {
+                    errors.add("Line " + (index + 1) + ": Stars not placed correctly");
+                }
+                if(!symbolClosedCorrectly(line, '_')) {
+                    errors.add("Line " + (index + 1) + ": Underscores not placed correctly");
                 }
             }
             // Check for missing space between paragraphs
@@ -427,6 +432,83 @@ public class NotesCtrl {
         return false;
     }
 
+    /**
+     * checks if the symbols properly surround every sequence
+     * Example 1: *yes* // true
+     * Example 2: *yes** // false
+     * @param line line that is being checked
+     * @param symbol chosen to be checked
+     * @return if the condition is true or not
+     */
+    private boolean symbolClosedCorrectly(String line, char symbol){
+        int oneAst = 0; // italic
+        int twoAst = 0; // bold
+        int threeAst = 0; // bold and italic
+        for(int i = 0; i < line.length(); i++){
+            if(line.charAt(i) == '\\'){
+                i++;
+                continue;
+            }
+            int nrAst = 0;
+            if(line.charAt(i) == symbol) {
+                while (line.charAt(i) == symbol) {
+                    nrAst++;
+                    i++;
+                    if(i == line.length())
+                        break;
+                }
+                i--;
+                if(nrAst == 1)
+                    oneAst++;
+                else
+                if(nrAst % 2 == 0)
+                    twoAst++;
+                else
+                    threeAst++;
+            }
+        }
+        return oneAst % 2 == 0 && twoAst % 2 == 0 && threeAst % 2 == 0;
+    }
+
+    /**
+     * checks if a sequence that is between underlines
+     * is separated to the left and right
+     * @param line line that is being checked
+     * @return if the condition is true or not
+     */
+    private boolean underlinesSpacedCorrectly(String line){
+        while(true){
+            boolean ok = true;
+            int first = -1;
+            int lastUnderline = 0;
+            while(ok){
+                first = line.indexOf('_', lastUnderline);
+                if(first == -1 || first == 0 || line.charAt(first - 1) != '\\') {
+                    ok = false;
+                }
+                else
+                    lastUnderline = first + 1;
+            }
+            ok = true;
+            int second = -1;
+            lastUnderline = line.length() - 1;
+            while(ok){
+                second = line.lastIndexOf('_', lastUnderline);
+                if(second == -1 || second == 0 || line.charAt(second - 1) != '\\') {
+                    ok = false;
+                }
+                else
+                    lastUnderline = second - 1;
+            }
+            if(first == second)
+                return true;
+            if((first + 1 != line.length() && first != 0) && line.charAt(first - 1) != ' ')
+                return false;
+            if((second + 1 != line.length() && second != 0) && line.charAt(second + 1) != ' ')
+                return false;
+            line = line.substring(first + 1, second);
+        }
+    }
 
 
     //TODO Create a New Note Pop-up - create the note and add it to the list, error if title empty or taken
