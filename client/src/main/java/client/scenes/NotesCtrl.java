@@ -13,6 +13,7 @@ import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.TransferMode;
 import javafx.scene.web.WebView;
 
@@ -104,6 +105,8 @@ public class NotesCtrl {
     public void initialize() {
         // Error box can't be edited this way
         errorBox.setEditable(false);
+
+        setupContextMenu();
 
         // Add a listener to the text area for live updates
         textArea.textProperty().addListener((observable, oldValue, newValue) -> {
@@ -208,6 +211,51 @@ public class NotesCtrl {
 //        updatePreview("");
     }
 
+    private void setupContextMenu() {
+        notesList.setOnMousePressed(event -> {
+            if (event.isSecondaryButtonDown() && notesList.getSelectionModel().getSelectedItem() != null) {
+                ContextMenu contextMenu = new ContextMenu();
+                MenuItem renameItem = new MenuItem("Rename Note");
+
+                renameItem.setOnAction(e -> renameSelectedNote());
+
+                contextMenu.getItems().add(renameItem);
+                contextMenu.show(notesList, event.getScreenX(), event.getScreenY());
+            }
+        });
+    }
+
+    private void renameSelectedNote() {
+        try {
+            // Load the FXML
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("RenameNote.fxml"));
+            Parent root = loader.load();
+
+            // Get the selected note
+            BasicNote selectedNote = notesList.getSelectionModel().getSelectedItem();
+            if (selectedNote == null) return;
+
+            // Set up the stage
+            Stage stage = new Stage();
+            stage.setTitle("Rename Note");
+            stage.setScene(new Scene(root));
+            stage.initModality(Modality.APPLICATION_MODAL); // Blocks other windows until this one is closed
+
+            // Initialize the controller with the note, stage, and full list of notes
+            RenameNote controller = loader.getController();
+            controller.initialize(selectedNote, stage, notesList.getItems());
+
+            // Show the stage
+            stage.showAndWait();
+
+            // Refresh the list after renaming
+            notesList.refresh();
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
 
     /**
      * Updates the {@link WebView} with the HTML-rendered version of the provided Markdown text.
@@ -285,6 +333,10 @@ public class NotesCtrl {
             // Initialize currentNote based on selected item in the ListView
             currentNote = notesList.getSelectionModel().getSelectedItem();
         }
+    }
+
+    public void addMedia() {
+        System.out.println("Added media!");
     }
 
     /**
