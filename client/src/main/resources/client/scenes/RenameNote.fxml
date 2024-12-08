@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="client.scenes.RenameNote"
+      spacing="20" alignment="CENTER" style="-fx-background-color: #f0f0f0; -fx-padding: 20; -fx-border-radius: 10; -fx-background-radius: 10;">
+
+    <!-- Title -->
+    <Label text="Rename Note" style="-fx-font-size: 16px" />
+
+    <!-- Title Input Field -->
+    <TextField fx:id="titleField" promptText="Enter new note title" style="-fx-pref-width: 250px; -fx-padding: 10;" />
+
+    <!-- Error Label (Invisible unless there's an error) -->
+    <Label fx:id="errorLabel" textFill="RED" visible="false" style="-fx-font-size: 12px; -fx-padding: 5; -fx-alignment: CENTER;"/>
+    <!-- Button Container -->
+    <HBox spacing="10" alignment="CENTER">
+        <Button fx:id="cancelButton" text="Cancel" styleClass="popup-button" onAction="#cancel"/>
+        <Button fx:id="saveButton" text="Save" styleClass="popup-button" onAction="#save"/>
+    </HBox>
+</VBox>
