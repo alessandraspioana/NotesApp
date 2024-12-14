@@ -20,14 +20,14 @@
       </VBox>
    </top>
    <left>
-          <Button fx:id="cancelButton" onAction="#onCancel" prefHeight="20.0" prefWidth="80.0" text="Cancel" BorderPane.alignment="CENTER">
+          <Button fx:id="cancelButton" styleClass="delete-buttons" onAction="#onCancel" prefHeight="20.0" prefWidth="80.0" text="Cancel" BorderPane.alignment="CENTER">
          <BorderPane.margin>
             <Insets left="40.0" />
          </BorderPane.margin>
       </Button>
    </left>
    <right>
-          <Button fx:id="deleteButton" onAction="#onDelete" prefHeight="20.0" prefWidth="80.0" text="Delete" BorderPane.alignment="CENTER">
+          <Button fx:id="deleteButton" styleClass="delete-buttons" onAction="#onDelete" prefHeight="20.0" prefWidth="80.0" text="Delete" BorderPane.alignment="CENTER">
          <BorderPane.margin>
             <Insets right="40.0" />
          </BorderPane.margin>

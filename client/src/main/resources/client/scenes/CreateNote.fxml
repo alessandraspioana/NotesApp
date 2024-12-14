@@ -41,14 +41,14 @@
       </BorderPane>
    </top>
    <right>
-      <Button fx:id="create" mnemonicParsing="false" onAction="#createNote" prefHeight="20.0" prefWidth="80.0" text="Create" BorderPane.alignment="CENTER">
+      <Button fx:id="create" styleClass="create-buttons" mnemonicParsing="false" onAction="#createNote" prefHeight="20.0" prefWidth="80.0" text="Create" BorderPane.alignment="CENTER">
          <BorderPane.margin>
             <Insets right="40.0" />
          </BorderPane.margin>
       </Button>
    </right>
    <left>
-      <Button fx:id="cancel" mnemonicParsing="false" onAction="#cancelPopUp" prefHeight="20.0" prefWidth="80.0" text="Cancel" BorderPane.alignment="CENTER">
+      <Button fx:id="cancel" styleClass="create-buttons" mnemonicParsing="false" onAction="#cancelPopUp" prefHeight="20.0" prefWidth="80.0" text="Cancel" BorderPane.alignment="CENTER">
          <BorderPane.margin>
             <Insets left="40.0" />
          </BorderPane.margin>
