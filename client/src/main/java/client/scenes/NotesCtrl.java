@@ -13,7 +13,6 @@ import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
-import javafx.scene.input.MouseButton;
 import javafx.scene.input.TransferMode;
 import javafx.scene.web.WebView;
 
@@ -308,6 +307,7 @@ public class NotesCtrl {
             stage.setTitle("Delete Note");
             stage.setScene(new Scene(root));
             stage.initModality(Modality.APPLICATION_MODAL); // Makes it a modal window
+            stage.initOwner(newNote.getScene().getWindow());
             stage.showAndWait();
             if (deleteController.deletionConfirmed && currentNote != null) {
                 try {
