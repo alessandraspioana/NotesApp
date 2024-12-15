@@ -12,7 +12,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Singleton
 public class NoteService {
@@ -161,6 +165,32 @@ public class NoteService {
         }else{
             throw new RuntimeException("failed to fetch random note: " + response.statusCode());
         }
+    }
+
+    /**
+     * Update tags and references of the given note based on its content.
+     * @param note the note whose tags and references need to be updated
+     */
+    public void updateTagsAndReferences(BasicNote note) throws Exception {
+        if (note == null || note.getContent() == null) return;
+
+        //Extract tags
+        Pattern tagPattern = Pattern.compile("#(\\w+)");
+        Matcher tagMatcher = tagPattern.matcher(note.getContent());
+        Set<String> tags = new HashSet<>();
+        while (tagMatcher.find()) {
+            tags.add(tagMatcher.group(1));
+        }
+        note.setTags(tags);
+
+        //Extract references
+        Pattern referencePattern = Pattern.compile("\\[\\[(.*?)\\]\\]");
+        Matcher referenceMatcher = referencePattern.matcher(note.getContent());
+        Set<String> references = new HashSet<>();
+        while (referenceMatcher.find()) {
+            references.add(referenceMatcher.group(1));
+        }
+        note.setReferences(references);
     }
 
 }

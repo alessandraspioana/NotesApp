@@ -131,7 +131,15 @@ public class NotesCtrl {
 
         // Add a listener to the text area for live updates
         textArea.textProperty().addListener((observable, oldValue, newValue) -> {
-            updatePreview(newValue);
+            if(currentNote != null) {
+                currentNote.setContent(newValue);
+                try {
+                    noteService.updateTagsAndReferences(currentNote);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+                updatePreview(newValue);
+            }
         });
 
         // Initialize currentNote based on selected item in the ListView
@@ -292,6 +300,10 @@ public class NotesCtrl {
             String renderedHtml = markdownService.renderMarkdown(markdownText);
 
             webView.getEngine().loadContent(renderedHtml);
+
+            noteService.updateTagsAndReferences(currentNote);
+            System.out.println("Tags:" + currentNote.getTags());
+            System.out.println("References:" + currentNote.getReferences());
 
         } catch (Exception e) {
             webView.getEngine().loadContent("<p>Error rendering Markdown: " + e.getMessage() + "</p>");
@@ -770,6 +782,16 @@ public class NotesCtrl {
         return false;
     }
 
+    public void loadNote(BasicNote note) throws Exception {
+        this.currentNote = note;
+        if(note != null){
+            textArea.setText(note.getContent());
+            noteService.updateTagsAndReferences(note);
+            System.out.println("Tags:" + note.getTags());
+            System.out.println("References:" + note.getReferences());
+            updatePreview(note.getContent());
+        }
+    }
 
 }
 
