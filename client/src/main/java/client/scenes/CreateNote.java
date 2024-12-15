@@ -114,4 +114,7 @@ public class CreateNote {
         noteName.setOnAction(event -> create.fire());
     }
 
+    public void onSaveNote(ActionEvent actionEvent) {
+
+    }
 }
