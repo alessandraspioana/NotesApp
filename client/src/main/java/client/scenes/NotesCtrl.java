@@ -17,9 +17,11 @@ import javafx.scene.input.TransferMode;
 import javafx.scene.web.WebView;
 
 import javafx.event.ActionEvent;
+import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.*;
 
@@ -64,6 +66,12 @@ public class NotesCtrl {
      */
     @FXML
     private Button newNote;
+
+    @FXML
+    private Button addMedia;
+
+    @FXML
+    private TextArea mediaBox;
 
     @FXML
     private Button deleteNote;
@@ -335,8 +343,67 @@ public class NotesCtrl {
         }
     }
 
+    @FXML
     public void addMedia() {
-        System.out.println("Added media!");
+        // Create the FileChooser
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Select an Image or Audio File");
+
+        // Explicit filters
+        FileChooser.ExtensionFilter pngFilter = new FileChooser.ExtensionFilter("PNG Files (*.png)", "*.png");
+        FileChooser.ExtensionFilter jpgFilter = new FileChooser.ExtensionFilter("JPG Files (*.jpg, *.jpeg)", "*.jpg", "*.jpeg");
+        FileChooser.ExtensionFilter mp3Filter = new FileChooser.ExtensionFilter("MP3 Audio Files (*.mp3)", "*.mp3");
+
+        // Combined filter for all supported files
+        FileChooser.ExtensionFilter allFilter = new FileChooser.ExtensionFilter(
+                "All Supported Files (*.png, *.jpg, *.jpeg, *.mp3)", "*.png", "*.jpg", "*.jpeg", "*.mp3");
+
+        // Add filters to FileChooser
+        fileChooser.getExtensionFilters().addAll(allFilter, pngFilter, jpgFilter, mp3Filter);
+
+        // Open the file chooser dialog
+        Stage stage = new Stage(); // Replace with your actual stage reference
+        File selectedFile = fileChooser.showOpenDialog(stage);
+
+        // Handle file selection
+        if (selectedFile != null) {
+            String filePath = selectedFile.getAbsolutePath();
+            mediaList.add(fileNameTrimmer(filePath));
+            showMedia();
+
+            if (filePath.endsWith(".mp3")) {
+                System.out.println("MP3 Audio File: " + selectedFile.getName());
+            } else if (filePath.endsWith(".png")) {
+                System.out.println("PNG Image File: " + selectedFile.getName());
+            } else if (filePath.endsWith(".jpg") || filePath.endsWith(".jpeg")) {
+                System.out.println("JPG Image File: " + selectedFile.getName());
+            } else {
+                System.out.println("Invalid file type: " + selectedFile.getName());
+            }
+        } else {
+            System.out.println("File selection canceled.");
+        }
+    }
+
+    private List<String> mediaList = new ArrayList<>();
+
+    public List<String> getMedia() {
+        return this.mediaList;
+    }
+
+    public void showMedia() {
+        String result = "";
+        for(String media : mediaList) {
+            result += media + '\n';
+        }
+
+        mediaBox.setText(result);
+    }
+
+    public String fileNameTrimmer(String name) {
+        File file = new File(name);
+        String fileName = file.getName();
+        return fileName;
     }
 
     /**

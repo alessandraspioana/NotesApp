@@ -97,7 +97,7 @@
          <bottom>
             <BorderPane prefHeight="60.0" styleClass="embedded-pane" BorderPane.alignment="CENTER">
                <right>
-                  <Button mnemonicParsing="false" prefHeight="15.0" prefWidth="40.0" text="+" BorderPane.alignment="CENTER">
+                  <Button fx:id="addMedia" mnemonicParsing="false" onAction="#addMedia" prefHeight="15.0" prefWidth="40.0" text="+" BorderPane.alignment="CENTER">
                      <BorderPane.margin>
                         <Insets right="10.0" top="8.0" />
                      </BorderPane.margin>
@@ -110,6 +110,9 @@
                      </BorderPane.margin>
                   </Label>
                </left>
+               <center>
+                  <TextArea fx:id="mediaBox" prefHeight="60.0" prefWidth="219.0" styleClass="error-box-text-area" BorderPane.alignment="CENTER" />
+               </center>
             </BorderPane>
          </bottom>
       </BorderPane>
