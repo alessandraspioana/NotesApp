@@ -135,11 +135,14 @@ class NoteControllerTest {
     void testUpdateNote_Found() {
         BasicNote existingNote = new BasicNote("Old Title");
         existingNote.setContent("Old Content");
+        existingNote.id = 1L;
         BasicNote updatedNote = new BasicNote("New Title");
         updatedNote.setContent("New Content");
+        updatedNote.id = 1L;
 
         when(repo.findById(1L)).thenReturn(Optional.of(existingNote));
-        when(repo.save(existingNote)).thenReturn(updatedNote);
+        when(repo.save(existingNote)).thenReturn(existingNote);
+        when(repo.save(updatedNote)).thenReturn(updatedNote);
 
         ResponseEntity<BasicNote> response = noteController.updateNote(1L, updatedNote);
         assertEquals(200, response.getStatusCodeValue());

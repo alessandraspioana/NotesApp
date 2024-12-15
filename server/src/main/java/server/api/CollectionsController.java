@@ -1,0 +1,78 @@
+package server.api;
+
+import commons.BasicNote;
+import commons.Collection;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import server.database.CollectionRepository;
+import server.database.NoteRepository;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/collection")
+public class CollectionsController {
+
+    private final CollectionRepository collectionRepo;
+    private final NoteRepository noteRepo;
+
+    /**
+     * The constructor
+     * @param collectionRepo injected collection repository
+     * @param noteRepo injected note repository
+     */
+    public CollectionsController(CollectionRepository collectionRepo, NoteRepository noteRepo) {
+        this.collectionRepo = collectionRepo;
+        this.noteRepo = noteRepo;
+    }
+
+    /**
+     * endpoint to get a list of all collections in the database
+     * @return the list of all collections in the database
+     */
+    @GetMapping("/getCollections")
+    public List<Collection> getCollections() {
+        return collectionRepo.findAll();
+    }
+
+    /**
+     * Adds a collection to the database
+     * @param c the collection to add to the database
+     * @return the added collection (might differ from provided one in id)
+     */
+    @PostMapping("/createCollection")
+    public ResponseEntity<Collection> createCollection(@RequestBody Collection c) {
+        Collection res = collectionRepo.save(c);
+        return ResponseEntity.ok(res);
+    }
+
+    /**
+     * Update a collection in the database
+     * @param c the collection to update (the id can't be updated so it will be the thing that connects the old collection the provided one)
+     * @return the collection after the update
+     */
+    @PutMapping("/updateName")
+    public ResponseEntity<Collection> updateName(@RequestBody Collection c) {
+        if (collectionRepo.findById(c.getId()).isPresent()) {
+            Collection saved = collectionRepo.save(c);
+            return ResponseEntity.ok(saved);
+        } else {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    /**
+     * Delete a collection from the database
+     * @param c the collection to delete (only its id is the part that matters)
+     * @return no content response if successful
+     */
+    @DeleteMapping("/deleteCollection")
+    public ResponseEntity<Void> deleteCollection(@RequestBody Collection c) {
+        if (noteRepo.findByCollection(c).isEmpty()) {
+            collectionRepo.delete(c);
+            return ResponseEntity.noContent().build();
+        } else {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+}
