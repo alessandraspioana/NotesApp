@@ -13,6 +13,7 @@ public class BasicNote implements Note {
     public long id;
 
     private String title;
+    @Column(length = 1<<20)
     private String content;
 
     //Transient fields for tags and references
@@ -23,7 +24,7 @@ public class BasicNote implements Note {
     private Set<String> references = new HashSet<>();
 
     @ManyToOne
-    @JoinColumn(name = "collectionId", insertable = false, updatable = false)
+    @JoinColumn(name = "collectionId", insertable = false, updatable = true)
     private Collection collection;
     /**
      * The BasicNote constructor, title has to be passed as a parameter,

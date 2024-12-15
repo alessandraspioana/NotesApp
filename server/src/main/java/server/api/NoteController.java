@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.stream.Collectors;
 
+import commons.Collection;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -40,6 +41,17 @@ public class NoteController {
     @GetMapping(path = { "", "/" })
     public List<BasicNote> getAll() {
         return repo.findAll();
+    }
+
+    /**
+     * Retrieves notes from a given collection
+     *
+     * @param c the collection to filter by
+     * @return a list of all BasicNote objects.
+     */
+    @GetMapping("/coll" )
+    public List<BasicNote> getByCollection(@RequestBody Collection c) {
+        return repo.findByCollection(c);
     }
 
     /**
@@ -120,12 +132,12 @@ public class NoteController {
      */
     @PutMapping("/{id}")
     public ResponseEntity<BasicNote> updateNote(@PathVariable("id") long id, @RequestBody BasicNote updatedNote) {
-        return repo.findById(id).map(note -> {
-            note.setTitle(updatedNote.getTitle());
-            note.setContent(updatedNote.getContent());
-            BasicNote saved = repo.save(note);
+        if (repo.findById(id).isPresent()) {
+            BasicNote saved = repo.save(updatedNote);
             return ResponseEntity.ok(saved);
-        }).orElseGet(() -> ResponseEntity.notFound().build());
+        } else {
+            return ResponseEntity.notFound().build();
+        }
     }
 
     /**
