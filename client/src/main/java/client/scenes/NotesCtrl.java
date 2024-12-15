@@ -106,6 +106,20 @@ public class NotesCtrl {
     }
 
     /**
+     * Display an error popup with the specified message.
+     *
+     * @param title the title of the popup window.
+     * @param message the error message to display.
+     */
+    private void showErrorPopup(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    /**
      * Initializes the controller by setting up a listener for the {@link TextArea} and rendering
      * an initial empty state in the {@link WebView}.
      */
@@ -206,7 +220,7 @@ public class NotesCtrl {
         try {
             notesList.getItems().addAll(noteService.getAllNotes());
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            showErrorPopup("Error loading notes", "Could not load notes from server:" + e.getMessage());
         }
 
 //        currentNote = null;
@@ -290,7 +304,7 @@ public class NotesCtrl {
         try {
             notesList.getItems().addAll(noteService.searchNotes(searchBar.getText()));
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            showErrorPopup("Search error", "Failed to search notes: " + e.getMessage());
         }
     }
 
@@ -307,8 +321,7 @@ public class NotesCtrl {
             try {
                 stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
             } catch (NullPointerException e) {
-                System.err.println("Icon file not found: " + e.getMessage());
-                e.printStackTrace();
+                showErrorPopup("Icon Error","App icon not found:" + e.getMessage());
             }
             stage.setResizable(false); // makes the window to not change size
 
@@ -334,7 +347,7 @@ public class NotesCtrl {
                         webView.getEngine().loadContent("");
                     }
                 } catch (Exception e) {
-                    throw new RuntimeException(e);
+                    showErrorPopup("Delete error", "Failed to delete the note: " + e.getMessage());
                 }
             }
 
@@ -704,12 +717,12 @@ public class NotesCtrl {
 
         } catch (IOException e) {
             // Handle the case where the FXML file could not be loaded
-            System.err.println("Error loading FXML file: " + e.getMessage());
-            e.printStackTrace();
+            showErrorPopup("Loading Error", "Error Loading FXML file: " + e.getMessage());
+            return;
         } catch (NullPointerException e) {
             // Handle the case where the FXML file could not be found (null resource)
-            System.err.println("FXML file not found: " + e.getMessage());
-            e.printStackTrace();
+            showErrorPopup("File not found", "FXML file not found:" + e.getMessage());
+            return;
         }
 
         stage.setScene(new Scene(root));
@@ -718,8 +731,7 @@ public class NotesCtrl {
         try {
             stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
         } catch (NullPointerException e) {
-            System.err.println("Icon file not found: " + e.getMessage());
-            e.printStackTrace();
+            showErrorPopup("Icon Error", "App icon not found:" + e.getMessage());
         }
         stage.setTitle("Create Note"); // title of the pop-up scene
         stage.setResizable(false); // makes the pop-up window to not change size
@@ -739,7 +751,7 @@ public class NotesCtrl {
         try {
             notesList.getItems().add(noteService.createNote(note));
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            showErrorPopup("Adding error","Failed to add note to list" + e.getMessage());
         }
     }
 
