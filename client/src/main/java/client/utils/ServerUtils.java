@@ -25,6 +25,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.List;
 
+import commons.BasicNote;
 import jakarta.inject.Singleton;
 import org.glassfish.jersey.client.ClientConfig;
 
@@ -76,4 +77,62 @@ public class ServerUtils {
 		}
 		return true;
 	}
+
+	public List<BasicNote> getNotes() {
+		return ClientBuilder.newClient(new ClientConfig()) //
+				.target(SERVER).path("/") //
+				.request(APPLICATION_JSON) //
+				.get(new GenericType<List<BasicNote>>() {});
+	}
+
+	public BasicNote getNoteByID(long id) {
+		return ClientBuilder.newClient(new ClientConfig()) //
+				.target(SERVER).path("/" + id) //
+				.request(APPLICATION_JSON) //
+				.get(new GenericType<BasicNote>() {});
+	}
+
+	public BasicNote addNote(BasicNote note) {
+		return ClientBuilder.newClient(new ClientConfig()) //
+				.target(SERVER).path("/" + note) //
+				.request(APPLICATION_JSON) //
+				.get(new GenericType<BasicNote>() {});
+	}
+
+	public BasicNote getRandomNote() {
+		return ClientBuilder.newClient(new ClientConfig()) //
+				.target(SERVER).path("/") //
+				.request(APPLICATION_JSON) //
+				.get(new GenericType<BasicNote>() {});
+	}
+
+	public BasicNote deleteNoteByID(long id) {
+		return ClientBuilder.newClient(new ClientConfig()) //
+				.target(SERVER).path("/" + id) //
+				.request(APPLICATION_JSON) //
+				.delete(new GenericType<BasicNote>() {});
+	}
+
+	public BasicNote updateNote(long id, BasicNote updatedNote) {
+		return ClientBuilder.newClient(new ClientConfig()) //
+				.target(SERVER).path("/" + id) //
+				.request(APPLICATION_JSON) //
+				.put(Entity.json(updatedNote), BasicNote.class);
+	}
+
+	public List<BasicNote> searchNote(String query) {
+		return ClientBuilder.newClient(new ClientConfig()) //
+				.target(SERVER).path("/" + query) //
+				.request(APPLICATION_JSON) //
+				.get(new GenericType<List<BasicNote>>() {});
+	}
+
+	public BasicNote changeNoteTitle(long id, String newTitle) {
+		return ClientBuilder.newClient(new ClientConfig()) //
+				.target(SERVER).path("/" + id + "/title") //
+				.request(APPLICATION_JSON) //
+				.put(Entity.json(newTitle), BasicNote.class);
+	}
+
+
 }
