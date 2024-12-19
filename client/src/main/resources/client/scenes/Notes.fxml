@@ -13,7 +13,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.web.WebView?>
 
-<BorderPane xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.NotesCtrl">
+<BorderPane stylesheets="@Application.css" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.NotesCtrl">
    <center>
       <SplitPane dividerPositions="0.15806613226452904, 0.6515531062124248" prefHeight="400.0" prefWidth="900.0">
          <items>

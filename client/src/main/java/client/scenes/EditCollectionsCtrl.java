@@ -126,6 +126,7 @@ public class EditCollectionsCtrl {
      * Interacts with the NotesCtrl to perform the deletion and handles any errors that occur.
      */
     public void deleteCollection() {
+
         // Get the selected collection from the ListView
         Collection selectedCollection = collectionsList.getSelectionModel().getSelectedItem();
 
@@ -141,9 +142,6 @@ public class EditCollectionsCtrl {
                 // Handle any errors during deletion
                 notesCtrl.showErrorPopup("Delete Error", "Failed to delete the collection: " + e.getMessage());
             }
-        } else {
-            // Show error message if no collection is selected
-            notesCtrl.showErrorPopup("Delete Error", "Please select a collection to delete.");
         }
     }
 }
