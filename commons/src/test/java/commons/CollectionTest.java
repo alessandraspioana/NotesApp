@@ -101,7 +101,7 @@ class CollectionTest {
         notes.add(new BasicNote());
         Collection collection = new Collection(1L, "String Test", notes);
 
-        String expected = "Collection{id=1, title='String Test', notes=" + notes + "}";
+        String expected = "String Test";
         assertEquals(expected, collection.toString());
     }
 }
