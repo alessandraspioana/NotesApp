@@ -85,7 +85,7 @@ public class NotesCtrl {
     private ComboBox<String> collectionsComboBox;
 
     @FXML
-    private ListView<Collection> collectionsList = new ListView<>();
+    private ListView<Collection> collectionsList;
 
     /**
      * the note service we'll use to communicate with our server
