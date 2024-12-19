@@ -1,6 +1,5 @@
 package client.scenes;
 
-import commons.BasicNote;
 import commons.Collection;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -9,6 +8,10 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 
+/**
+ * The EditCollectionsCtrl class handles the functionality for the Edit Collections view.
+ * This includes creating, deleting, and managing collections, as well as interacting with the main controller.
+ */
 public class EditCollectionsCtrl {
 
     @FXML
@@ -38,7 +41,6 @@ public class EditCollectionsCtrl {
     @FXML
     private Label status;
 
-
     private NotesCtrl notesCtrl; // Reference to main controller
 
     /**
@@ -51,14 +53,18 @@ public class EditCollectionsCtrl {
     }
 
     /**
-     * Initializes the controller, setting up the behavior for the 'Enter' key in the note title text field.
-     * Pressing 'Enter' in the TextField will trigger the 'Create' button action.
+     * Initializes the controller by setting up the collections list with an observable array list.
      */
     @FXML
     public void initialize() {
         collectionsList.setItems(FXCollections.observableArrayList());
     }
 
+    /**
+     * Creates a new collection based on the input fields.
+     * Validates the inputs, checks for duplicate titles, and adds the collection to the list and combo box.
+     * Updates the status label with the result of the operation.
+     */
     @FXML
     private void createNewCollection() {
         // Get inputs from text fields
@@ -87,7 +93,7 @@ public class EditCollectionsCtrl {
 
         // Check for valid server
         if (notesCtrl != null && !collectionServer.contains("http://localhost:8080/api/collection")) {
-            // Show a warning for duplicate titles
+            // Show a warning for invalid server
             status.setText("Server does not exist");
             status.setVisible(true);
             status.setWrapText(true);
@@ -104,17 +110,21 @@ public class EditCollectionsCtrl {
         collectionsList.getItems().add(new Collection(collectionTitle));
 
         if (!newCollection.getTitle().isEmpty()) {
-            // Add the new note to the list in NotesCtrl
+            // Add the new collection to the list in NotesCtrl
             notesCtrl.addCollectionToList(newCollection, collectionName);
         }
 
         // Update status
         status.setText("Collection created: " + collectionTitle);
 
+        // Add the collection to the combo box in NotesCtrl
         notesCtrl.addCollectionToComboBox(newCollection);
-
     }
 
+    /**
+     * Deletes the selected collection from the ListView and combo box.
+     * Interacts with the NotesCtrl to perform the deletion and handles any errors that occur.
+     */
     public void deleteCollection() {
         // Get the selected collection from the ListView
         Collection selectedCollection = collectionsList.getSelectionModel().getSelectedItem();
@@ -124,7 +134,7 @@ public class EditCollectionsCtrl {
                 // Call the service to delete the collection
                 notesCtrl.deleteCollectionFromList(selectedCollection);
 
-                // Remove the collection from the ListView
+                // Remove the collection from the combo box
                 notesCtrl.deleteCollectionFromComboBox(selectedCollection);
 
             } catch (Exception e) {
@@ -136,7 +146,4 @@ public class EditCollectionsCtrl {
             notesCtrl.showErrorPopup("Delete Error", "Please select a collection to delete.");
         }
     }
-
-
-
 }

@@ -797,9 +797,14 @@ public class NotesCtrl {
 
     // TODO Collections - pop-up window
 
+    /**
+     * Handles the editing of collections when the "Edit Collections" option is selected
+     * from the collections combo box. Opens a pop-up window to manage collections.
+     *
+     * @param event the ActionEvent triggered by selecting "Edit Collections" in the combo box
+     */
     @FXML
     private void editCollections(ActionEvent event) {
-
         String selectedItem = collectionsComboBox.getValue();
 
         if ("Edit Collections".equals(selectedItem)) {
@@ -809,7 +814,6 @@ public class NotesCtrl {
             stage = new Stage();
 
             try {
-
                 FXMLLoader loader = new FXMLLoader(getClass().getResource("EditCollections.fxml"));
                 root = loader.load();
 
@@ -831,31 +835,42 @@ public class NotesCtrl {
 
             stage.setScene(new Scene(root));
 
-            // logo of the app
+            // Set the logo of the app for the pop-up window
             try {
                 stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
             } catch (NullPointerException e) {
                 showErrorPopup("Icon Error", "App icon not found:" + e.getMessage());
             }
-            stage.setTitle("Edit Collections"); // title of the pop-up scene
-            stage.setResizable(false); // makes the pop-up window to not change size
 
-            stage.initModality(Modality.APPLICATION_MODAL); //this makes it a pop-up
-            stage.initOwner(newNote.getScene().getWindow()); // newNote button was the owner of this action
-            stage.showAndWait(); // waits - takes control of the application until we dismiss it
+            stage.setTitle("Edit Collections"); // Set the title of the pop-up window
+            stage.setResizable(false);          // Prevent resizing of the pop-up window
 
+            stage.initModality(Modality.APPLICATION_MODAL); // Makes the pop-up modal
+            stage.initOwner(newNote.getScene().getWindow()); // Set the owner of the pop-up
+            stage.showAndWait(); // Blocks the application until the pop-up is dismissed
         }
     }
 
+    /**
+     * Adds a new collection to the combo box.
+     *
+     * @param collection the collection to add
+     */
     public void addCollectionToComboBox(Collection collection) {
         collectionsComboBox.getItems().add(collection.getTitle());
     }
 
+    /**
+     * Adds a new collection to the collections list and calls the backend to save the collection.
+     *
+     * @param collection the collection to add
+     * @param collectionName the name of the collection
+     */
     public void addCollectionToList(Collection collection, String collectionName) {
         try {
             collectionsList.getItems().add(noteService.createCollection(collection));
         } catch (Exception e) {
-            showErrorPopup("Adding error","Failed to add collection to list" + e.getMessage());
+            showErrorPopup("Adding error", "Failed to add collection to list: " + e.getMessage());
         }
     }
 
@@ -866,9 +881,8 @@ public class NotesCtrl {
      * @return true if the title already exists, false otherwise
      */
     public boolean isCollectionTitleDuplicate(String title) {
-        if(collectionsList!= null)
-        {
-            for (int i = 0; i<collectionsList.getItems().size(); ++i) {
+        if (collectionsList != null) {
+            for (int i = 0; i < collectionsList.getItems().size(); ++i) {
                 if (collectionsList.getItems().get(i).getTitle().equals(title)) {
                     return true;
                 }
@@ -877,18 +891,25 @@ public class NotesCtrl {
         return false;
     }
 
+    /**
+     * Removes a collection from the combo box.
+     *
+     * @param collection the collection to remove
+     */
     public void deleteCollectionFromComboBox(Collection collection) {
         collectionsComboBox.getItems().remove(collection.getTitle());
     }
 
+    /**
+     * Deletes a collection from the collections list and calls the backend to delete the collection.
+     *
+     * @param collection the collection to delete
+     */
     public void deleteCollectionFromList(Collection collection) {
         try {
             noteService.deleteCollection(collection);
         } catch (Exception e) {
-            showErrorPopup("Deletion error","Failed to delete note from list" + e.getMessage());
+            showErrorPopup("Deletion error", "Failed to delete collection from list: " + e.getMessage());
         }
     }
-
 }
-
-
