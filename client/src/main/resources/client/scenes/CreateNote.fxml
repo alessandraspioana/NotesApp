@@ -8,7 +8,7 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="200.0" prefWidth="300.0" stylesheets="@Application.css" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.CreateNote">
+<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="180.0" prefWidth="320.0" stylesheets="@Application.css" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.CreateNote">
    <center>
       <BorderPane prefHeight="60.0" prefWidth="110.0" BorderPane.alignment="CENTER" />
    </center>
@@ -41,16 +41,16 @@
       </BorderPane>
    </top>
    <right>
-      <Button fx:id="create" styleClass="create-buttons" mnemonicParsing="false" onAction="#createNote" prefHeight="20.0" prefWidth="80.0" text="Create" BorderPane.alignment="CENTER">
+      <Button fx:id="create" mnemonicParsing="false" onAction="#createNote" prefHeight="20.0" prefWidth="80.0" styleClass="create-buttons" text="Create" BorderPane.alignment="CENTER">
          <BorderPane.margin>
-            <Insets right="40.0" />
+            <Insets right="45.0" />
          </BorderPane.margin>
       </Button>
    </right>
    <left>
-      <Button fx:id="cancel" styleClass="create-buttons" mnemonicParsing="false" onAction="#cancelPopUp" prefHeight="20.0" prefWidth="80.0" text="Cancel" BorderPane.alignment="CENTER">
+      <Button fx:id="cancel" mnemonicParsing="false" onAction="#cancelPopUp" prefHeight="20.0" prefWidth="80.0" styleClass="create-buttons" text="Cancel" BorderPane.alignment="CENTER">
          <BorderPane.margin>
-            <Insets left="40.0" />
+            <Insets left="45.0" />
          </BorderPane.margin>
       </Button>
    </left>

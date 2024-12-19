@@ -1,6 +1,6 @@
 * {
     -fx-font-family: "Comic Sans MS";
-    -fx-font-size: 14px;
+    -fx-font-size: 13px;
     -fx-font-weight: 700;
 }
 
@@ -67,4 +67,20 @@
 
 .create-buttons {
     -fx-background-color: #e6e6e6;
+}
+
+
+
+/* Multi-Collections style*/
+
+.buttons-HBox{
+    -fx-background-color: #e6e6e6;
+}
+
+.ComboBox-Collections {
+    -fx-background-color: white;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-border-color: black;
+
 }

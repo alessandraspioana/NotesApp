@@ -5,6 +5,8 @@ import client.services.MarkdownService;
 import client.services.NoteService;
 import commons.BasicNote;
 import jakarta.inject.Inject;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -24,6 +26,7 @@ import javafx.stage.Stage;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
+import commons.Collection;
 
 /**
  * this sets up the text area and WebView for now
@@ -58,6 +61,8 @@ public class NotesCtrl {
 
     BasicNote currentNote;
 
+    Collection collection;
+
     @FXML
     private ListView<BasicNote> notesList;
 
@@ -76,17 +81,11 @@ public class NotesCtrl {
     @FXML
     private Button deleteNote;
 
-    /**
-     * The button used to go back to the main scene
-     */
     @FXML
-    private Button cancel;
+    private ComboBox<String> collectionsComboBox;
 
-    /**
-     * The button used to trigger the creation of a new note.
-     */
     @FXML
-    private Button create;
+    private ListView<Collection> collectionsList = new ListView<>();
 
     /**
      * the note service we'll use to communicate with our server
@@ -111,7 +110,7 @@ public class NotesCtrl {
      * @param title the title of the popup window.
      * @param message the error message to display.
      */
-    private void showErrorPopup(String title, String message) {
+    public void showErrorPopup(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle(title);
         alert.setHeaderText(null);
@@ -231,13 +230,13 @@ public class NotesCtrl {
             showErrorPopup("Error loading notes", "Could not load notes from server:" + e.getMessage());
         }
 
-//        currentNote = null;
-//        textArea.setText("Select or add a note to get started");
-//        textArea.setEditable(false);
-//        webView.getEngine().loadContent("");
-//
-//        // Render initial empty state
-//        updatePreview("");
+
+        // TODO Collections list
+        ObservableList<String> comboboxItems = FXCollections.observableArrayList(
+                "Edit Collections", "All"
+        );
+        collectionsComboBox.setItems(comboboxItems);
+        collectionsComboBox.setValue("Collections");
     }
 
     private void setupContextMenu() {
@@ -790,6 +789,103 @@ public class NotesCtrl {
             System.out.println("Tags:" + note.getTags());
             System.out.println("References:" + note.getReferences());
             updatePreview(note.getContent());
+        }
+    }
+
+
+
+
+    // TODO Collections - pop-up window
+
+    @FXML
+    private void editCollections(ActionEvent event) {
+
+        String selectedItem = collectionsComboBox.getValue();
+
+        if ("Edit Collections".equals(selectedItem)) {
+            Stage stage;
+            Parent root = null;
+
+            stage = new Stage();
+
+            try {
+
+                FXMLLoader loader = new FXMLLoader(getClass().getResource("EditCollections.fxml"));
+                root = loader.load();
+
+                // Get the controller for the pop-up
+                EditCollectionsCtrl editCollectionsCtrl = loader.getController();
+
+                // Pass a reference to this controller
+                editCollectionsCtrl.setNotesCtrl(this);
+
+            } catch (IOException e) {
+                // Handle the case where the FXML file could not be loaded
+                showErrorPopup("Loading Error", "Error Loading FXML file: " + e.getMessage());
+                return;
+            } catch (NullPointerException e) {
+                // Handle the case where the FXML file could not be found (null resource)
+                showErrorPopup("File not found", "FXML file not found:" + e.getMessage());
+                return;
+            }
+
+            stage.setScene(new Scene(root));
+
+            // logo of the app
+            try {
+                stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
+            } catch (NullPointerException e) {
+                showErrorPopup("Icon Error", "App icon not found:" + e.getMessage());
+            }
+            stage.setTitle("Edit Collections"); // title of the pop-up scene
+            stage.setResizable(false); // makes the pop-up window to not change size
+
+            stage.initModality(Modality.APPLICATION_MODAL); //this makes it a pop-up
+            stage.initOwner(newNote.getScene().getWindow()); // newNote button was the owner of this action
+            stage.showAndWait(); // waits - takes control of the application until we dismiss it
+
+        }
+    }
+
+    public void addCollectionToComboBox(Collection collection) {
+        collectionsComboBox.getItems().add(collection.getTitle());
+    }
+
+    public void addCollectionToList(Collection collection, String collectionName) {
+        try {
+            collectionsList.getItems().add(noteService.createCollection(collection));
+        } catch (Exception e) {
+            showErrorPopup("Adding error","Failed to add collection to list" + e.getMessage());
+        }
+    }
+
+    /**
+     * Checks if a collection with the specified title already exists in the list.
+     *
+     * @param title the title of the collection to check for duplication
+     * @return true if the title already exists, false otherwise
+     */
+    public boolean isCollectionTitleDuplicate(String title) {
+        if(collectionsList!= null)
+        {
+            for (int i = 0; i<collectionsList.getItems().size(); ++i) {
+                if (collectionsList.getItems().get(i).getTitle().equals(title)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public void deleteCollectionFromComboBox(Collection collection) {
+        collectionsComboBox.getItems().remove(collection.getTitle());
+    }
+
+    public void deleteCollectionFromList(Collection collection) {
+        try {
+            noteService.deleteCollection(collection);
+        } catch (Exception e) {
+            showErrorPopup("Deletion error","Failed to delete note from list" + e.getMessage());
         }
     }
 
