@@ -6,6 +6,7 @@ NoteService is for connecting frontend with backend
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import commons.BasicNote;
+import commons.Collection;
 import jakarta.inject.Singleton;
 
 import java.net.URI;
@@ -22,6 +23,7 @@ import java.util.regex.Pattern;
 public class NoteService {
 
     private static final String Base_URL = "http://localhost:8080/api/notes";
+    private static final String Collection_URL = "http://localhost:8080/api/collection";
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
     // for parsing json data
@@ -191,6 +193,43 @@ public class NoteService {
             references.add(referenceMatcher.group(1));
         }
         note.setReferences(references);
+    }
+
+
+    //TODO Collection client-server connection
+
+    // create a new collection
+    public Collection createCollection(Collection collection) throws Exception {
+
+        if (collection == null) {
+            throw new IllegalArgumentException("Collection cannot be null");
+        }
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(Collection_URL + "/createCollection" + collection.getID()))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(collection)))
+                .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if(response.statusCode() == 200){
+            return objectMapper.readValue(response.body(), Collection.class);
+        }else{
+            throw new RuntimeException("failed to create collection: " + response.statusCode());
+        }
+    }
+
+    //delete a collection
+    public void deleteCollection(Collection collection) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(Collection_URL + "/deleteCollection" + collection.getID()))
+                .DELETE()
+                .build();
+
+        HttpResponse<Void> response = httpClient.send(request, HttpResponse.BodyHandlers.discarding());
+        if (response.statusCode() != 204){
+            throw new RuntimeException("failed to delete collection: " + response.statusCode());
+        }
     }
 
 }

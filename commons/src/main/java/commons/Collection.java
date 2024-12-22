@@ -29,6 +29,15 @@ public class Collection {
     }
 
     /**
+     * Constructs a Collection with the specified id, title, and list of notes.
+     *
+     * @param title the title of the collection.
+     */
+    public Collection(String title) {
+        this.title = title;
+    }
+
+    /**
      * Constructs a Collection with the specified id and title.
      *
      * @param id    the unique identifier of the collection.
@@ -48,7 +57,7 @@ public class Collection {
      *
      * @return the collection ID.
      */
-    public Long getId() {
+    public Long getID() {
         return id;
     }
 
@@ -131,11 +140,7 @@ public class Collection {
      */
     @Override
     public String toString() {
-        return "Collection{" +
-                "id=" + id +
-                ", title='" + title + '\'' +
-                ", notes=" + notes +
-                '}';
+        return title;
     }
 
 }
