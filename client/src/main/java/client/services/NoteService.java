@@ -193,4 +193,12 @@ public class NoteService {
         note.setReferences(references);
     }
 
+    public Set<String> getAllTags() throws Exception {
+        List<BasicNote> allNotes = getAllNotes();
+        Set<String> allTags = new HashSet<>();
+        for (BasicNote note : allNotes) {
+            allTags.addAll(note.getTags());
+        }
+        return allTags;
+    }
 }

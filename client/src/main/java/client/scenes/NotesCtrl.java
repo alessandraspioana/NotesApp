@@ -89,6 +89,18 @@ public class NotesCtrl {
     private Button create;
 
     /**
+     * The button used to choose which tag.
+     */
+    @FXML
+    private ComboBox<String> tagFilter;
+
+    /**
+     * The button used to clear tags./
+     */
+    @FXML
+    private Button clearTagsButton;
+
+    /**
      * the note service we'll use to communicate with our server
      */
     private final NoteService noteService;
@@ -141,6 +153,25 @@ public class NotesCtrl {
                 updatePreview(newValue);
             }
         });
+
+        // Add a listener to the webview
+        webView.getEngine().setOnAlert(event -> {
+            handleLinkClick(event.getData());
+        });
+
+        // Set up event for clicking "Clear Tags"
+        clearTagsButton.setOnAction(event -> clearTags());
+
+        // Initialize Tags filter
+        try {
+            List<String> allTags = new ArrayList<>(noteService.getAllTags());
+            tagFilter.getItems().addAll(allTags);
+
+            // Set up event when choosing a tag
+            tagFilter.setOnAction(event -> filterNotesByTags());
+        } catch (Exception e) {
+            showErrorPopup("Error", "Failed to load tags: " + e.getMessage());
+        }
 
         // Initialize currentNote based on selected item in the ListView
         currentNote = notesList.getSelectionModel().getSelectedItem();
@@ -240,6 +271,70 @@ public class NotesCtrl {
 //        updatePreview("");
     }
 
+    private void clearTags() {
+        tagFilter.getSelectionModel().clearSelection();
+        try{
+            notesList.getItems().clear();
+            notesList.getItems().addAll(noteService.getAllNotes());
+        } catch (Exception e) {
+            showErrorPopup("Error", "Failed to clear tags and reload notes: " + e.getMessage());
+        }
+    }
+
+    private void filterNotesByTags() {
+        String selectedTag = tagFilter.getSelectionModel().getSelectedItem();
+        if (selectedTag == null) return;
+
+        try{
+            List<BasicNote> allNotes = noteService.getAllNotes();
+            List<BasicNote> filteredNotes = new ArrayList<>();
+            for (BasicNote note : allNotes) {
+                if (note.getTags().contains(selectedTag)) {
+                    filteredNotes.add(note);
+                }
+            }
+            notesList.getItems().clear();
+            notesList.getItems().addAll(filteredNotes);
+        } catch (Exception e) {
+            showErrorPopup("Filter Error", "Failed to filter notes: " + e.getMessage());
+        }
+    }
+
+    private void handleLinkClick(String data) {
+        if (data.startsWith("tag:")){
+            String tag = data.substring(4); // extract tag name
+            searchByTag(tag);
+        }else if (data.startsWith("note:")){
+            String noteTitle = data.substring(5); // extract note title
+            switchToNote(noteTitle);
+        }
+    }
+
+    private void searchByTag(String tag) {
+        try {
+            notesList.getItems().clear();
+            notesList.getItems().addAll(noteService.searchNotes("#" + tag));
+        } catch (Exception e) {
+            showErrorPopup("Search Error", "Failed to search notes:" + e.getMessage());
+        }
+    }
+
+    private void switchToNote(String noteTitle) {
+        try{
+            for(BasicNote note : notesList.getItems()) {
+                if (note.getTitle().equals(noteTitle)) {
+                    notesList.getSelectionModel().select(note);
+                    loadNote(note);
+                    return;
+                }
+            }
+            showErrorPopup("Note Not Found", "The note '"+noteTitle+"' was not found");
+        } catch (Exception e) {
+            showErrorPopup("Load Note Error", "Failed to load note:" + e.getMessage());
+        }
+
+    }
+
     private void setupContextMenu() {
         notesList.setOnMousePressed(event -> {
             if (event.isSecondaryButtonDown() && notesList.getSelectionModel().getSelectedItem() != null) {
@@ -285,6 +380,21 @@ public class NotesCtrl {
         }
     }
 
+    private String convertTagsAndReferences(String markdownText) {
+        if (markdownText == null) {
+            return "";
+        }
+
+        //replace #tags with hyperlinks
+        String htmlText = markdownText.replaceAll("#(\\w+)",
+                "<a href='tag:$1'>#$1</a>");
+
+        //replace [[references]] with hyperlinks
+        htmlText = htmlText.replaceAll("\\[\\[(.*?)\\]\\]",
+                "<a href='note:$1'>[$1]</a>");
+
+        return htmlText;
+    }
 
     /**
      * Updates the {@link WebView} with the HTML-rendered version of the provided Markdown text.
@@ -299,7 +409,11 @@ public class NotesCtrl {
         try {
             String renderedHtml = markdownService.renderMarkdown(markdownText);
 
-            webView.getEngine().loadContent(renderedHtml);
+            // Enhance the rendered HTML with tags and references as hyperlinks
+            String enhancedHtml = convertTagsAndReferences(renderedHtml);
+
+            // Load the enhanced HTML into the webview
+            webView.getEngine().loadContent(enhancedHtml);
 
             noteService.updateTagsAndReferences(currentNote);
             System.out.println("Tags:" + currentNote.getTags());
