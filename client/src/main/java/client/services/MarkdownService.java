@@ -47,4 +47,10 @@ public class MarkdownService {
         renderedHtml = "<style>" + this.styleString + "</style><article class=\"markdown-body\">"+renderedHtml+"</article>";
         return renderedHtml;
     }
+
+    public String convertToHtml(String markdownText) {
+        // Example using Flexmark or another Markdown library
+        return HtmlRenderer.builder().build().render(Parser.builder().build().parse(markdownText));
+    }
+
 }

@@ -5,8 +5,8 @@ import client.services.MarkdownService;
 import client.services.NoteService;
 import commons.BasicNote;
 import jakarta.inject.Inject;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -22,6 +22,7 @@ import javafx.event.ActionEvent;
 import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 import java.io.File;
 import java.io.IOException;
@@ -35,6 +36,14 @@ import commons.Collection;
  * and puts it into the label
  */
 public class NotesCtrl {
+
+    private boolean isInitializing = true;
+
+    @FXML
+    private TextField titleField;
+
+    @FXML
+    private TextArea contentArea;
 
     @FXML
     private TextField searchBar;
@@ -64,7 +73,7 @@ public class NotesCtrl {
     Collection collection;
 
     @FXML
-    private ListView<BasicNote> notesList;
+    ListView<BasicNote> notesList;
 
     /**
      * The button used to trigger the 'Create Note' pop-up
@@ -130,26 +139,41 @@ public class NotesCtrl {
         alert.showAndWait();
     }
 
+    private void showInfoPopup(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
     /**
      * Initializes the controller by setting up a listener for the {@link TextArea} and rendering
      * an initial empty state in the {@link WebView}.
      */
     public void initialize() {
-        // Error box can't be edited this way
+        // Error box can't be edited
         errorBox.setEditable(false);
 
         setupContextMenu();
 
-        // Add a listener to the text area for live updates
-        textArea.textProperty().addListener((observable, oldValue, newValue) -> {
-            if(currentNote != null) {
+        // Set up debounce logic for saving
+        Timeline debounceSave = new Timeline(new KeyFrame(Duration.millis(500), event -> saveNote()));
+        debounceSave.setCycleCount(1);
+
+        // Add listeners for auto-save
+        contentArea.textProperty().addListener((observable, oldValue, newValue) -> {
+            if (currentNote != null) {
                 currentNote.setContent(newValue);
-                try {
-                    noteService.updateTagsAndReferences(currentNote);
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-                updatePreview(newValue);
+                updatePreview(newValue); // Update Markdown preview
+                debounceSave.playFromStart(); // Trigger auto-save
+            }
+        });
+
+        titleField.textProperty().addListener((observable, oldValue, newValue) -> {
+            if (currentNote != null) {
+                currentNote.setTitle(newValue);
+                debounceSave.playFromStart(); // Trigger auto-save
             }
         });
 
@@ -177,31 +201,34 @@ public class NotesCtrl {
 
         // Add a listener to update currentNote when selection changes
         notesList.getSelectionModel().selectedItemProperty().addListener((observable, oldSelection, newSelection) -> {
-            // TODO: here we should also force sync the old current note to the server
             currentNote = newSelection;
             if (currentNote != null) {
-                textArea.setText(currentNote.getContent()); // Populate text area with selected note's content
-                textArea.setEditable(true);
-                webView.getEngine().loadContent(currentNote.getContent());
+                titleField.setText(currentNote.getTitle()); // Populate the title
+                contentArea.setText(currentNote.getContent()); // Populate the content
+                contentArea.setEditable(true);
+                titleField.setEditable(true);
+
+                // Update the Markdown preview
+                updatePreview(currentNote.getContent());
             } else {
-                textArea.setText("Select or add a note to get started");
-                textArea.setEditable(false);
+                titleField.clear();
+                contentArea.clear();
+                contentArea.setEditable(false);
+                titleField.setEditable(false);
                 webView.getEngine().loadContent("");
             }
         });
 
         // If no note is selected initially, render empty state
         if (currentNote == null) {
-            textArea.setText("Select or add a note to get started");
-            textArea.setEditable(false);
+            titleField.setText("");
+            contentArea.setText("Select or add a note to get started");
+            contentArea.setEditable(false);
+            titleField.setEditable(false);
             webView.getEngine().loadContent("");
-            updatePreview("");
         }
 
         // Enable drag-and-drop functionality for reordering notes in the ListView
-        // This code sets up custom ListCell rendering and event handling for drag and drop.
-
-        // Set the cell factory to handle drag events on each note item in the ListView.
         notesList.setCellFactory(param -> {
             ListCell<BasicNote> cell = new ListCell<BasicNote>() {
                 @Override
@@ -211,7 +238,7 @@ public class NotesCtrl {
                 }
             };
 
-            // Handle the start of a drag event
+            // Drag and drop logic (unchanged)
             cell.setOnDragDetected(event -> {
                 if (!cell.isEmpty()) {
                     Dragboard db = cell.startDragAndDrop(TransferMode.MOVE);
@@ -222,7 +249,6 @@ public class NotesCtrl {
                 }
             });
 
-            // Handle the drag-over event
             cell.setOnDragOver(event -> {
                 if (event.getGestureSource() != cell && event.getDragboard().hasString()) {
                     event.acceptTransferModes(TransferMode.MOVE);
@@ -230,13 +256,12 @@ public class NotesCtrl {
                 event.consume();
             });
 
-            // Handle the drag-dropped event
             cell.setOnDragDropped(event -> {
                 Dragboard db = event.getDragboard();
                 if (db.hasString()) {
                     String draggedItem = db.getString();
                     int draggedIndex = 0;
-                    for (int i = 0; i<notesList.getItems().size(); ++i) {
+                    for (int i = 0; i < notesList.getItems().size(); i++) {
                         if (notesList.getItems().get(i).getTitle().equals(draggedItem)) {
                             draggedIndex = i;
                             break;
@@ -244,7 +269,6 @@ public class NotesCtrl {
                     }
                     int targetIndex = notesList.getItems().indexOf(cell.getItem());
 
-                    // Only swap if the indices are different
                     if (draggedIndex != targetIndex && targetIndex != -1) {
                         Collections.swap(notesList.getItems(), draggedIndex, targetIndex);
                     }
@@ -255,20 +279,29 @@ public class NotesCtrl {
 
             return cell;
         });
+
+        // Load notes from the service
         try {
             notesList.getItems().addAll(noteService.getAllNotes());
+            if (!notesList.getItems().isEmpty()) {
+                notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
+            }
         } catch (Exception e) {
-            showErrorPopup("Error loading notes", "Could not load notes from server:" + e.getMessage());
+            showErrorPopup("Error loading notes", "Could not load notes from server: " + e.getMessage());
         }
-
-
-        // TODO Collections list
-        ObservableList<String> comboboxItems = FXCollections.observableArrayList(
-                "Edit Collections", "All"
-        );
-        collectionsComboBox.setItems(comboboxItems);
-        collectionsComboBox.setValue("Collections");
+//<<<<<<< HEAD
+//=======
+//
+//
+//        // TODO Collections list
+//        ObservableList<String> comboboxItems = FXCollections.observableArrayList(
+//                "Edit Collections", "All"
+//        );
+//        collectionsComboBox.setItems(comboboxItems);
+//        collectionsComboBox.setValue("Collections");
+//>>>>>>> origin/main
     }
+    
 
     // Method for clearing Tags
     private void clearTags() {
@@ -401,13 +434,15 @@ public class NotesCtrl {
      *
      * @param markdownText the Markdown text to be rendered as HTML.
      */
-    private void updatePreview(String markdownText) {
+    void updatePreview(String markdownText) {
         if (currentNote == null) {
-            return;
+            return; // Do nothing if no note is selected
         }
+
         currentNote.setContent(markdownText);
         try {
-            String renderedHtml = markdownService.renderMarkdown(markdownText);
+            // Convert the Markdown content to HTML
+            String renderedHtml = markdownService.convertToHtml(markdownText);
 
             // Enhance the rendered HTML with tags and references as hyperlinks
             String enhancedHtml = convertTagsAndReferences(renderedHtml);
@@ -415,72 +450,94 @@ public class NotesCtrl {
             // Load the enhanced HTML into the webview
             webView.getEngine().loadContent(enhancedHtml);
 
-            noteService.updateTagsAndReferences(currentNote);
-            System.out.println("Tags:" + currentNote.getTags());
-            System.out.println("References:" + currentNote.getReferences());
-
         } catch (Exception e) {
             webView.getEngine().loadContent("<p>Error rendering Markdown: " + e.getMessage() + "</p>");
         }
     }
 
+    public void refreshNotesList() {
+        try {
+            // Clear the current list
+            notesList.getItems().clear();
+
+            // Fetch the updated notes from the server
+            List<BasicNote> updatedNotes = noteService.getAllNotes();
+
+            // Update the ListView with the fetched notes
+            notesList.getItems().addAll(updatedNotes);
+
+            // Automatically select the first note if available
+            if (!updatedNotes.isEmpty()) {
+                notesList.getSelectionModel().selectFirst();
+                currentNote = notesList.getSelectionModel().getSelectedItem();
+
+                // Update the Markdown preview for the first note
+                if (currentNote != null) {
+                    updatePreview(currentNote.getContent());
+                }
+            } else {
+                // Clear the fields if no notes are present
+                currentNote = null;
+                titleField.clear();
+                contentArea.clear();
+                contentArea.setEditable(false);
+                titleField.setEditable(false);
+                webView.getEngine().loadContent("");
+            }
+        } catch (Exception e) {
+            // Show an error popup in case of failure
+            showErrorPopup("Error", "Failed to refresh notes list: " + e.getMessage());
+        }
+    }
+
     @FXML
     void search(ActionEvent event) {
-        notesList.getItems().clear();
+        String query = searchBar.getText();
         try {
-            notesList.getItems().addAll(noteService.searchNotes(searchBar.getText()));
+            List<BasicNote> results = noteService.searchNotes(query);
+            notesList.getItems().clear();
+            notesList.getItems().addAll(results); // Display search results
         } catch (Exception e) {
-            showErrorPopup("Search error", "Failed to search notes: " + e.getMessage());
+            showErrorPopup("Error", "Failed to search notes: " + e.getMessage());
         }
     }
 
-    public void deleteNote() throws IOException{
+    void saveNote() {
+        if (currentNote == null) return;
 
-        if(currentNote!= null) { // this is not allowing the 'delete note' window to appear if a note is not selected
+        try {
+            // Update the current note on the server
+            noteService.updateNote(currentNote);
 
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/client/scenes/DeleteNote.fxml"));
-            Parent root = loader.load();
-            DeleteNote deleteController = loader.getController();
-            Stage stage = new Stage();
+            // Update the Markdown preview
+            updatePreview(currentNote.getContent());
 
-            // loads the icon of the app on the 'delete note' window
-            try {
-                stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
-            } catch (NullPointerException e) {
-                showErrorPopup("Icon Error","App icon not found:" + e.getMessage());
-            }
-            stage.setResizable(false); // makes the window to not change size
-
-            stage.setTitle("Delete Note");
-            stage.setScene(new Scene(root));
-            stage.initModality(Modality.APPLICATION_MODAL); // Makes it a modal window
-            stage.initOwner(newNote.getScene().getWindow());
-            stage.showAndWait();
-            if (deleteController.deletionConfirmed && currentNote != null) {
-                try {
-                    noteService.deleteNote(currentNote);
-                    notesList.getItems().remove(currentNote);
-
-                    if (!notesList.getItems().isEmpty()) {
-                        // Select the next available note
-                        notesList.getSelectionModel().selectFirst();
-                        currentNote = notesList.getSelectionModel().getSelectedItem();
-                    } else {
-                        // If no notes are left, reset currentNote
-                        currentNote = null;
-                        textArea.setText("Select or add a note to get started");
-                        textArea.setEditable(false);
-                        webView.getEngine().loadContent("");
-                    }
-                } catch (Exception e) {
-                    showErrorPopup("Delete error", "Failed to delete the note: " + e.getMessage());
-                }
-            }
-
-            // Initialize currentNote based on selected item in the ListView
-            currentNote = notesList.getSelectionModel().getSelectedItem();
+            // Optionally log or silently indicate success
+            System.out.println("Note auto-saved: " + currentNote.getTitle());
+        } catch (Exception e) {
+            showErrorPopup("Error", "Failed to auto-save note: " + e.getMessage());
         }
     }
+
+    @FXML
+    public void deleteNote() {
+        if (currentNote == null) {
+            showErrorPopup("Error", "Please select a note to delete.");
+            return;
+        }
+
+        try {
+            noteService.deleteNote(currentNote); // Delete from backend
+            notesList.getItems().remove(currentNote); // Remove from ListView
+            textArea.clear(); // Clear the content
+            titleField.clear(); // Clear the title field (if added)
+            currentNote = null; // Reset the current note
+            showInfoPopup("Success", "Note deleted successfully.");
+        } catch (Exception e) {
+            showErrorPopup("Error", "Failed to delete note: " + e.getMessage());
+        }
+    }
+
 
     @FXML
     public void addMedia() {
