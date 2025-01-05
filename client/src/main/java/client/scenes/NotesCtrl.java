@@ -433,7 +433,7 @@ public class NotesCtrl {
      * Updates the {@link WebView} with the HTML-rendered version of the provided Markdown text.
      * @param markdownText the Markdown text to be rendered as HTML.
      */
-    private void updatePreview(String markdownText) {
+    public void updatePreview(String markdownText) {
         if (currentNote == null) {
             return;
         }
