@@ -1,6 +1,6 @@
 * {
     -fx-font-family: "Comic Sans MS";
-    -fx-font-size: 13px;
+    -fx-font-size: 14px;
     -fx-font-weight: 700;
 }
 
@@ -67,6 +67,26 @@
 
 .create-buttons {
     -fx-background-color: #e6e6e6;
+}
+
+.language-button {
+    -fx-background-color: white;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-background-color: black;
+    -fx-padding: 5;
+}
+
+.language-button:hover {
+    -fx-background-color: #e6e6e6;
+}
+
+.language-button .arrow-button {
+    -fx-padding: 0;
+}
+
+.language-button .arrow-button .arrow {
+    -fx-padding: 0;
 }
 
 

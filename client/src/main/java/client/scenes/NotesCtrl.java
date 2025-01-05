@@ -5,6 +5,7 @@ import client.services.MarkdownService;
 import client.services.NoteService;
 import commons.BasicNote;
 import jakarta.inject.Inject;
+import javafx.application.Platform;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.fxml.FXML;
@@ -13,6 +14,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
@@ -27,6 +29,8 @@ import javafx.util.Duration;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
+import java.util.prefs.Preferences;
+import javafx.application.Platform;
 import commons.Collection;
 
 /**
@@ -36,6 +40,12 @@ import commons.Collection;
  * and puts it into the label
  */
 public class NotesCtrl {
+
+    private final Map<String, String> supportedLanguages = new HashMap<>();
+    private Preferences prefs = Preferences.userNodeForPackage(NotesCtrl.class);
+    private static final String LANGUAGE_KEY = "app_language";
+    private ResourceBundle bundle;
+
 
     private boolean isInitializing = true;
 
@@ -49,6 +59,9 @@ public class NotesCtrl {
     private TextField searchBar;
 
     @FXML
+    private Button searchButton;
+
+    @FXML
     private TextArea textArea;
 
     /**
@@ -56,6 +69,16 @@ public class NotesCtrl {
      */
     @FXML
     private WebView webView; // Rendered Markdown view
+
+
+    @FXML
+    private MenuButton languageButton;
+
+    @FXML
+    private Label addedFilesLabel;
+
+
+
 
     /**
      * The {@link MarkdownService} used to convert Markdown text to HTML.
@@ -111,6 +134,11 @@ public class NotesCtrl {
     public NotesCtrl(MarkdownService markdownService, NoteService noteService) {
         this.markdownService = markdownService;
         this.noteService = noteService;
+        supportedLanguages.put("en", "English");
+        supportedLanguages.put("nl", "Nederlands");
+        supportedLanguages.put("de", "Deutsch");
+        supportedLanguages.put("ro", "Română");
+        supportedLanguages.put("pl", "Polski");
     }
 
     /**
@@ -141,6 +169,12 @@ public class NotesCtrl {
      */
     public void initialize() {
         // Error box can't be edited
+
+        Platform.runLater(() -> {
+            initializeLanguageSupport();
+        });
+
+        // Error box can't be edited this way
         errorBox.setEditable(false);
 
         setupContextMenu();
@@ -270,7 +304,106 @@ public class NotesCtrl {
 //        collectionsComboBox.setValue("Collections");
 //>>>>>>> origin/main
     }
-    
+
+
+    private void initializeLanguageSupport() {
+        /**
+         * Loads saved language default to English.
+         */
+        String savedLanguage = prefs.get(LANGUAGE_KEY, "en");
+        System.out.println("Loaded saved language: " + savedLanguage);
+
+        setupLanguageMenu();
+        setLanguage(savedLanguage);
+    }
+
+    private void setupLanguageMenu() {
+        supportedLanguages.forEach((code, name) -> {
+            MenuItem item = new MenuItem(name);
+            try {
+                String imagePath = "/client/scenes/flags/" + code + ".png";
+                Image flagImage = new Image(getClass().getResourceAsStream(imagePath));
+                if(flagImage.isError()) {
+                    System.err.println("Error loading flag image for " + code);
+                }
+                ImageView flag = new ImageView(flagImage);
+                flag.setFitHeight(16);
+                flag.setFitWidth(24);
+                item.setGraphic(flag);
+                item.setOnAction(event -> setLanguage(code));
+                languageButton.getItems().add(item);
+            } catch (Exception e) {
+                System.err.println("Could not load flag for " + code + ": " + e.getMessage());
+                item.setOnAction(event -> setLanguage(code));
+                languageButton.getItems().add(item);
+            }
+
+        });
+
+        /**
+         * Sets initial button icon.
+         */
+        try {
+            String currentLang = prefs.get(LANGUAGE_KEY, "en");
+            String imagePath = "/client/scenes/flags/" + currentLang + ".png";
+            Image flagImage = new Image(getClass().getResourceAsStream(imagePath));
+            ImageView currentFlag = new ImageView(flagImage);
+            currentFlag.setFitHeight(16);
+            currentFlag.setFitWidth(24);
+            languageButton.setGraphic(currentFlag);
+        } catch (Exception e) {
+            System.err.println("Could not load initial flag: " + e.getMessage());
+        }
+    }
+
+    private void setLanguage(String  languageCode) {
+        /**
+         * Saves language preference.
+         */
+        prefs.put(LANGUAGE_KEY, languageCode);
+
+        /**
+         * Update user interface elements.
+         */
+        Locale locale = new Locale(languageCode);
+        bundle = ResourceBundle.getBundle("client.scenes.lang.strings", locale);
+
+        /**
+         * Updates button icon.
+         */
+        ImageView flag = new ImageView(new Image(getClass().getResourceAsStream("/client/scenes/flags/" + languageCode + ".png")));
+        flag.setFitHeight(16);
+        flag.setFitWidth(24);
+        languageButton.setGraphic(flag);
+
+        /**
+         * Updates all text elements.
+         */
+        updateUILanguage();
+    }
+
+    /**
+     * Updates all UI elements with translated text.
+     */
+    private void updateUILanguage() {
+        newNote.setText(bundle.getString("button.newNote"));
+        deleteNote.setText(bundle.getString("button.deleteNote"));
+        searchButton.setText(bundle.getString("button.search"));
+        searchBar.setPromptText(bundle.getString("search.placeholder"));
+        addMedia.setText(bundle.getString("button.addMedia"));
+        showErrorsButton.setText(bundle.getString("button.showErrors"));
+        addedFilesLabel.setText(bundle.getString("label.addedFiles"));
+
+        Button searchButton = (Button) searchBar.getScene().lookup("#searchButton");
+        if(searchButton != null) {
+            searchButton.setText(bundle.getString("button.search"));
+        }
+
+        if(currentNote == null) {
+            textArea.setText(bundle.getString("textArea.placeholder"));
+        }
+    }
+
 
     private void setupContextMenu() {
         notesList.setOnMousePressed(event -> {
