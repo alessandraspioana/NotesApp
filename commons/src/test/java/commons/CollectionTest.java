@@ -12,7 +12,7 @@ class CollectionTest {
     @Test
     void testNoArgsConstructor() {
         Collection collection = new Collection();
-        assertNull(collection.getId());
+        assertNull(collection.getID());
         assertNull(collection.getTitle());
         assertNull(collection.getNotes());
     }
@@ -23,7 +23,7 @@ class CollectionTest {
         notes.add(new BasicNote());
         Collection collection = new Collection(1L, "Test Collection", notes);
 
-        assertEquals(1L, collection.getId());
+        assertEquals(1L, collection.getID());
         assertEquals("Test Collection", collection.getTitle());
         assertEquals(notes, collection.getNotes());
     }
@@ -32,7 +32,7 @@ class CollectionTest {
     void testPartialArgsConstructor() {
         Collection collection = new Collection(1L, "Partial Collection");
 
-        assertEquals(1L, collection.getId());
+        assertEquals(1L, collection.getID());
         assertEquals("Partial Collection", collection.getTitle());
         assertNull(collection.getNotes());
     }
@@ -46,7 +46,7 @@ class CollectionTest {
         notes.add(new BasicNote());
         collection.setNotes(notes);
 
-        assertEquals(1L, collection.getId());
+        assertEquals(1L, collection.getID());
         assertEquals("Setter Test", collection.getTitle());
         assertEquals(notes, collection.getNotes());
     }
@@ -101,7 +101,7 @@ class CollectionTest {
         notes.add(new BasicNote());
         Collection collection = new Collection(1L, "String Test", notes);
 
-        String expected = "Collection{id=1, title='String Test', notes=" + notes + "}";
+        String expected = "String Test";
         assertEquals(expected, collection.toString());
     }
 }
