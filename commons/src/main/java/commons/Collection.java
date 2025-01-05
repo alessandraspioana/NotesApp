@@ -143,4 +143,38 @@ public class Collection {
         return title;
     }
 
+    /**
+     * Adds a note to the collection.
+     *
+     * @param note the note to add.
+     */
+    public void addNote(BasicNote note) {
+        if (!notes.contains(note)) {
+            notes.add(note);
+            note.setCollection(this);
+        }
+    }
+
+    /**
+     * Removes a note from the collection.
+     *
+     * @param note the note to remove.
+     */
+    public void removeNote(BasicNote note) {
+        if (notes.contains(note)) {
+            notes.remove(note);
+            note.setCollection(null);
+        }
+    }
+
+    /**
+     * Checks if the collection has any notes.
+     *
+     * @return true if the collection contains notes, false otherwise.
+     */
+    public boolean hasNotes() {
+        return !notes.isEmpty();
+    }
+
+
 }
