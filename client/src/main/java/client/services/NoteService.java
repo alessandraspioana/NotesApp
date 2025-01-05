@@ -175,7 +175,7 @@ public class NoteService {
         if (note == null || note.getContent() == null) return;
 
         //Extract tags
-        Pattern tagPattern = Pattern.compile("#(\\w+)");
+        Pattern tagPattern = Pattern.compile("#([a-zA-Z][a-zA-Z0-9_]*)");
         Matcher tagMatcher = tagPattern.matcher(note.getContent());
         Set<String> tags = new HashSet<>();
         while (tagMatcher.find()) {
@@ -184,11 +184,11 @@ public class NoteService {
         note.setTags(tags);
 
         //Extract references
-        Pattern referencePattern = Pattern.compile("\\[\\[(.*?)\\]\\]");
+        Pattern referencePattern = Pattern.compile("(?<!\\w)\\[\\[([a-zA-Z0-9_ ]+)\\]\\](?!\\w)");
         Matcher referenceMatcher = referencePattern.matcher(note.getContent());
         Set<String> references = new HashSet<>();
         while (referenceMatcher.find()) {
-            references.add(referenceMatcher.group(1));
+            references.add(referenceMatcher.group(1).trim());
         }
         note.setReferences(references);
     }
