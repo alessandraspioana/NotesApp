@@ -270,11 +270,12 @@ public class NotesCtrl {
         collectionsComboBox.setValue("Collections");
     }
 
+    // Method for clearing Tags
     private void clearTags() {
-        tagFilter.getSelectionModel().clearSelection();
+        tagFilter.getSelectionModel().clearSelection();    // Clear selected tags
         try{
             notesList.getItems().clear();
-            notesList.getItems().addAll(noteService.getAllNotes());
+            notesList.getItems().addAll(noteService.getAllNotes());   // Reload all notes
         } catch (Exception e) {
             showErrorPopup("Error", "Failed to clear tags and reload notes: " + e.getMessage());
         }
@@ -293,7 +294,7 @@ public class NotesCtrl {
                 }
             }
             notesList.getItems().clear();
-            notesList.getItems().addAll(filteredNotes);
+            notesList.getItems().addAll(filteredNotes);  // show notes filtered by tags
         } catch (Exception e) {
             showErrorPopup("Filter Error", "Failed to filter notes: " + e.getMessage());
         }

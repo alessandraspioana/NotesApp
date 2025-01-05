@@ -196,8 +196,13 @@ public class NoteService {
     }
 
     public Set<String> getAllTags() throws Exception {
+        // get all notes
         List<BasicNote> allNotes = getAllNotes();
+
+        // store the unique tag by using Set
         Set<String> allTags = new HashSet<>();
+
+        // go through notes and extract tags
         for (BasicNote note : allNotes) {
             allTags.addAll(note.getTags());
         }

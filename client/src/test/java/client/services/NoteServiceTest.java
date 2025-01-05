@@ -54,6 +54,7 @@ public class NoteServiceTest {
         assertEquals(Set.of(), basicNote.getTags(), "Invalid tags should be ignored");
     }
 
+    // Test-specific subclass to override getAllNotes()
     private class TestableNoteService extends NoteService {
         private final List<BasicNote> testNotes;
 
@@ -83,14 +84,16 @@ public class NoteServiceTest {
         allNotes.add(note2);
         allNotes.add(note3);
 
+        // Use the test-specific subclass
         NoteService testNoteService = new TestableNoteService(allNotes);
 
+        // Call getAllTags()
         Set<String> tags = testNoteService.getAllTags();
 
+        // Verify results
         assertEquals(Set.of("tag1", "tag2", "tag3", "tag4"), tags);
     }
 
-    // Performance test when the amount of notes is large
     @Test
     void testGetAllTagsWithEmptyNotes() throws Exception {
         List<BasicNote> emptyNotes = new ArrayList<>();
@@ -99,7 +102,7 @@ public class NoteServiceTest {
 
         Set<String> tags = testNoteService.getAllTags();
 
-        assertEquals(new HashSet<>(), tags);  // 1000 unique tags + "commonTag"
+        assertEquals(new HashSet<>(), tags);
     }
 
 }
