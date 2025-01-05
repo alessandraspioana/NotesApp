@@ -4,6 +4,7 @@ import commons.BasicNote;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
@@ -53,8 +54,22 @@ public class NoteServiceTest {
         assertEquals(Set.of(), basicNote.getTags(), "Invalid tags should be ignored");
     }
 
+    private class TestableNoteService extends NoteService {
+        private final List<BasicNote> testNotes;
+
+        public TestableNoteService(List<BasicNote> testNotes) {
+            this.testNotes = testNotes;
+        }
+
+        @Override
+        public List<BasicNote> getAllNotes() {
+            return testNotes;
+        }
+    }
+
     @Test
-    void testgetAllTags() throws Exception {
+    void testGetAllTags() throws Exception {
+        List<BasicNote> allNotes = new ArrayList<>();
         BasicNote note1 = new BasicNote("Note 1");
         note1.setTags(Set.of("tag1", "tag2"));
 
@@ -64,32 +79,27 @@ public class NoteServiceTest {
         BasicNote note3 = new BasicNote("Note 3");
         note3.setTags(Set.of("tag4"));
 
-        // Mock the list of notes returned by getAllNotes()
-        NoteService mockNoteService = spy(noteService);
-        doReturn(List.of(note1, note2, note3)).when(mockNoteService).getAllNotes();
+        allNotes.add(note1);
+        allNotes.add(note2);
+        allNotes.add(note3);
 
-        // Test getAllTags()
-        Set<String> tags = mockNoteService.getAllTags();
+        NoteService testNoteService = new TestableNoteService(allNotes);
 
-        // Check the set of tags
-        assertEquals(Set.of("tag1", "tag2", "tag3", "tags4"), tags);
+        Set<String> tags = testNoteService.getAllTags();
+
+        assertEquals(Set.of("tag1", "tag2", "tag3", "tag4"), tags);
     }
 
     // Performance test when the amount of notes is large
     @Test
-    void testGetAllTagsWithLargeDataset() throws Exception {
-        List<BasicNote> largeDataset = new ArrayList<>();
-        for(int i=1; i <= 1000; i++){
-            BasicNote note = new BasicNote("Note " + i);
-            note.setTags(Set.of("tag" + i, "commonTag"));
-            largeDataset.add(note);
-        }
+    void testGetAllTagsWithEmptyNotes() throws Exception {
+        List<BasicNote> emptyNotes = new ArrayList<>();
 
-        NoteService mockNoteService = spy(noteService);
-        doReturn(largeDataset).when(mockNoteService).getAllNotes();
+        NoteService testNoteService = new TestableNoteService(emptyNotes);
 
-        Set<String> tags = mockNoteService.getAllTags();
-        assertEquals(1001, tags.size());  // 1000 unique tags + "commonTag"
+        Set<String> tags = testNoteService.getAllTags();
+
+        assertEquals(new HashSet<>(), tags);  // 1000 unique tags + "commonTag"
     }
 
 }
