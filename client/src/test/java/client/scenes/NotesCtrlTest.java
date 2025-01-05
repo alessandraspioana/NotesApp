@@ -3,8 +3,6 @@ package client.scenes;
 
 import client.services.MarkdownService;
 import client.services.NoteService;
-import javafx.application.Platform;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -12,12 +10,6 @@ import static org.junit.jupiter.api.Assertions.*;
 public class NotesCtrlTest {
 
     private NotesCtrl errorMarkdown;
-
-    @BeforeAll
-    public static void initJavaFX() {
-        // Ensures that the JavaFX runtime is initialized
-        Platform.startup(() -> {});
-    }
 
     @BeforeEach
     void setUp() {
