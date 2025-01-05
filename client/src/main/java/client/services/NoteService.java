@@ -6,18 +6,24 @@ NoteService is for connecting frontend with backend
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import commons.BasicNote;
+import commons.Collection;
 import jakarta.inject.Singleton;
 
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Singleton
 public class NoteService {
 
     private static final String Base_URL = "http://localhost:8080/api/notes";
+    private static final String Collection_URL = "http://localhost:8080/api/collection";
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
     // for parsing json data
@@ -160,6 +166,69 @@ public class NoteService {
             throw new RuntimeException("note not available");
         }else{
             throw new RuntimeException("failed to fetch random note: " + response.statusCode());
+        }
+    }
+
+    /**
+     * Update tags and references of the given note based on its content.
+     * @param note the note whose tags and references need to be updated
+     */
+    public void updateTagsAndReferences(BasicNote note) throws Exception {
+        if (note == null || note.getContent() == null) return;
+
+        //Extract tags
+        Pattern tagPattern = Pattern.compile("#(\\w+)");
+        Matcher tagMatcher = tagPattern.matcher(note.getContent());
+        Set<String> tags = new HashSet<>();
+        while (tagMatcher.find()) {
+            tags.add(tagMatcher.group(1));
+        }
+        note.setTags(tags);
+
+        //Extract references
+        Pattern referencePattern = Pattern.compile("\\[\\[(.*?)\\]\\]");
+        Matcher referenceMatcher = referencePattern.matcher(note.getContent());
+        Set<String> references = new HashSet<>();
+        while (referenceMatcher.find()) {
+            references.add(referenceMatcher.group(1));
+        }
+        note.setReferences(references);
+    }
+
+
+    //TODO Collection client-server connection
+
+    // create a new collection
+    public Collection createCollection(Collection collection) throws Exception {
+
+        if (collection == null) {
+            throw new IllegalArgumentException("Collection cannot be null");
+        }
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(Collection_URL + "/createCollection" + collection.getID()))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(collection)))
+                .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if(response.statusCode() == 200){
+            return objectMapper.readValue(response.body(), Collection.class);
+        }else{
+            throw new RuntimeException("failed to create collection: " + response.statusCode());
+        }
+    }
+
+    //delete a collection
+    public void deleteCollection(Collection collection) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(Collection_URL + "/deleteCollection" + collection.getID()))
+                .DELETE()
+                .build();
+
+        HttpResponse<Void> response = httpClient.send(request, HttpResponse.BodyHandlers.discarding());
+        if (response.statusCode() != 204){
+            throw new RuntimeException("failed to delete collection: " + response.statusCode());
         }
     }
 

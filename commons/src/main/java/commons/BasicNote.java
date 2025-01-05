@@ -1,7 +1,9 @@
 package commons;
 
 import jakarta.persistence.*;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 
 @Entity
 public class BasicNote implements Note {
@@ -11,10 +13,18 @@ public class BasicNote implements Note {
     public long id;
 
     private String title;
+    @Column(length = 1<<20)
     private String content;
 
+    //Transient fields for tags and references
+    @Transient
+    private Set<String> tags = new HashSet<>();
+
+    @Transient
+    private Set<String> references = new HashSet<>();
+
     @ManyToOne
-    @JoinColumn(name = "collectionId", insertable = false, updatable = false)
+    @JoinColumn(name = "collectionId", insertable = false, updatable = true)
     private Collection collection;
     /**
      * The BasicNote constructor, title has to be passed as a parameter,
@@ -109,6 +119,22 @@ public class BasicNote implements Note {
     @Override
     public String toString() {
         return this.title;
+    }
+
+    public Set<String> getTags() {
+        return tags;
+    }
+
+    public void setTags(Set<String> tags) {
+        this.tags = tags;
+    }
+
+    public Set<String> getReferences() {
+        return references;
+    }
+
+    public void setReferences(Set<String> references) {
+        this.references = references;
     }
 
 }
