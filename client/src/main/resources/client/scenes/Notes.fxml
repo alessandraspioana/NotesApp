@@ -68,7 +68,7 @@
                </children>
             </HBox>
          </bottom>
-      </BorderPane>  
+      </BorderPane>
    </left>
    <right>
       <BorderPane prefWidth="300.0" styleClass="web-view-wrap" BorderPane.alignment="CENTER">
@@ -91,8 +91,13 @@
    </right>
    <center>
       <BorderPane prefWidth="202.0" BorderPane.alignment="CENTER">
+         <top>
+            <!-- Title Field -->
+            <TextField fx:id="titleField" promptText="Enter note title" prefHeight="30.0" prefWidth="200.0" styleClass="note-title-field" />
+         </top>
          <center>
-            <TextArea fx:id="textArea" prefHeight="200.0" prefWidth="200.0" styleClass="note-text-area" />
+            <!-- Content Area -->
+            <TextArea fx:id="contentArea" promptText="Enter note content" prefHeight="200.0" prefWidth="200.0" styleClass="note-text-area" />
          </center>
          <bottom>
             <BorderPane prefHeight="60.0" styleClass="embedded-pane" BorderPane.alignment="CENTER">

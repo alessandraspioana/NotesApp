@@ -30,6 +30,9 @@ public class BasicNote implements Note {
         //no-argument constructor
     }
 
+    public BasicNote(String testTitle, String testContent) {
+    }
+
     /**
      * get the note's title
      *
