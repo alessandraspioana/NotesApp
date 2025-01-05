@@ -103,6 +103,25 @@ public class BasicNote implements Note {
         return Objects.equals(title, basicNote.title) && Objects.equals(content, basicNote.content);
     }
 
+    /**
+     * Retrieves the collection associated with this note.
+     *
+     * @return the collection of the note.
+     */
+    public Collection getCollection() {
+        return this.collection;
+    }
+
+    /**
+     * Retrieves the ID of the note.
+     *
+     * @return the ID of the note.
+     */
+    public long getId() {
+        return this.id;
+    }
+
+
     public void setCollection(Collection collection) {
         // Remove this note from the current collection if it exists
         if (this.collection != null && this.collection != collection) {

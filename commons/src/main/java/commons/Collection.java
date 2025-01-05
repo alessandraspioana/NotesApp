@@ -102,6 +102,33 @@ public class Collection {
      *
      * @param notes the list of notes to set.
      */
+    /**
+     * Sets the name of the collection.
+     *
+     * @param name the new name for the collection.
+     */
+    public void setName(String name) {
+        this.title = name;
+    }
+
+    /**
+     * Retrieves the name of the collection.
+     *
+     * @return the name of the collection.
+     */
+    public String getName() {
+        return this.title;
+    }
+
+    /**
+     * Sets the ID of the collection.
+     *
+     * @param id the new ID for the collection.
+     */
+    public void setID(Long id) {
+        this.id = id;
+    }
+
     public void setNotes(List<BasicNote> notes) {
         this.notes = notes;
     }

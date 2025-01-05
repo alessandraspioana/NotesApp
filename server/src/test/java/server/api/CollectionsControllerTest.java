@@ -1,8 +1,14 @@
 package server.api;
 
 import commons.Collection;
+import commons.BasicNote;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Example;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.repository.query.FluentQuery;
 import org.springframework.http.ResponseEntity;
 import server.database.CollectionRepository;
 import server.database.NoteRepository;
@@ -10,6 +16,7 @@ import server.database.NoteRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -60,13 +67,14 @@ public class CollectionsControllerTest {
         ResponseEntity<Collection> response = collectionsController.updateName(updatedCollection);
 
         assertEquals(200, response.getStatusCodeValue(), "Updating a collection should return status 200.");
+        assertNotNull(response.getBody(), "The response body should not be null.");
         assertEquals("Updated Name", response.getBody().getName(), "The collection name should be updated.");
     }
 
     @Test
     public void testUpdateCollectionFailsForNonExistentID() {
         Collection updatedCollection = new Collection();
-        updatedCollection.setID(999);
+        updatedCollection.setID(999L);
         updatedCollection.setName("Non-Existent");
 
         ResponseEntity<Collection> response = collectionsController.updateName(updatedCollection);
@@ -93,7 +101,9 @@ public class CollectionsControllerTest {
         collectionRepo.save(collection);
 
         // Simulate a note associated with the collection
-        noteRepo.save(new commons.BasicNote().setCollection(collection));
+        BasicNote note = new BasicNote();
+        note.setCollection(collection);
+        noteRepo.save(note);
 
         ResponseEntity<Void> response = collectionsController.deleteCollection(collection);
 
@@ -127,8 +137,38 @@ class InMemoryCollectionRepository implements CollectionRepository {
     private long idCounter = 1;
 
     @Override
+    public <S extends Collection> List<S> saveAll(Iterable<S> entities) {
+        return List.of();
+    }
+
+    @Override
+    public Optional<Collection> findById(Long aLong) {
+        return Optional.empty();
+    }
+
+    @Override
+    public boolean existsById(Long aLong) {
+        return false;
+    }
+
+    @Override
     public List<Collection> findAll() {
         return new ArrayList<>(collections);
+    }
+
+    @Override
+    public List<Collection> findAllById(Iterable<Long> longs) {
+        return List.of();
+    }
+
+    @Override
+    public long count() {
+        return 0;
+    }
+
+    @Override
+    public void deleteById(Long aLong) {
+
     }
 
     @Override
@@ -138,10 +178,10 @@ class InMemoryCollectionRepository implements CollectionRepository {
 
     @Override
     public Collection save(Collection collection) {
-        if (collection.getID() == 0) {
+        if (collection.getID() == null || collection.getID() == 0) {
             collection.setID(idCounter++);
         } else {
-            collections.removeIf(c -> c.getID() == collection.getID());
+            collections.removeIf(c -> c.getID().equals(collection.getID()));
         }
         collections.add(collection);
         return collection;
@@ -149,12 +189,117 @@ class InMemoryCollectionRepository implements CollectionRepository {
 
     @Override
     public void delete(Collection collection) {
-        collections.removeIf(c -> c.getID() == collection.getID());
+        collections.removeIf(c -> c.getID().equals(collection.getID()));
+    }
+
+    @Override
+    public void deleteAllById(Iterable<? extends Long> longs) {
+
+    }
+
+    @Override
+    public void deleteAll(Iterable<? extends Collection> entities) {
+
+    }
+
+    @Override
+    public void deleteAll() {
+
     }
 
     @Override
     public boolean existsById(long id) {
         return collections.stream().anyMatch(c -> c.getID() == id);
+    }
+
+    @Override
+    public void flush() {
+
+    }
+
+    @Override
+    public <S extends Collection> S saveAndFlush(S entity) {
+        return null;
+    }
+
+    @Override
+    public <S extends Collection> List<S> saveAllAndFlush(Iterable<S> entities) {
+        return List.of();
+    }
+
+    @Override
+    public void deleteAllInBatch(Iterable<Collection> entities) {
+
+    }
+
+    @Override
+    public void deleteAllByIdInBatch(Iterable<Long> longs) {
+
+    }
+
+    @Override
+    public void deleteAllInBatch() {
+
+    }
+
+    @Override
+    public Collection getOne(Long aLong) {
+        return null;
+    }
+
+    @Override
+    public Collection getById(Long aLong) {
+        return null;
+    }
+
+    @Override
+    public Collection getReferenceById(Long aLong) {
+        return null;
+    }
+
+    @Override
+    public <S extends Collection> Optional<S> findOne(Example<S> example) {
+        return Optional.empty();
+    }
+
+    @Override
+    public <S extends Collection> List<S> findAll(Example<S> example) {
+        return List.of();
+    }
+
+    @Override
+    public <S extends Collection> List<S> findAll(Example<S> example, Sort sort) {
+        return List.of();
+    }
+
+    @Override
+    public <S extends Collection> Page<S> findAll(Example<S> example, Pageable pageable) {
+        return null;
+    }
+
+    @Override
+    public <S extends Collection> long count(Example<S> example) {
+        return 0;
+    }
+
+    @Override
+    public <S extends Collection> boolean exists(Example<S> example) {
+        return false;
+    }
+
+    @Override
+    public <S extends Collection, R> R findBy(Example<S> example, Function<FluentQuery.FetchableFluentQuery<S>, R> queryFunction) {
+        return null;
+    }
+
+    @Override
+    public List<Collection> findAll(Sort sort) {
+        return List.of();
+    }
+
+    @Override
+    public Page<Collection> findAll(Pageable pageable) {
+        return null;
     }
 }
 
@@ -163,32 +308,166 @@ class InMemoryCollectionRepository implements CollectionRepository {
  */
 class InMemoryNoteRepository implements NoteRepository {
 
-    private final List<commons.BasicNote> notes = new ArrayList<>();
+    private final List<BasicNote> notes = new ArrayList<>();
 
     @Override
-    public List<commons.BasicNote> findAll() {
+    public <S extends BasicNote> List<S> saveAll(Iterable<S> entities) {
+        return List.of();
+    }
+
+    @Override
+    public Optional<BasicNote> findById(Long aLong) {
+        return Optional.empty();
+    }
+
+    @Override
+    public boolean existsById(Long aLong) {
+        return false;
+    }
+
+    @Override
+    public List<BasicNote> findAll() {
         return new ArrayList<>(notes);
     }
 
     @Override
-    public List<commons.BasicNote> findByCollection(Collection collection) {
+    public List<BasicNote> findAllById(Iterable<Long> longs) {
+        return List.of();
+    }
+
+    @Override
+    public long count() {
+        return 0;
+    }
+
+    @Override
+    public void deleteById(Long aLong) {
+
+    }
+
+    @Override
+    public List<BasicNote> findByCollection(Collection collection) {
         return notes.stream().filter(note -> collection.equals(note.getCollection())).toList();
     }
 
     @Override
-    public commons.BasicNote save(commons.BasicNote note) {
+    public BasicNote save(BasicNote note) {
         notes.add(note);
         return note;
     }
 
     @Override
-    public void delete(commons.BasicNote note) {
+    public void delete(BasicNote note) {
         notes.remove(note);
+    }
+
+    @Override
+    public void deleteAllById(Iterable<? extends Long> longs) {
+
+    }
+
+    @Override
+    public void deleteAll(Iterable<? extends BasicNote> entities) {
+
+    }
+
+    @Override
+    public void deleteAll() {
+
     }
 
     @Override
     public boolean existsById(long id) {
         return notes.stream().anyMatch(note -> note.getId() == id);
     }
-}
 
+    @Override
+    public void flush() {
+
+    }
+
+    @Override
+    public <S extends BasicNote> S saveAndFlush(S entity) {
+        return null;
+    }
+
+    @Override
+    public <S extends BasicNote> List<S> saveAllAndFlush(Iterable<S> entities) {
+        return List.of();
+    }
+
+    @Override
+    public void deleteAllInBatch(Iterable<BasicNote> entities) {
+
+    }
+
+    @Override
+    public void deleteAllByIdInBatch(Iterable<Long> longs) {
+
+    }
+
+    @Override
+    public void deleteAllInBatch() {
+
+    }
+
+    @Override
+    public BasicNote getOne(Long aLong) {
+        return null;
+    }
+
+    @Override
+    public BasicNote getById(Long aLong) {
+        return null;
+    }
+
+    @Override
+    public BasicNote getReferenceById(Long aLong) {
+        return null;
+    }
+
+    @Override
+    public <S extends BasicNote> Optional<S> findOne(Example<S> example) {
+        return Optional.empty();
+    }
+
+    @Override
+    public <S extends BasicNote> List<S> findAll(Example<S> example) {
+        return List.of();
+    }
+
+    @Override
+    public <S extends BasicNote> List<S> findAll(Example<S> example, Sort sort) {
+        return List.of();
+    }
+
+    @Override
+    public <S extends BasicNote> Page<S> findAll(Example<S> example, Pageable pageable) {
+        return null;
+    }
+
+    @Override
+    public <S extends BasicNote> long count(Example<S> example) {
+        return 0;
+    }
+
+    @Override
+    public <S extends BasicNote> boolean exists(Example<S> example) {
+        return false;
+    }
+
+    @Override
+    public <S extends BasicNote, R> R findBy(Example<S> example, Function<FluentQuery.FetchableFluentQuery<S>, R> queryFunction) {
+        return null;
+    }
+
+    @Override
+    public List<BasicNote> findAll(Sort sort) {
+        return List.of();
+    }
+
+    @Override
+    public Page<BasicNote> findAll(Pageable pageable) {
+        return null;
+    }
+}
