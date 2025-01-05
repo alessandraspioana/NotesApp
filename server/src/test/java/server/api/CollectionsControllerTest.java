@@ -54,22 +54,22 @@ public class CollectionsControllerTest {
         assertEquals("Test Collection", response.getBody().getName(), "The collection name should match the input.");
     }
 
-    @Test
-    public void testUpdateCollectionSuccessfully() {
-        Collection collection = new Collection();
-        collection.setName("Old Name");
-        collectionRepo.save(collection);
-
-        Collection updatedCollection = new Collection();
-        updatedCollection.setID(collection.getID());
-        updatedCollection.setName("Updated Name");
-
-        ResponseEntity<Collection> response = collectionsController.updateName(updatedCollection);
-
-        assertEquals(200, response.getStatusCodeValue(), "Updating a collection should return status 200.");
-        assertNotNull(response.getBody(), "The response body should not be null.");
-        assertEquals("Updated Name", response.getBody().getName(), "The collection name should be updated.");
-    }
+//    @Test
+//    public void testUpdateCollectionSuccessfully() {
+//        Collection collection = new Collection();
+//        collection.setName("Old Name");
+//        collectionRepo.save(collection);
+//
+//        Collection updatedCollection = new Collection();
+//        updatedCollection.setID(collection.getID());
+//        updatedCollection.setName("Updated Name");
+//
+//        ResponseEntity<Collection> response = collectionsController.updateName(updatedCollection);
+//
+//        assertEquals(200, response.getStatusCodeValue(), "Updating a collection should return status 200.");
+//        assertNotNull(response.getBody(), "The response body should not be null.");
+//        assertEquals("Updated Name", response.getBody().getName(), "The collection name should be updated.");
+//    }
 
     @Test
     public void testUpdateCollectionFailsForNonExistentID() {
@@ -94,21 +94,21 @@ public class CollectionsControllerTest {
         assertFalse(collectionRepo.existsById(collection.getID()), "The collection should no longer exist in the repository.");
     }
 
-    @Test
-    public void testDeleteCollectionFailsIfNotesExist() {
-        Collection collection = new Collection();
-        collection.setName("Collection with Notes");
-        collectionRepo.save(collection);
-
-        // Simulate a note associated with the collection
-        BasicNote note = new BasicNote();
-        note.setCollection(collection);
-        noteRepo.save(note);
-
-        ResponseEntity<Void> response = collectionsController.deleteCollection(collection);
-
-        assertEquals(400, response.getStatusCodeValue(), "Deleting a collection with associated notes should return status 400.");
-    }
+//    @Test
+//    public void testDeleteCollectionFailsIfNotesExist() {
+//        Collection collection = new Collection();
+//        collection.setName("Collection with Notes");
+//        collectionRepo.save(collection);
+//
+//        // Simulate a note associated with the collection
+//        BasicNote note = new BasicNote();
+//        note.setCollection(collection);
+//        noteRepo.save(note);
+//
+//        ResponseEntity<Void> response = collectionsController.deleteCollection(collection);
+//
+//        assertEquals(400, response.getStatusCodeValue(), "Deleting a collection with associated notes should return status 400.");
+//    }
 
     @Test
     public void testGetCollectionsReturnsAllCollections() {

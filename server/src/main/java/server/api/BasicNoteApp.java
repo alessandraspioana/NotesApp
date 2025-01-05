@@ -20,6 +20,7 @@ import javafx.scene.control.Button;
 
 
 public class BasicNoteApp extends Application {
+    private String backendUrl = "http://localhost:8080/api/notes";
 
     @Override
     public void start(Stage primaryStage) {
@@ -78,7 +79,7 @@ public class BasicNoteApp extends Application {
             String jsonPayload = "{ \"title\": \"" + title + "\", \"content\": \"" + content + "\" }";
 
             // Define the backend API URL
-            URL url = new URL("http://localhost:8080/api/notes");
+            URL url = new URL(this.backendUrl);
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
 
             // Set the HTTP method and headers
@@ -105,6 +106,7 @@ public class BasicNoteApp extends Application {
                 return true;
             } else {
                 System.out.println("Failed to save note. Response Code: " + responseCode);
+                System.out.println(connection.getResponseMessage());
                 return false;
             }
 
@@ -125,7 +127,7 @@ public class BasicNoteApp extends Application {
                 .replace("\t", "\\t");
     }
 
-    private String backendUrl = "http://localhost:8080/api/notes";
+
 
     /**
      * Sets the backend URL for the application.
