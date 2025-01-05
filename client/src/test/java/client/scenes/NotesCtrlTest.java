@@ -22,7 +22,7 @@ public class NotesCtrlTest {
     @BeforeEach
     void setUp() {
         markdownService = new MarkdownService();
-        mockNoteService = mock(NoteService.class);
+        //mockNoteService = mock(NoteService.class);
         errorMarkdown = new NotesCtrl(markdownService, mockNoteService);
     }
 
