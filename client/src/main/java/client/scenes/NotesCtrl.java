@@ -436,19 +436,21 @@ public class NotesCtrl {
      */
     void updatePreview(String markdownText) {
         if (currentNote == null) {
-            return; // Do nothing if no note is selected
+            return;
         }
-
         currentNote.setContent(markdownText);
         try {
-            // Convert the Markdown content to HTML
-            String renderedHtml = markdownService.convertToHtml(markdownText);
+            String renderedHtml = markdownService.renderMarkdown(markdownText);
 
             // Enhance the rendered HTML with tags and references as hyperlinks
             String enhancedHtml = convertTagsAndReferences(renderedHtml);
 
             // Load the enhanced HTML into the webview
             webView.getEngine().loadContent(enhancedHtml);
+
+            noteService.updateTagsAndReferences(currentNote);
+            System.out.println("Tags:" + currentNote.getTags());
+            System.out.println("References:" + currentNote.getReferences());
 
         } catch (Exception e) {
             webView.getEngine().loadContent("<p>Error rendering Markdown: " + e.getMessage() + "</p>");
