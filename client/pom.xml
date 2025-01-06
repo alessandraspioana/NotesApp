@@ -144,23 +144,13 @@
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-surefire-plugin</artifactId>
-				<version>3.2.5</version>
-				<configuration>
-					<argLine>
-						-Dnet.bytebuddy.experimental=true
-					</argLine>
-				</configuration>
-			</plugin>
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-checkstyle-plugin</artifactId>
 				<version>3.3.0</version>
 				<configuration>
 					<configLocation>../checkstyle.xml</configLocation>
 					<sourceDirectories>${project.basedir}</sourceDirectories>
-					<includes>src/**/*.java,**/*.xml,**/*.yml</includes>
-					<excludes>**/target/**</excludes>
+					<includes>src/*/.java,*/.xml,*/.yml</includes>
+					<excludes>*/target/*</excludes>
 				</configuration>
 				<executions>
 					<execution>
