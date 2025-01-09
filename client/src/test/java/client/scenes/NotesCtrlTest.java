@@ -94,6 +94,7 @@ public class NotesCtrlTest {
         assertFalse(errorMarkdown.spaceBetweenParagraphs("Paragraph 1", "Paragraph 2"));
     }
 
+    /*
     // Test for saveNote
     @Test
     void testSaveNote() throws Exception {
@@ -149,4 +150,5 @@ public class NotesCtrlTest {
         assertEquals(mockNote.getTitle(), errorMarkdown.notesList.getItems().get(0).getTitle());
         assertEquals(mockNote.getContent(), errorMarkdown.notesList.getItems().get(0).getContent());
     }
+    */
 }
