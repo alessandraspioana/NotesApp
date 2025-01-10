@@ -8,7 +8,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import commons.BasicNote;
 import commons.Collection;
 import jakarta.inject.Singleton;
+import jakarta.ws.rs.ProcessingException;
+import jakarta.ws.rs.client.ClientBuilder;
+import org.glassfish.jersey.client.ClientConfig;
 
+import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -18,6 +22,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 
 @Singleton
 public class NoteService {
@@ -206,7 +212,7 @@ public class NoteService {
         }
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(Collection_URL + "/createCollection" + collection.getID()))
+                .uri(URI.create(Collection_URL + "/createCollection"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(collection)))
                 .build();
@@ -230,6 +236,33 @@ public class NoteService {
         if (response.statusCode() != 204){
             throw new RuntimeException("failed to delete collection: " + response.statusCode());
         }
+    }
+
+
+    public List<Collection> getCollections() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(Collection_URL + "/getCollections"))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        return objectMapper.readValue(response.body(), objectMapper.getTypeFactory().constructCollectionType(List.class, Collection.class));
+    }
+
+    public String getCollectionStatus(String name)  throws Exception{
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(Collection_URL + "/check"))
+                    .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(name)))
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            return response.body();
+        } catch (ProcessingException e) {
+            if (e.getCause() instanceof ConnectException) {
+                return "Error connecting to server";
+            }
+        }
+        return "Unknown";
     }
 
 }
