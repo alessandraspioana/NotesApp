@@ -994,7 +994,7 @@ public class NotesCtrl {
                 EditCollectionsCtrl editCollectionsCtrl = loader.getController();
 
                 // Pass a reference to this controller
-                editCollectionsCtrl.setNotesCtrl(this);
+                editCollectionsCtrl.setNotesCtrl(this, this.noteService);
 
             } catch (IOException e) {
                 // Handle the case where the FXML file could not be loaded
@@ -1037,11 +1037,10 @@ public class NotesCtrl {
      * Adds a new collection to the collections list and calls the backend to save the collection.
      *
      * @param collection the collection to add
-     * @param collectionName the name of the collection
      */
-    public void addCollectionToList(Collection collection, String collectionName) {
+    public void addCollectionToList(Collection collection) {
         try {
-            collectionsList.getItems().add(noteService.createCollection(collection));
+            collectionsList.getItems().add(collection);
         } catch (Exception e) {
             showErrorPopup("Adding error", "Failed to add collection to list: " + e.getMessage());
         }

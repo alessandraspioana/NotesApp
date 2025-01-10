@@ -1,5 +1,6 @@
 package client.scenes;
 
+import client.services.NoteService;
 import commons.Collection;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -7,6 +8,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
+
+import java.util.ArrayList;
 
 /**
  * The EditCollectionsCtrl class handles the functionality for the Edit Collections view.
@@ -42,14 +45,17 @@ public class EditCollectionsCtrl {
     private Label status;
 
     private NotesCtrl notesCtrl; // Reference to main controller
+    private NoteService noteService;
 
     /**
      * Sets the reference to the main NotesCtrl controller.
      *
      * @param notesCtrl the main controller
+     * @param noteService the note service
      */
-    public void setNotesCtrl(NotesCtrl notesCtrl) {
+    public void setNotesCtrl(NotesCtrl notesCtrl, NoteService noteService) {
         this.notesCtrl = notesCtrl;
+        this.noteService = noteService;
     }
 
     /**
@@ -66,35 +72,16 @@ public class EditCollectionsCtrl {
      * Updates the status label with the result of the operation.
      */
     @FXML
-    private void createNewCollection() {
+    private void createNewCollection() throws Exception {
         // Get inputs from text fields
         String collectionTitle = title.getText();
         String collectionServer = server.getText();
         String collectionName = collection.getText();
 
-        // Validate input
-        if (collectionTitle == null || collectionTitle.isEmpty() ||
-                collectionServer == null || collectionServer.isEmpty() ||
-                collectionName == null || collectionName.isEmpty()) {
-            status.setText("All fields must be filled out.");
-            status.setVisible(true);
-            status.setWrapText(true);
-            return;
-        }
 
-        // Check for duplicate titles
-        if (notesCtrl != null && notesCtrl.isCollectionTitleDuplicate(collectionTitle)) {
-            // Show a warning for duplicate titles
-            status.setText("Collection title already exists. Please choose a unique title.");
-            status.setVisible(true);
-            status.setWrapText(true);
-            return;
-        }
-
-        // Check for valid server
-        if (notesCtrl != null && !collectionServer.contains("http://localhost:8080/api/collection")) {
-            // Show a warning for invalid server
-            status.setText("Server does not exist");
+        String statusStr = noteService.getCollectionStatus(collection.getText());
+        if (!statusStr.equals("Name available")) {
+            status.setText(statusStr);
             status.setVisible(true);
             status.setWrapText(true);
             return;
@@ -105,13 +92,15 @@ public class EditCollectionsCtrl {
         // Create a new Collection object
         Collection newCollection = new Collection();
         newCollection.setTitle(collectionTitle);
+        newCollection.setNotes(new ArrayList<>());
+        newCollection = noteService.createCollection(newCollection);
 
         // Add to the ListView in the pop-up
-        collectionsList.getItems().add(new Collection(collectionTitle));
+        collectionsList.getItems().add(newCollection);
 
         if (!newCollection.getTitle().isEmpty()) {
             // Add the new collection to the list in NotesCtrl
-            notesCtrl.addCollectionToList(newCollection, collectionName);
+            notesCtrl.addCollectionToList(newCollection);
         }
 
         // Update status
