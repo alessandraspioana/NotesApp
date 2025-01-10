@@ -1,9 +1,8 @@
 package commons;
 
 import jakarta.persistence.*;
-import java.util.HashSet;
-import java.util.Objects;
-import java.util.Set;
+
+import java.util.*;
 
 @Entity
 public class BasicNote implements Note {
@@ -15,6 +14,9 @@ public class BasicNote implements Note {
     private String title;
     @Column(length = 1<<20)
     private String content;
+
+    @OneToMany (mappedBy = "note", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<FileEntity> fileEntityList;
 
     //Transient fields for tags and references
     @Transient
@@ -34,13 +36,25 @@ public class BasicNote implements Note {
     public BasicNote(String startTitle) {
         title = startTitle;
         content = "";
+        fileEntityList = new ArrayList<>();
     }
 
+    /**
+     * empty constructor needed for JPA
+     */
     public BasicNote() {
         //no-argument constructor
     }
 
-    public BasicNote(String testTitle, String testContent) {
+    /**
+     * constructor with both title and content being initiated
+     * @param title title of note
+     * @param content text of the note
+     */
+    public BasicNote(String title, String content) {
+        this.title = title;
+        this.content = content;
+        fileEntityList = new ArrayList<>();
     }
 
     /**
@@ -92,10 +106,38 @@ public class BasicNote implements Note {
     }
 
     /**
+     * getter for the list of embedded files for a note
+     * @return all files associated with the note
+     */
+    public List<FileEntity> getFileEntityList() {
+        return fileEntityList;
+    }
+
+    /**
+     * this method adds a file to a certain note
+     * @param fileEntity the file that is being added
+     */
+    public void addFileEntity(FileEntity fileEntity) {
+        fileEntity.setNote(this);
+        fileEntityList.add(fileEntity);
+    }
+
+    /**
+     * this method removes a file from a certain note
+     * @param fileEntity the file that is being removed
+     */
+    public void removeFileEntity(FileEntity fileEntity) {
+        fileEntityList.remove(fileEntity);
+        fileEntity.setNote(null);
+    }
+
+    /**
      * checks if two note objects are equal
      * @param o the object to check against
      * @return true if equal, 0 otherwise
      */
+
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
@@ -138,3 +180,4 @@ public class BasicNote implements Note {
     }
 
 }
+
