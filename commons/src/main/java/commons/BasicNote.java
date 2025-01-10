@@ -146,6 +146,30 @@ public class BasicNote implements Note {
     }
 
     /**
+     * Retrieves the collection associated with this note.
+     *
+     * @return the collection of the note.
+     */
+    public Collection getCollection() {
+        return this.collection;
+    }
+
+    public void setCollection(Collection collection) {
+        // Remove this note from the current collection if it exists
+        if (this.collection != null && this.collection != collection) {
+            this.collection.getNotes().remove(this);
+        }
+
+        // Update the collection reference
+        this.collection = collection;
+
+        // Add this note to the new collection if it's not already added
+        if (collection != null && !collection.getNotes().contains(this)) {
+            collection.getNotes().add(this);
+        }
+    }
+
+    /**
      * the standard hashCode method
      * @return the note's hash code
      */
