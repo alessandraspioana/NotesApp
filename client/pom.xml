@@ -142,6 +142,11 @@
 			<version>10.1.33</version>
 			<scope>compile</scope>
 		</dependency>
+		<dependency>
+		    <groupId>net.bytebuddy</groupId>
+    		    <artifactId>byte-buddy</artifactId>
+    		    <version>LATEST</version>
+		</dependency>
 	</dependencies>
 
 	<build>
