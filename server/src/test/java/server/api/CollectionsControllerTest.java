@@ -147,6 +147,11 @@ class InMemoryCollectionRepository implements CollectionRepository {
     }
 
     @Override
+    public Collection findByTitle(String title) {
+        return null;
+    }
+
+    @Override
     public boolean existsById(Long aLong) {
         return false;
     }
