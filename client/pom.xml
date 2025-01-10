@@ -116,17 +116,17 @@
             <version>4.13.1</version>
             <scope>compile</scope>
         </dependency>
-		<dependency>
-			<groupId>org.testng</groupId>
-			<artifactId>testng</artifactId>
-			<version>RELEASE</version>
-			<scope>compile</scope>
-		</dependency>
-		<dependency>
-			<groupId>net.bytebuddy</groupId>
-			<artifactId>byte-buddy</artifactId>
-			<version>LATEST</version>
-		</dependency>
+	<dependency>
+		<groupId>org.testng</groupId>
+		<artifactId>testng</artifactId>
+		<version>RELEASE</version>
+		<scope>compile</scope>
+	</dependency>
+	<dependency>
+	    <groupId>net.bytebuddy</groupId>
+    	    <artifactId>byte-buddy</artifactId>
+    	    <version>LATEST</version>
+	</dependency>
 	</dependencies>
 
 	<build>
