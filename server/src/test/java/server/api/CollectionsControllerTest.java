@@ -383,7 +383,7 @@ class InMemoryNoteRepository implements NoteRepository {
 
     @Override
     public boolean existsById(long id) {
-        return notes.stream().anyMatch(note -> note.getId() == id);
+        return notes.stream().anyMatch(note -> note.getID() == id);
     }
 
     @Override

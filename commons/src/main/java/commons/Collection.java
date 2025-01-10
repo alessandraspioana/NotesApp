@@ -62,15 +62,6 @@ public class Collection {
     }
 
     /**
-     * Sets the unique identifier for the collection.
-     *
-     * @param id the collection ID to set.
-     */
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    /**
      * Returns the title of the collection.
      *
      * @return the collection title.

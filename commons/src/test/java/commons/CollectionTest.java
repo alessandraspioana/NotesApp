@@ -40,7 +40,7 @@ class CollectionTest {
     @Test
     void testSettersAndGetters() {
         Collection collection = new Collection();
-        collection.setId(1L);
+        collection.setID(1L);
         collection.setTitle("Setter Test");
         List<BasicNote> notes = new ArrayList<>();
         notes.add(new BasicNote());
