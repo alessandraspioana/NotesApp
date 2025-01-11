@@ -2,8 +2,13 @@ package client.services;
 
 import commons.BasicNote;
 import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 public class NoteServiceTest {
     private final NoteService noteService = new NoteService();
@@ -39,6 +44,7 @@ public class NoteServiceTest {
         assertEquals(Set.of("Note1"), basicNote.getReferences(), "References should be unique");
     }
 
+    @Test
     void testInvalidTagsAndReferences() throws Exception {
         BasicNote basicNote = new BasicNote();
         basicNote.setContent("Incorrect #123@tag format and broken [[Ref]]ending..[[GoodRef]].");
@@ -47,4 +53,56 @@ public class NoteServiceTest {
         assertEquals(Set.of("GoodRef"), basicNote.getReferences(), "Should only extract valid references");
         assertEquals(Set.of(), basicNote.getTags(), "Invalid tags should be ignored");
     }
+
+    // Test-specific subclass to override getAllNotes()
+    private class TestableNoteService extends NoteService {
+        private final List<BasicNote> testNotes;
+
+        public TestableNoteService(List<BasicNote> testNotes) {
+            this.testNotes = testNotes;
+        }
+
+        @Override
+        public List<BasicNote> getAllNotes() {
+            return testNotes;
+        }
+    }
+
+    @Test
+    void testGetAllTags() throws Exception {
+        List<BasicNote> allNotes = new ArrayList<>();
+        BasicNote note1 = new BasicNote("Note 1");
+        note1.setTags(Set.of("tag1", "tag2"));
+
+        BasicNote note2 = new BasicNote("Note 2");
+        note2.setTags(Set.of("tag2", "tag3"));
+
+        BasicNote note3 = new BasicNote("Note 3");
+        note3.setTags(Set.of("tag4"));
+
+        allNotes.add(note1);
+        allNotes.add(note2);
+        allNotes.add(note3);
+
+        // Use the test-specific subclass
+        NoteService testNoteService = new TestableNoteService(allNotes);
+
+        // Call getAllTags()
+        Set<String> tags = testNoteService.getAllTags();
+
+        // Verify results
+        assertEquals(Set.of("tag1", "tag2", "tag3", "tag4"), tags);
+    }
+
+    @Test
+    void testGetAllTagsWithEmptyNotes() throws Exception {
+        List<BasicNote> emptyNotes = new ArrayList<>();
+
+        NoteService testNoteService = new TestableNoteService(emptyNotes);
+
+        Set<String> tags = testNoteService.getAllTags();
+
+        assertEquals(new HashSet<>(), tags);
+    }
+
 }
