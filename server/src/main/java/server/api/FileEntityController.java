@@ -61,6 +61,9 @@ public class FileEntityController {
      */
     @PutMapping("/{noteName}")
     public ResponseEntity<String> storeFile(@PathVariable String noteName, @RequestBody MultipartFile file) throws IOException {
+        if(file == null || file.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("No file detected");
+        }
 
         FileEntity fileEntity = new FileEntity();
         fileEntity.setName(file.getOriginalFilename());
