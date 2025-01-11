@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 //package client.scenes;
 //
 //import client.services.MarkdownService;
@@ -151,6 +152,8 @@
 //    }
 //}
 =======
+=======
+>>>>>>> eac83f91eeaa89f0cf9f8f066942380913367744
 package client.scenes;
 
 import client.services.MarkdownService;
@@ -305,4 +308,7 @@ public class NotesCtrlTest {
     }
     */
 }
+<<<<<<< HEAD
 >>>>>>> main
+=======
+>>>>>>> eac83f91eeaa89f0cf9f8f066942380913367744
