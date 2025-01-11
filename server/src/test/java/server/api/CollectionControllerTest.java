@@ -56,9 +56,9 @@ public class CollectionControllerTest {
     @Test
     void updateTest() {
         Collection co = new Collection("A");
-        co.setId(1L);
+        co.setID(1L);
         Collection cn = new Collection("B");
-        cn.setId(1L);
+        cn.setID(1L);
 
         when(repo.findById(1L)).thenReturn(Optional.of(co));
         when(repo.save(co)).thenReturn(co);
@@ -73,6 +73,7 @@ public class CollectionControllerTest {
     void updateNonexistentCollectionTest() {
         Collection c = new Collection("A");
         c.setTitle("B");
+        c.setID(5L);
         when(repo.findById(1L)).thenReturn(Optional.empty());
 
         ResponseEntity<Collection> response = collectionsController.updateName(c);
