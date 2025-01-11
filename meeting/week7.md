@@ -10,7 +10,7 @@
 ## Agenda Items:
 
 ### 1. Opening by Chair (2 min)
-    -
+    - Change
 ### 2. Approval of the agenda - Does anyone have any additions ? (2 min)
     - 
 ### 3. Announcements by the TA (5 min)
