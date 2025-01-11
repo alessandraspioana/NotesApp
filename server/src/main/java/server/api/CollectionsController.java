@@ -52,7 +52,7 @@ public class CollectionsController {
      */
     @PutMapping("/updateName")
     public ResponseEntity<Collection> updateName(@RequestBody Collection c) {
-        if (collectionRepo.findById(c.getID()).isPresent()) {
+        if (collectionRepo.findById((long) c.getID()).isPresent()) {
             Collection saved = collectionRepo.save(c);
             return ResponseEntity.ok(saved);
         } else {
