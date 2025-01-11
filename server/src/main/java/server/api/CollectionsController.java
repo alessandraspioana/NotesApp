@@ -52,7 +52,7 @@ public class CollectionsController {
      */
     @PutMapping("/updateName")
     public ResponseEntity<Collection> updateName(@RequestBody Collection c) {
-        if (collectionRepo.findById(c.getID()).isPresent()) {
+        if (collectionRepo.findById((long) c.getID()).isPresent()) {
             Collection saved = collectionRepo.save(c);
             return ResponseEntity.ok(saved);
         } else {
@@ -73,5 +73,18 @@ public class CollectionsController {
         } else {
             return ResponseEntity.badRequest().build();
         }
+    }
+
+    /**
+     * Check the status of a collection (does it exist, is the name available)
+     * @param name the collection to check
+     * @return a string with the status info
+     */
+    @PostMapping("/check")
+    public ResponseEntity<String> checksStatus(@RequestBody String name) {
+        if (collectionRepo.findByTitle(name) == null) {
+            return ResponseEntity.ok("Name available");
+        }
+        return ResponseEntity.ok("Name already used for another collection");
     }
 }

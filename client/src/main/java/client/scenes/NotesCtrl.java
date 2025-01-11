@@ -48,9 +48,6 @@ public class NotesCtrl {
     @FXML
     private TextField searchBar;
 
-    @FXML
-    private TextArea textArea;
-
     /**
      * The {@link WebView used for displaying the rendered HTML version of the Markdown.
      */
@@ -530,7 +527,7 @@ public class NotesCtrl {
         try {
             noteService.deleteNote(currentNote); // Delete from backend
             notesList.getItems().remove(currentNote); // Remove from ListView
-            textArea.clear(); // Clear the content
+            contentArea.clear(); // Clear the content
             titleField.clear(); // Clear the title field (if added)
             currentNote = null; // Reset the current note
             showInfoPopup("Success", "Note deleted successfully.");
@@ -624,7 +621,7 @@ public class NotesCtrl {
     public List<String> getErrors() {
         List<String> errors = new ArrayList<>();
 
-        String text = textArea.getText();
+        String text = contentArea.getText();
         Scanner textAreaScanner = new Scanner(text);
 
         int index = 0;
@@ -957,7 +954,7 @@ public class NotesCtrl {
     public void loadNote(BasicNote note) throws Exception {
         this.currentNote = note;
         if(note != null){
-            textArea.setText(note.getContent());
+            contentArea.setText(note.getContent());
             noteService.updateTagsAndReferences(note);
             System.out.println("Tags:" + note.getTags());
             System.out.println("References:" + note.getReferences());
@@ -994,7 +991,7 @@ public class NotesCtrl {
                 EditCollectionsCtrl editCollectionsCtrl = loader.getController();
 
                 // Pass a reference to this controller
-                editCollectionsCtrl.setNotesCtrl(this);
+                editCollectionsCtrl.setNotesCtrl(this, this.noteService);
 
             } catch (IOException e) {
                 // Handle the case where the FXML file could not be loaded
@@ -1037,11 +1034,10 @@ public class NotesCtrl {
      * Adds a new collection to the collections list and calls the backend to save the collection.
      *
      * @param collection the collection to add
-     * @param collectionName the name of the collection
      */
-    public void addCollectionToList(Collection collection, String collectionName) {
+    public void addCollectionToList(Collection collection) {
         try {
-            collectionsList.getItems().add(noteService.createCollection(collection));
+            collectionsList.getItems().add(collection);
         } catch (Exception e) {
             showErrorPopup("Adding error", "Failed to add collection to list: " + e.getMessage());
         }
