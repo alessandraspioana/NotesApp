@@ -76,7 +76,22 @@ public class CollectionsController {
         }
     }
 
-    // Delete Collection by ID
+    /**
+     * Deletes a collection from the database by its ID.
+     * <p>
+     * This endpoint deletes the collection with the specified ID if it exists and has no associated notes.
+     * If the collection is not found or cannot be deleted due to associated notes, an appropriate HTTP
+     * response code is returned.
+     * </p>
+     *
+     * @param id the ID of the collection to delete
+     * @return a {@code ResponseEntity} indicating the result of the operation:
+     * <ul>
+     *     <li>{@code 204 No Content} if the collection is successfully deleted</li>
+     *     <li>{@code 404 Not Found} if no collection with the specified ID exists</li>
+     *     <li>{@code 400 Bad Request} if the collection has associated notes and cannot be deleted</li>
+     * </ul>
+     */
     @DeleteMapping("/deleteCollection/{id}")
     public ResponseEntity<Void> deleteCollectionByID(@PathVariable Long id) {
         // Find the collection by ID

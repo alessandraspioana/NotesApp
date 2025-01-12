@@ -315,6 +315,7 @@ public class NoteService {
     }
 
 
+    // Get the status of a collection
     public String getCollectionStatus(String name)  throws Exception{
         try {
             HttpRequest request = HttpRequest.newBuilder()

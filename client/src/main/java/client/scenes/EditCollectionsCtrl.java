@@ -48,7 +48,7 @@ public class EditCollectionsCtrl {
     /**
      * Sets the reference to the main NotesCtrl controller.
      *
-     * @param notesCtrl the main controller
+     * @param notesCtrl   the main controller
      * @param noteService the note service
      */
     public void setNotesCtrl(NotesCtrl notesCtrl, NoteService noteService) {
@@ -73,9 +73,16 @@ public class EditCollectionsCtrl {
     }
 
     /**
-     * Creates a new collection based on the input fields.
-     * Validates the inputs, checks for duplicate titles, and adds the collection to the list and combo box.
-     * Updates the status label with the result of the operation.
+     * Handles the creation of a new collection.
+     * <p>
+     * This method fetches user input from text fields, performs validation
+     * (e.g., checks for empty titles and duplicate collection titles), and
+     * then creates a new collection using the {@code noteService}.
+     * It also updates the UI components, including the ListView, ComboBox,
+     * and the status message.
+     * </p>
+     *
+     * @throws Exception if an error occurs during the collection creation process.
      */
     @FXML
     private void createNewCollection() throws Exception {
@@ -133,6 +140,15 @@ public class EditCollectionsCtrl {
         }
     }
 
+    /**
+     * Handles the deletion of a selected collection.
+     * <p>
+     * This method retrieves the selected collection from the ListView,
+     * deletes it from the server using the {@code noteService}, and updates the UI
+     * components by removing the deleted collection from the ListView and ComboBox.
+     * If an error occurs during the deletion process, it displays an error popup.
+     * </p>
+     */
     public void deleteCollection() {
         // Get the selected collection from the ListView
         Collection selectedCollection = collectionsList.getSelectionModel().getSelectedItem();
