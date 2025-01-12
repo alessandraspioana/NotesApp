@@ -2,16 +2,14 @@ package client.services;
 
 import commons.BasicNote;
 import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 public class NoteServiceTest {
-    private final NoteService noteService = new NoteService();
+    private NoteService noteService = new NoteService();
 
     @Test
     void testUpdateTagsAndReferences() throws Exception {

@@ -52,7 +52,7 @@ public class NotesCtrl {
      * The {@link WebView used for displaying the rendered HTML version of the Markdown.
      */
     @FXML
-    private WebView webView; // Rendered Markdown view
+    WebView webView; // Rendered Markdown view
 
     /**
      * The {@link MarkdownService} used to convert Markdown text to HTML.
@@ -63,7 +63,7 @@ public class NotesCtrl {
     private Button showErrorsButton;
 
     @FXML
-    private TextArea errorBox;
+    TextArea errorBox;
 
     BasicNote currentNote;
 
@@ -97,7 +97,7 @@ public class NotesCtrl {
      * The button used to choose which tag.
      */
     @FXML
-    private ComboBox<String> tagFilter;
+    ComboBox tagFilter;
 
     /**
      * The button used to clear tags./
@@ -174,24 +174,29 @@ public class NotesCtrl {
             }
         });
 
-        // Add a listener to the webview
-        webView.getEngine().setOnAlert(event -> {
-            handleLinkClick(event.getData());
-        });
-
         // Set up event for clicking "Clear Tags"
         clearTagsButton.setOnAction(event -> clearTags());
 
         // Initialize Tags filter
         try {
             List<String> allTags = new ArrayList<>(noteService.getAllTags());
-            tagFilter.getItems().addAll(allTags);
+            Collections.sort(allTags);
 
             // Set up event when choosing a tag
-            tagFilter.setOnAction(event -> filterNotesByTags());
+            for(String tag : allTags) {
+                CheckBox checkBox = new CheckBox(tag);
+                checkBox.setOnAction(event -> filterNotesByTags());
+                tagFilter.getItems().add(checkBox);
+            }
         } catch (Exception e) {
-            showErrorPopup("Error", "Failed to load tags: " + e.getMessage());
+            showErrorPopup("Error", "Failed to load tags: "
+                    + e.getMessage());
         }
+
+        // Add a listener to the webview
+        webView.getEngine().setOnAlert(event -> {
+            handleLinkClick(event.getData());
+        });
 
         // Initialize currentNote based on selected item in the ListView
         currentNote = notesList.getSelectionModel().getSelectedItem();
@@ -301,42 +306,84 @@ public class NotesCtrl {
     
 
     // Method for clearing Tags
-    private void clearTags() {
-        tagFilter.getSelectionModel().clearSelection();    // Clear selected tags
-        try{
+    void clearTags() {
+        for (Object item : tagFilter.getItems()) {
+            if (item instanceof CheckBox checkBox) {
+                checkBox.setSelected(false); // cancel all selected tags
+            }
+        }
+
+        // restore all notes
+        try {
             notesList.getItems().clear();
-            notesList.getItems().addAll(noteService.getAllNotes());   // Reload all notes
+            notesList.getItems().addAll(noteService.getAllNotes());
         } catch (Exception e) {
-            showErrorPopup("Error", "Failed to clear tags and reload notes: " + e.getMessage());
+            showErrorPopup("Error", "Failed to clear tags and reload notes: "
+                    + e.getMessage());
         }
     }
 
-    private void filterNotesByTags() {
-        String selectedTag = tagFilter.getSelectionModel().getSelectedItem();
-        if (selectedTag == null) return;
-
+    void filterNotesByTags() {
         try{
+            // collect selected tags
+            List<String> selectedTags = new ArrayList<>();
+            for (Object item : tagFilter.getItems()) {
+                if (item instanceof CheckBox checkBox && checkBox.isSelected()) {
+                    selectedTags.add(checkBox.getText());
+                }
+            }
+
+            //filter notes: notes must contain all selected tags
             List<BasicNote> allNotes = noteService.getAllNotes();
             List<BasicNote> filteredNotes = new ArrayList<>();
             for (BasicNote note : allNotes) {
-                if (note.getTags().contains(selectedTag)) {
+                if (note.getTags().containsAll(selectedTags)) {
                     filteredNotes.add(note);
                 }
             }
+
+            //update list of notes
             notesList.getItems().clear();
-            notesList.getItems().addAll(filteredNotes);  // show notes filtered by tags
+            notesList.getItems().addAll(filteredNotes);
+
         } catch (Exception e) {
-            showErrorPopup("Filter Error", "Failed to filter notes: " + e.getMessage());
+            showErrorPopup("Error", "Failed to filter notes by tags: "
+                    + e.getMessage());
         }
     }
 
-    private void handleLinkClick(String data) {
+    void handleLinkClick(String data) {
         if (data.startsWith("tag:")){
             String tag = data.substring(4); // extract tag name
-            searchByTag(tag);
+            for (Object item : tagFilter.getItems()) {
+                if (item instanceof CheckBox checkBox && checkBox.getText().equals(tag)) {
+                    checkBox.setSelected(true); // select the tag
+                    break;
+                }
+            }
+
+            // manually trigger filtering
+            filterNotesByTags();
+
         }else if (data.startsWith("note:")){
             String noteTitle = data.substring(5); // extract note title
-            switchToNote(noteTitle);
+            switchToNoteByTitle(noteTitle);
+        }
+    }
+
+    // switch to selected note by title
+    void switchToNoteByTitle(String title) {
+        try{
+            for (BasicNote note : notesList.getItems()) {
+                if (note.getTitle().equals(title)) {
+                    notesList.getSelectionModel().select(note);
+                    loadNote(note);
+                    return;
+                }
+            }
+            showErrorPopup("Note Not Found", "No note with title: " + title);
+        } catch (Exception e) {
+            showErrorPopup("Error", "Failed to switch to note: " + e.getMessage());
         }
     }
 
@@ -434,7 +481,7 @@ public class NotesCtrl {
         if (currentNote == null) {
             return;
         }
-        currentNote.setContent(markdownText);
+
         try {
             String renderedHtml = markdownService.renderMarkdown(markdownText);
 
@@ -445,8 +492,6 @@ public class NotesCtrl {
             webView.getEngine().loadContent(enhancedHtml);
 
             noteService.updateTagsAndReferences(currentNote);
-            System.out.println("Tags:" + currentNote.getTags());
-            System.out.println("References:" + currentNote.getReferences());
 
         } catch (Exception e) {
             webView.getEngine().loadContent("<p>Error rendering Markdown: " + e.getMessage() + "</p>");
