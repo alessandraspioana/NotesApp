@@ -9,8 +9,6 @@ import commons.BasicNote;
 import commons.Collection;
 import jakarta.inject.Singleton;
 import jakarta.ws.rs.ProcessingException;
-import jakarta.ws.rs.client.ClientBuilder;
-import org.glassfish.jersey.client.ClientConfig;
 
 import java.net.ConnectException;
 import java.net.URI;
@@ -23,8 +21,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 
 @Singleton
 public class NoteService {
@@ -229,7 +225,7 @@ public class NoteService {
         String collectionJson = objectMapper.writeValueAsString(collection);
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(Collection_URL + "/createCollection"))
+                .uri(URI.create(Collection_URL + "/collections"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(collectionJson))
                 .build();
@@ -252,7 +248,7 @@ public class NoteService {
     // Fetches the list of collections
     public List<Collection> getAllCollections() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(Collection_URL + "/getCollections"))
+                .uri(URI.create(Collection_URL + "/collections"))
                 .GET()
                 .build();
 
@@ -270,7 +266,7 @@ public class NoteService {
     //delete a collection
     public void deleteCollection(Collection collection) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(Collection_URL + "/deleteCollection" + collection.getID()))
+                .uri(URI.create(Collection_URL + "/collections" + collection.getID()))
                 .DELETE()
                 .build();
 
@@ -287,7 +283,7 @@ public class NoteService {
         }
 
         // Build the URI for the delete request using the collection ID
-        URI uri = URI.create(Collection_URL + "/deleteCollection/" + collectionId);
+        URI uri = URI.create(Collection_URL + "/collections/" + collectionId);
 
         // Create and send the DELETE request
         HttpRequest request = HttpRequest.newBuilder()
@@ -319,7 +315,7 @@ public class NoteService {
     public String getCollectionStatus(String name)  throws Exception{
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(Collection_URL + "/check"))
+                    .uri(URI.create(Collection_URL + "/collections/status"))
                     .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(name)))
                     .build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
