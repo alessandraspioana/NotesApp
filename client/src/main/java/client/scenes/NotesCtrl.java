@@ -390,7 +390,7 @@ public class NotesCtrl {
     void switchToNoteByTitle(String title) {
         try{
             for (BasicNote note : notesList.getItems()) {
-                if (note.getTitle().equals(title)) {
+                if (note.getTitle().equalsIgnoreCase(title)) {
                     notesList.getSelectionModel().select(note);
                     loadNote(note);
                     return;
