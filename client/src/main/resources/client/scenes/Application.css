@@ -4,7 +4,7 @@
     -fx-font-weight: 700;
 }
 
-.text-field{
+.text-field-search-bar{
     -fx-background-color: white;
     -fx-background-radius: 20px;
     -fx-border-radius: 20px;
@@ -21,7 +21,7 @@
 }
 
 .text-area{
-    -fx-border-color: black;
+
 }
 .top-HBox{
     -fx-background-color: #b4b4b4;
@@ -54,7 +54,7 @@
     -fx-border-color: black;
 }
 .web-view-wrap{
-    -fx-border-color: black;
+
 }
 
 .error-box-text-area {
@@ -82,5 +82,9 @@
     -fx-background-radius: 10px;
     -fx-border-radius: 10px;
     -fx-border-color: black;
+
+}
+
+.note-title-section {
 
 }

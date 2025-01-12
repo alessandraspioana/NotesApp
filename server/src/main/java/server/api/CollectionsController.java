@@ -7,6 +7,7 @@ import server.database.CollectionRepository;
 import server.database.NoteRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/collection")
@@ -74,6 +75,29 @@ public class CollectionsController {
             return ResponseEntity.badRequest().build();
         }
     }
+
+    // Delete Collection by ID
+    @DeleteMapping("/deleteCollection/{id}")
+    public ResponseEntity<Void> deleteCollectionByID(@PathVariable Long id) {
+        // Find the collection by ID
+        Optional<Collection> collectionOptional = collectionRepo.findById(id);
+
+        if (!collectionOptional.isPresent()) {
+            return ResponseEntity.notFound().build(); // 404 if collection not found
+        }
+
+        Collection collection = collectionOptional.get();
+
+        // Check if there are any notes associated with the collection
+        if (!noteRepo.findByCollection(collection).isEmpty()) {
+            return ResponseEntity.badRequest().build(); // 400 if there are notes in the collection
+        }
+
+        // Delete the collection
+        collectionRepo.delete(collection);
+        return ResponseEntity.noContent().build(); // 204 if deletion is successful
+    }
+
 
     /**
      * Check the status of a collection (does it exist, is the name available)

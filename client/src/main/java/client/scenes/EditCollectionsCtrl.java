@@ -4,12 +4,10 @@ import client.services.NoteService;
 import commons.Collection;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
 
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The EditCollectionsCtrl class handles the functionality for the Edit Collections view.
@@ -45,7 +43,7 @@ public class EditCollectionsCtrl {
     private Label status;
 
     private NotesCtrl notesCtrl; // Reference to main controller
-    private NoteService noteService;
+    private NoteService noteService = new NoteService();
 
     /**
      * Sets the reference to the main NotesCtrl controller.
@@ -63,7 +61,15 @@ public class EditCollectionsCtrl {
      */
     @FXML
     public void initialize() {
-        collectionsList.setItems(FXCollections.observableArrayList());
+
+        createCollection.setOnAction(event -> {
+            try {
+                createNewCollection();
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+
     }
 
     /**
@@ -78,6 +84,21 @@ public class EditCollectionsCtrl {
         String collectionServer = server.getText();
         String collectionName = collection.getText();
 
+        // Check for an empty title
+        if (collectionTitle.isEmpty()) {
+            notesCtrl.showErrorPopup("Error", "Title can not be empty");
+            return;
+        }
+
+        // Check for duplicate titles using noteService
+        List<Collection> existingCollections = noteService.getAllCollections(); // Fetch all collections
+        boolean isDuplicate = existingCollections.stream()
+                .anyMatch(coll -> coll.getTitle().equalsIgnoreCase(collectionTitle));
+
+        if (isDuplicate) {
+            notesCtrl.showErrorPopup("Error", "Collection with this title already exists.");
+            return;
+        }
 
         String statusStr = noteService.getCollectionStatus(collection.getText());
         if (!statusStr.equals("Name available")) {
@@ -87,45 +108,48 @@ public class EditCollectionsCtrl {
             return;
         }
 
-        status.setVisible(false);
-
         // Create a new Collection object
         Collection newCollection = new Collection();
         newCollection.setTitle(collectionTitle);
         newCollection.setNotes(new ArrayList<>());
-        newCollection = noteService.createCollection(newCollection);
 
-        // Add to the ListView in the pop-up
-        collectionsList.getItems().add(newCollection);
+        try {
+            // Attempt to create the collection using noteService
+            newCollection = noteService.createCollection(newCollection);
 
-        if (!newCollection.getTitle().isEmpty()) {
-            // Add the new collection to the list in NotesCtrl
-            notesCtrl.addCollectionToList(newCollection);
+            // Add to the ListView in the pop-up
+            collectionsList.getItems().add(newCollection);
+
+            // Update status
+            status.setText("Collection created: " + collectionTitle);
+
+            // Add the collection to the combo box in NotesCtrl
+            notesCtrl.addCollectionToComboBox(newCollection);
+
+        } catch (Exception e) {
+            status.setText("Failed to create collection: " + e.getMessage());
+            status.setVisible(true);
+            status.setWrapText(true);
         }
-
-        // Update status
-        status.setText("Collection created: " + collectionTitle);
-
-        // Add the collection to the combo box in NotesCtrl
-        notesCtrl.addCollectionToComboBox(newCollection);
     }
 
-    /**
-     * Deletes the selected collection from the ListView and combo box.
-     * Interacts with the NotesCtrl to perform the deletion and handles any errors that occur.
-     */
     public void deleteCollection() {
-
         // Get the selected collection from the ListView
         Collection selectedCollection = collectionsList.getSelectionModel().getSelectedItem();
 
         if (selectedCollection != null) {
             try {
-                // Call the service to delete the collection
-                notesCtrl.deleteCollectionFromList(selectedCollection);
+                // Call the service to delete the collection from the server
+                noteService.deleteCollectionById(selectedCollection.getID());
+
+                // After deletion, update the UI
+                // Remove the collection from the ListView
+                collectionsList.getItems().remove(selectedCollection);
 
                 // Remove the collection from the combo box
                 notesCtrl.deleteCollectionFromComboBox(selectedCollection);
+
+                status.setText("Collection Deleted");
 
             } catch (Exception e) {
                 // Handle any errors during deletion
