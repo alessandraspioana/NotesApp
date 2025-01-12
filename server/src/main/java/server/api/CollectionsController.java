@@ -31,7 +31,7 @@ public class CollectionsController {
      * endpoint to get a list of all collections in the database
      * @return the list of all collections in the database
      */
-    @GetMapping("/getCollections")
+    @GetMapping("/collections")
     public List<Collection> getCollections() {
         return collectionRepo.findAll();
     }
@@ -41,7 +41,7 @@ public class CollectionsController {
      * @param c the collection to add to the database
      * @return the added collection (might differ from provided one in id)
      */
-    @PostMapping("/createCollection")
+    @PostMapping("/collections")
     public ResponseEntity<Collection> createCollection(@RequestBody Collection c) {
         Collection res = collectionRepo.save(c);
         return ResponseEntity.ok(res);
@@ -52,7 +52,7 @@ public class CollectionsController {
      * @param c the collection to update (the id can't be updated so it will be the thing that connects the old collection the provided one)
      * @return the collection after the update
      */
-    @PutMapping("/updateName")
+    @PutMapping("/collections/{id}")
     public ResponseEntity<Collection> updateName(@RequestBody Collection c) {
         if (collectionRepo.findById((long) c.getID()).isPresent()) {
             Collection saved = collectionRepo.save(c);
@@ -67,7 +67,7 @@ public class CollectionsController {
      * @param c the collection to delete (only its id is the part that matters)
      * @return no content response if successful
      */
-    @DeleteMapping("/deleteCollection")
+    @DeleteMapping("/collections")
     public ResponseEntity<Void> deleteCollection(@RequestBody Collection c) {
         if (noteRepo.findByCollection(c).isEmpty()) {
             collectionRepo.delete(c);
@@ -93,7 +93,7 @@ public class CollectionsController {
      *     <li>{@code 400 Bad Request} if the collection has associated notes and cannot be deleted</li>
      * </ul>
      */
-    @DeleteMapping("/deleteCollection/{id}")
+    @DeleteMapping("/collections/{id}")
     public ResponseEntity<Void> deleteCollectionByID(@PathVariable Long id) {
         // Find the collection by ID
         Optional<Collection> collectionOptional = collectionRepo.findById(id);
@@ -120,7 +120,7 @@ public class CollectionsController {
      * @param name the collection to check
      * @return a string with the status info
      */
-    @PostMapping("/check")
+    @PostMapping("/collections/status")
     public ResponseEntity<String> checksStatus(@RequestBody String name) {
         if (collectionRepo.findByTitle(name) == null) {
             return ResponseEntity.ok("Name available");
@@ -136,7 +136,7 @@ public class CollectionsController {
      * @param id the ID of the collection whose notes are to be fetched
      * @return a {@code ResponseEntity} containing the list of notes if the collection exists:
      */
-    @GetMapping("/{id}/notes")
+    @GetMapping("/collections/{id}/notes")
     public ResponseEntity<List<BasicNote>> getNotesByCollection(@PathVariable Long id) {
         // Find the collection by ID
         Optional<Collection> collectionOptional = collectionRepo.findById(id);
@@ -161,7 +161,7 @@ public class CollectionsController {
      * @return a {@code ResponseEntity} containing the list of all notes:
      * @code 200 OK with the list of notes if successful
      */
-    @GetMapping("/allNotes")
+    @GetMapping("/notes")
     public ResponseEntity<List<BasicNote>> getAllNotes() {
         // Fetch all notes from the note repository
         List<BasicNote> allNotes = noteRepo.findAll();
@@ -184,7 +184,7 @@ public class CollectionsController {
      *         found and the title is updated successfully, a 200 OK response is returned with the updated collection.
      *         If the collection is not found, a 404 Not Found response is returned.
      */
-    @PutMapping("/updateCollection/{id}")
+    @PutMapping("/collections/{id}/title")
     public ResponseEntity<Collection> updateCollectionTitle(
             @PathVariable Long id,
             @RequestBody Collection updatedCollection) {
