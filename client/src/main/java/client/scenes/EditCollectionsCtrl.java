@@ -70,6 +70,36 @@ public class EditCollectionsCtrl {
             }
         });
 
+        //Populate the listview with the existing collections
+        try {
+            // Fetch all existing collections using the NoteService
+            List<Collection> existingCollections = noteService.getAllCollections();
+
+
+            // Add the collections to the ListView
+            collectionsList.getItems().addAll(existingCollections);
+
+
+            // Set a custom cell factory to display collection titles in the ListView
+            collectionsList.setCellFactory(param -> new ListCell<>() {
+                @Override
+                protected void updateItem(Collection collection, boolean empty) {
+                    super.updateItem(collection, empty);
+                    if (empty || collection == null) {
+                        setText(null);
+                    } else {
+                        setText(collection.getTitle()); // Display the title of the collection
+                    }
+                }
+            });
+
+
+        } catch (Exception e) {
+            // Handle exceptions (e.g., failed to fetch collections)
+            System.err.println("Failed to populate collections: " + e.getMessage());
+            e.printStackTrace();
+        }
+
     }
 
     /**
