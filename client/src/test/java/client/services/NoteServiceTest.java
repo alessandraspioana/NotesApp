@@ -2,16 +2,14 @@ package client.services;
 
 import commons.BasicNote;
 import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 public class NoteServiceTest {
-    private final NoteService noteService = new NoteService();
+    private NoteService noteService = new NoteService();
 
     @Test
     void testUpdateTagsAndReferences() throws Exception {
@@ -103,6 +101,80 @@ public class NoteServiceTest {
         Set<String> tags = testNoteService.getAllTags();
 
         assertEquals(new HashSet<>(), tags);
+    }
+
+    @Test
+    void testUpdateTagsAndReferencesWithMultipleNotes() throws Exception {
+        BasicNote note1 = new BasicNote("Note 1");
+        note1.setContent("This is a #tag1 and link to [[Note2]].");
+
+        BasicNote note2 = new BasicNote("Note 2");
+        note2.setContent("This is a #tag2 and reference to [[Note1]].");
+
+        List<BasicNote> notes = List.of(note1, note2);
+
+        for (BasicNote note : notes) {
+            noteService.updateTagsAndReferences(note);
+        }
+
+        assertEquals(Set.of("tag1"), note1.getTags());
+        assertEquals(Set.of("Note2"), note1.getReferences());
+
+        assertEquals(Set.of("tag2"), note2.getTags());
+        assertEquals(Set.of("Note1"), note2.getReferences());
+    }
+
+    @Test
+    void testUpdateTagsAndReferencesWithEmptyContent() throws Exception {
+        BasicNote note = new BasicNote("Empty Content Note");
+        note.setContent(""); // empty content
+
+        noteService.updateTagsAndReferences(note);
+
+        assertEquals(Set.of(), note.getTags(), "Empty content should have no tags");
+        assertEquals(Set.of(), note.getReferences(), "Empty content should have no references");
+    }
+
+    @Test
+    void testUpdateTagsAndReferencesWithComplexContent() throws Exception {
+        BasicNote note = new BasicNote("Complex Content Note");
+        note.setContent("Here is a #tag1, and #tag-with-dash. Invalid [[ref1]][[ref2]].");
+
+        noteService.updateTagsAndReferences(note);
+
+        assertEquals(Set.of("tag1", "tag"), note.getTags(), "Should extract tags as per current implementation");
+
+        assertEquals(Set.of("ref1", "ref2"), note.getReferences(), "Should extract valid references");
+    }
+
+    @Test
+    void testGetAllTagsFromMultipleNotes() throws Exception {
+        BasicNote note1 = new BasicNote("Note 1");
+        note1.setTags(Set.of("tag1", "tag2"));
+
+        BasicNote note2 = new BasicNote("Note 2");
+        note2.setTags(Set.of("tag3"));
+
+        BasicNote note3 = new BasicNote("Note 3");
+        note3.setTags(Set.of("tag2", "tag4"));
+
+        List<BasicNote> notes = List.of(note1, note2, note3);
+        NoteService testNoteService = new TestableNoteService(notes);
+
+        Set<String> tags = testNoteService.getAllTags();
+
+        assertEquals(Set.of("tag1", "tag2", "tag3", "tag4"), tags, "Should correctly merge all tags");
+    }
+
+    @Test
+    void testUpdateTagsAndReferencesWithInvalidContent() throws Exception {
+        BasicNote note = new BasicNote("Invalid Content Note");
+        note.setContent("#12345 Invalid tag and broken [[ref1]]end.[[GoodRef]]");
+
+        noteService.updateTagsAndReferences(note);
+
+        assertEquals(Set.of("GoodRef"), note.getReferences(), "Should extract valid references only");
+        assertEquals(Set.of(), note.getTags(), "Invalid tags should be ignored");
     }
 
 }

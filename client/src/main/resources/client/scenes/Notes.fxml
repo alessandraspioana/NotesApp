@@ -36,7 +36,11 @@
             <!-- Center Section: Note Editing -->
             <BorderPane minWidth="400.0">
                <top>
+<<<<<<< HEAD
+                  <TextField fx:id="titleField" prefHeight="30.0" promptText="Enter note title" />
+=======
                   <TextField fx:id="titleField" prefHeight="30.0" promptText="Enter note title" styleClass="note-title-section" />
+>>>>>>> main
                </top>
                <center>
                   <TextArea fx:id="contentArea" prefHeight="200.0" promptText="Enter note content" />
