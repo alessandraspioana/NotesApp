@@ -1,5 +1,6 @@
 package server.api;
 
+import commons.BasicNote;
 import commons.Collection;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -126,4 +127,88 @@ public class CollectionsController {
         }
         return ResponseEntity.ok("Name already used for another collection");
     }
+
+    /**
+     * Fetch all notes from a specific collection.
+     * This endpoint returns a list of all notes associated with the collection identified by the provided ID.
+     * If the collection is not found, it returns a 404 Not Found response.
+     *
+     * @param id the ID of the collection whose notes are to be fetched
+     * @return a {@code ResponseEntity} containing the list of notes if the collection exists:
+     */
+    @GetMapping("/{id}/notes")
+    public ResponseEntity<List<BasicNote>> getNotesByCollection(@PathVariable Long id) {
+        // Find the collection by ID
+        Optional<Collection> collectionOptional = collectionRepo.findById(id);
+
+        // If the collection is not found, return a 404 response
+        if (!collectionOptional.isPresent()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        // Fetch the notes associated with the collection
+        Collection collection = collectionOptional.get();
+        List<BasicNote> notes = noteRepo.findByCollection(collection);
+
+        // Return the list of notes
+        return ResponseEntity.ok(notes);
+    }
+
+    /**
+     * Fetch all notes from all collections.
+     * This endpoint retrieves all notes in the database, regardless of which collection they belong to.
+     *
+     * @return a {@code ResponseEntity} containing the list of all notes:
+     * @code 200 OK with the list of notes if successful
+     */
+    @GetMapping("/allNotes")
+    public ResponseEntity<List<BasicNote>> getAllNotes() {
+        // Fetch all notes from the note repository
+        List<BasicNote> allNotes = noteRepo.findAll();
+
+        // Return the list of notes
+        return ResponseEntity.ok(allNotes);
+    }
+
+    /**
+     * Updates the title of an existing collection.
+     * This endpoint allows the user to update the title of a collection by providing the collection's ID
+     * in the URL path. The ID is used to locate the collection to update. If the collection is found, its
+     * title is updated with the provided title from the request body. If the collection is not found, a 404
+     * Not Found response is returned. If the update is successful, the updated collection is returned with a
+     * 200 OK response
+     *
+     * @param id the ID of the collection to update. This ID is used to locate the collection in the database.
+     * @param updatedCollection a {@link Collection} object that contains the updated title.
+     * @return a {@link ResponseEntity} containing the updated {@link Collection} object. If the collection is
+     *         found and the title is updated successfully, a 200 OK response is returned with the updated collection.
+     *         If the collection is not found, a 404 Not Found response is returned.
+     */
+    @PutMapping("/updateCollection/{id}")
+    public ResponseEntity<Collection> updateCollectionTitle(
+            @PathVariable Long id,
+            @RequestBody Collection updatedCollection) {
+        // Find the existing collection by ID
+        Optional<Collection> collectionOptional = collectionRepo.findById(id);
+
+        if (!collectionOptional.isPresent()) {
+            return ResponseEntity.notFound().build(); // 404 if collection not found
+        }
+
+        Collection existingCollection = collectionOptional.get();
+
+        // Update fields (e.g., title) in the existing collection
+        if (updatedCollection.getTitle() != null && !updatedCollection.getTitle().isEmpty()) {
+            existingCollection.setTitle(updatedCollection.getTitle());
+        }
+
+        // Save the updated collection back to the database
+        Collection savedCollection = collectionRepo.save(existingCollection);
+
+        // Return the updated collection
+        return ResponseEntity.ok(savedCollection);
+    }
+
+
 }
+
