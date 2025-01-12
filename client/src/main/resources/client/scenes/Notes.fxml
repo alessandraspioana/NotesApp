@@ -81,21 +81,27 @@
             <HBox alignment="CENTER" spacing="10" styleClass="top-HBox">
                <children>
                   <Button mnemonicParsing="false" onAction="#search" styleClass="top-tab-button" text="Search" />
-                  <TextField styleClass="text-field-search-bar" fx:id="searchBar" promptText="Search notes" prefHeight="26.0" HBox.hgrow="ALWAYS">
+                  <TextField fx:id="searchBar" prefHeight="26.0" promptText="Search notes" styleClass="text-field-search-bar" HBox.hgrow="ALWAYS">
                      <effect>
                         <InnerShadow />
                      </effect>
                   </TextField>
-                  <ComboBox fx:id="collectionsComboBox" onAction="#editCollections" prefWidth="150.0" />
+                  <ComboBox fx:id="collectionsComboBox" onAction="#editCollections" prefWidth="150.0" promptText="Collections" />
                   <Button fx:id="showErrorsButton" mnemonicParsing="false" onAction="#showErrors" styleClass="top-tab-button" text="Suggestions" />
                </children>
             </HBox>
             <HBox alignment="CENTER_LEFT" prefHeight="29.0" prefWidth="800.0" spacing="10.0">
                <children>
-                  <Label text="Filter By Tag: " />
-                  <ComboBox fx:id="tagFilter" prefHeight="29.0" prefWidth="111.0" promptText="Select Tag" />
+                  <Label text="Filter By Tag: ">
+                     <HBox.margin>
+                        <Insets left="5.0" />
+                     </HBox.margin></Label>
+                  <ComboBox fx:id="tagFilter" prefWidth="150.0" promptText="Select Tag" />
                   <Button fx:id="clearTagsButton" mnemonicParsing="false" text="Clear Tags" />
                </children>
+               <padding>
+                  <Insets bottom="5.0" top="5.0" />
+               </padding>
             </HBox>
          </children>
       </VBox>
