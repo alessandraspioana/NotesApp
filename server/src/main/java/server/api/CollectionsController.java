@@ -7,6 +7,7 @@ import server.database.CollectionRepository;
 import server.database.NoteRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/collection")
@@ -74,6 +75,44 @@ public class CollectionsController {
             return ResponseEntity.badRequest().build();
         }
     }
+
+    /**
+     * Deletes a collection from the database by its ID.
+     * <p>
+     * This endpoint deletes the collection with the specified ID if it exists and has no associated notes.
+     * If the collection is not found or cannot be deleted due to associated notes, an appropriate HTTP
+     * response code is returned.
+     * </p>
+     *
+     * @param id the ID of the collection to delete
+     * @return a {@code ResponseEntity} indicating the result of the operation:
+     * <ul>
+     *     <li>{@code 204 No Content} if the collection is successfully deleted</li>
+     *     <li>{@code 404 Not Found} if no collection with the specified ID exists</li>
+     *     <li>{@code 400 Bad Request} if the collection has associated notes and cannot be deleted</li>
+     * </ul>
+     */
+    @DeleteMapping("/deleteCollection/{id}")
+    public ResponseEntity<Void> deleteCollectionByID(@PathVariable Long id) {
+        // Find the collection by ID
+        Optional<Collection> collectionOptional = collectionRepo.findById(id);
+
+        if (!collectionOptional.isPresent()) {
+            return ResponseEntity.notFound().build(); // 404 if collection not found
+        }
+
+        Collection collection = collectionOptional.get();
+
+        // Check if there are any notes associated with the collection
+        if (!noteRepo.findByCollection(collection).isEmpty()) {
+            return ResponseEntity.badRequest().build(); // 400 if there are notes in the collection
+        }
+
+        // Delete the collection
+        collectionRepo.delete(collection);
+        return ResponseEntity.noContent().build(); // 204 if deletion is successful
+    }
+
 
     /**
      * Check the status of a collection (does it exist, is the name available)

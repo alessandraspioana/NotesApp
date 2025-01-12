@@ -7,6 +7,8 @@ import commons.BasicNote;
 import jakarta.inject.Inject;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -27,6 +29,8 @@ import javafx.util.Duration;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
+import java.util.stream.Collectors;
+
 import commons.Collection;
 
 /**
@@ -208,7 +212,7 @@ public class NotesCtrl {
                 titleField.setText(currentNote.getTitle()); // Populate the title
                 contentArea.setText(currentNote.getContent()); // Populate the content
                 contentArea.setEditable(true);
-                titleField.setEditable(true);
+                titleField.setEditable(false);
 
                 // Update the Markdown preview
                 updatePreview(currentNote.getContent());
@@ -291,17 +295,28 @@ public class NotesCtrl {
         } catch (Exception e) {
             showErrorPopup("Error loading notes", "Could not load notes from server: " + e.getMessage());
         }
-//<<<<<<< HEAD
-//=======
-//
-//
-//        // TODO Collections list
-//        ObservableList<String> comboboxItems = FXCollections.observableArrayList(
-//                "Edit Collections", "All"
-//        );
-//        collectionsComboBox.setItems(comboboxItems);
-//        collectionsComboBox.setValue("Collections");
-//>>>>>>> origin/main
+
+
+        /* Set initial combobox values*/
+
+        //Populate the combobox with the existing collections
+        try {
+            // Fetch the list of collections from the backend
+            List<Collection> collections = noteService.getAllCollections();
+
+            // Convert the list of collections to a list of collection titles
+            List<String> collectionTitles = collections.stream()
+                    .map(Collection::getTitle) // Extract the title from each collection
+                    .collect(Collectors.toList());
+
+            collectionTitles.add("Edit Collections");
+            collectionTitles.add("All");
+            // Set the items in the ComboBox
+            collectionsComboBox.setItems(FXCollections.observableList(collectionTitles));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
     }
     
 
@@ -912,9 +927,6 @@ public class NotesCtrl {
 
 
     //TODO Create a New Note Pop-up - create the note and add it to the list, error if title empty or taken
-    /**
-     * The button used to trigger the 'Create Note' pop-up
-     */
 
     /**
      * This method is called when the "newNote" button is clicked.
@@ -1010,7 +1022,7 @@ public class NotesCtrl {
 
 
 
-    // TODO Collections - pop-up window
+    // TODO Multi-Collections - pop-up window
 
     /**
      * Handles the editing of collections when the "Edit Collections" option is selected
@@ -1073,36 +1085,6 @@ public class NotesCtrl {
      */
     public void addCollectionToComboBox(Collection collection) {
         collectionsComboBox.getItems().add(collection.getTitle());
-    }
-
-    /**
-     * Adds a new collection to the collections list and calls the backend to save the collection.
-     *
-     * @param collection the collection to add
-     */
-    public void addCollectionToList(Collection collection) {
-        try {
-            collectionsList.getItems().add(collection);
-        } catch (Exception e) {
-            showErrorPopup("Adding error", "Failed to add collection to list: " + e.getMessage());
-        }
-    }
-
-    /**
-     * Checks if a collection with the specified title already exists in the list.
-     *
-     * @param title the title of the collection to check for duplication
-     * @return true if the title already exists, false otherwise
-     */
-    public boolean isCollectionTitleDuplicate(String title) {
-        if (collectionsList != null) {
-            for (int i = 0; i < collectionsList.getItems().size(); ++i) {
-                if (collectionsList.getItems().get(i).getTitle().equals(title)) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     /**

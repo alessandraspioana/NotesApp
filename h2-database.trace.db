@@ -25,6 +25,7 @@ update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
 2025-01-11 16:12:30.436715+01:00 jdbc[3]: exception
 org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "U&'\\58eb\\5927\\592b' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
 update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
+<<<<<<< HEAD
 2025-01-11 16:52:47.763633+01:00 jdbc[3]: exception
 org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "U&'\\58eb\\5927\\592b' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
 update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
@@ -60,4 +61,41 @@ org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "U&'\\58eb\\5
 update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
 2025-01-12 17:52:18.979748+01:00 jdbc[3]: exception
 org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "U&'\\58eb\\5927\\592b' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
+=======
+2025-01-11 20:01:51.961942+01:00 jdbc[13]: exception
+org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "'Hello' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
+update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
+2025-01-11 20:01:55.001473+01:00 jdbc[13]: exception
+org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "'Hello' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
+update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
+2025-01-11 20:01:56.057184+01:00 jdbc[13]: exception
+org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "'Hello' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
+update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
+2025-01-11 20:01:59.368488+01:00 jdbc[13]: exception
+org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "'Hello' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
+update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
+2025-01-11 20:02:00.507624+01:00 jdbc[13]: exception
+org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "'Hello' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
+update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
+2025-01-11 20:02:03.836784+01:00 jdbc[13]: exception
+org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "'Hello' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
+update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
+2025-01-11 20:08:48.579726+01:00 jdbc[13]: exception
+org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "'CSEP' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
+update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
+2025-01-11 20:08:51.518288+01:00 jdbc[13]: exception
+org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "'CSEP' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
+update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
+2025-01-11 20:09:30.267929+01:00 jdbc[13]: exception
+org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "'CSEP' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
+update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
+2025-01-11 20:09:32.929267+01:00 jdbc[13]: exception
+org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "'CSEP' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
+update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
+2025-01-11 20:09:34.031297+01:00 jdbc[13]: exception
+org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "'CSEP' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
+update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]
+2025-01-11 20:11:04.933072+01:00 jdbc[13]: exception
+org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "'CSEP' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
+>>>>>>> main
 update basic_note set collection_id=?,content=?,title=? where id=? [22018-224]

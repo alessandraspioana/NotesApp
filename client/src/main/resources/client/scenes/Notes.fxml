@@ -36,7 +36,11 @@
             <!-- Center Section: Note Editing -->
             <BorderPane minWidth="400.0">
                <top>
+<<<<<<< HEAD
                   <TextField fx:id="titleField" prefHeight="30.0" promptText="Enter note title" />
+=======
+                  <TextField fx:id="titleField" prefHeight="30.0" promptText="Enter note title" styleClass="note-title-section" />
+>>>>>>> main
                </top>
                <center>
                   <TextArea fx:id="contentArea" prefHeight="200.0" promptText="Enter note content" />
@@ -77,7 +81,7 @@
             <HBox alignment="CENTER" spacing="10" styleClass="top-HBox">
                <children>
                   <Button mnemonicParsing="false" onAction="#search" styleClass="top-tab-button" text="Search" />
-                  <TextField fx:id="searchBar" prefHeight="26.0" promptText="Search notes" HBox.hgrow="ALWAYS">
+                  <TextField styleClass="text-field-search-bar" fx:id="searchBar" promptText="Search notes" prefHeight="26.0" HBox.hgrow="ALWAYS">
                      <effect>
                         <InnerShadow />
                      </effect>
