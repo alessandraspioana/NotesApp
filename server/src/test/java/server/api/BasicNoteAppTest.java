@@ -53,7 +53,7 @@ public class BasicNoteAppTest {
 
         boolean result = app.saveNoteToBackend(title, content);
 
-        assertTrue(result, "Saving a note with empty content should return true.");
+        assertFalse(result, "Saving a note with empty content should return false.");
     }
 
 //    @Test
