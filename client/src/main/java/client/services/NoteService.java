@@ -328,4 +328,41 @@ public class NoteService {
         return "Unknown";
     }
 
+    // Update the title of an existing collection
+    public Collection updateCollectionTitle(Collection collection) throws Exception {
+
+        if (collection.getID()<= 0) {
+            throw new IllegalArgumentException("Collection ID must be greater than 0");
+        }
+
+        if (collection.getTitle() == null || collection.getTitle().isEmpty()) {
+            throw new IllegalArgumentException("Title cannot be null or empty");
+        }
+
+        // Create a JSON object with the new title
+        String jsonPayload = String.format("{\"title\": \"%s\"}", collection.getTitle());
+
+        // Build the HTTP request to update the collection
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(Collection_URL + "/collections/" + collection.getID() + "/title"))
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(jsonPayload)) // Use PUT method
+                .build();
+
+        // Send the request
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+        // Handle the response
+        if (response.statusCode() == 200) {
+            // Deserialize and return the updated collection
+            return objectMapper.readValue(response.body(), Collection.class);
+        } else if (response.statusCode() == 400) {
+            throw new RuntimeException("Bad request: " + response.body());
+        } else if (response.statusCode() == 404) {
+            throw new RuntimeException("Collection not found: " + response.body());
+        } else {
+            throw new RuntimeException("Failed to update collection title. Status code: " + response.statusCode());
+        }
+    }
+
 }

@@ -71,36 +71,47 @@ public class EditCollectionsCtrl {
         });
 
         //Populate the listview with the existing collections
-        try {
-            // Fetch all existing collections using the NoteService
-            List<Collection> existingCollections = noteService.getAllCollections();
+        repopulateListViewWithExistingCollections();
 
+        // Set the fields(title, server, collection) with the selected collection's details
+        populateFieldsWithCollectionDetails();
 
-            // Add the collections to the ListView
-            collectionsList.getItems().addAll(existingCollections);
-
-
-            // Set a custom cell factory to display collection titles in the ListView
-            collectionsList.setCellFactory(param -> new ListCell<>() {
-                @Override
-                protected void updateItem(Collection collection, boolean empty) {
-                    super.updateItem(collection, empty);
-                    if (empty || collection == null) {
-                        setText(null);
-                    } else {
-                        setText(collection.getTitle()); // Display the title of the collection
-                    }
-                }
-            });
-
-
-        } catch (Exception e) {
-            // Handle exceptions (e.g., failed to fetch collections)
-            System.err.println("Failed to populate collections: " + e.getMessage());
-            e.printStackTrace();
-        }
+        //Update the collection fields("collection) in real time as the user is making changes to the title
+        updateCollectionFieldsInRealTime();
 
     }
+
+    @FXML
+    private void saveCollectionChanges() {
+        Collection selectedCollection = collectionsList.getSelectionModel().getSelectedItem();
+
+        if (selectedCollection == null) {
+            return;
+        }
+
+        String newTitle = title.getText();
+
+        if (newTitle.isEmpty()) {
+            notesCtrl.showErrorPopup("Save Error", "Title cannot be empty.");
+            return;
+        }
+
+        selectedCollection.setTitle(newTitle);
+
+        notesCtrl.addCollectionToComboBox(selectedCollection);
+
+        try {
+            noteService.updateCollectionTitle(selectedCollection);
+
+            status.setText("Collection saved successfully!");
+            status.setVisible(true);
+        } catch (Exception e) {
+            notesCtrl.showErrorPopup("Save Error", "Failed to save collection: " + e.getMessage());
+        }
+
+        collectionsList.refresh();
+    }
+
 
     /**
      * Handles the creation of a new collection.
@@ -179,7 +190,8 @@ public class EditCollectionsCtrl {
      * If an error occurs during the deletion process, it displays an error popup.
      * </p>
      */
-    public void deleteCollection() {
+    @FXML
+    private void deleteCollection() {
         // Get the selected collection from the ListView
         Collection selectedCollection = collectionsList.getSelectionModel().getSelectedItem();
 
@@ -202,5 +214,64 @@ public class EditCollectionsCtrl {
                 notesCtrl.showErrorPopup("Delete Error", "Failed to delete the collection: " + e.getMessage());
             }
         }
+    }
+
+
+    private void repopulateListViewWithExistingCollections(){
+
+        //Populate the listview with the existing collections
+        try {
+            // Fetch all existing collections using the NoteService
+            List<Collection> existingCollections = noteService.getAllCollections();
+
+            // Add the collections to the ListView
+            collectionsList.getItems().addAll(existingCollections);
+
+            // Set a custom cell factory to display collection titles in the ListView
+            collectionsList.setCellFactory(param -> new ListCell<>() {
+                @Override
+                protected void updateItem(Collection collection, boolean empty) {
+                    super.updateItem(collection, empty);
+                    if (empty || collection == null) {
+                        setText(null);
+                    } else {
+                        setText(collection.getTitle()); // Display the title of the collection
+                    }
+                }
+            });
+
+
+        } catch (Exception e) {
+            // Handle exceptions (e.g., failed to fetch collections)
+            System.err.println("Failed to populate collections: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    private void updateCollectionFieldsInRealTime(){
+        title.textProperty().addListener((observable, oldValue, newValue) -> {
+            // Convert the title to lowercase and replace spaces with hyphens
+            collection.setText(newValue.toLowerCase().replace(" ", "-"));
+            if (!newValue.isEmpty()) {
+                server.setText("http://localhost:8080/");
+            } else {
+                server.setText("");
+            }
+        });
+    }
+
+
+    private void populateFieldsWithCollectionDetails() {
+
+        collectionsList.getSelectionModel().selectedItemProperty().addListener((obs, oldSelection, newSelection) -> {
+
+            if (newSelection != null) {
+                // Set the fields with the selected collection's details
+                title.setText(newSelection.getTitle());
+                server.setText("http://localhost:8080/");
+                collection.setText(newSelection.getTitle().toLowerCase().replace(" ", "-"));
+
+            }
+        });
     }
 }
