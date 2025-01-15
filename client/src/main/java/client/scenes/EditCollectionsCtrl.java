@@ -160,12 +160,9 @@ public class EditCollectionsCtrl {
         }
 
         String statusStr = noteService.getCollectionStatus(collection.getText());
-        if (!statusStr.equals("Name available")) {
-            status.setText(statusStr);
-            status.setVisible(true);
-            status.setWrapText(true);
-            return;
-        }
+        status.setText(statusStr);
+        status.setVisible(true);
+        status.setWrapText(true);
 
         // Create a new Collection object
         Collection newCollection = new Collection();
