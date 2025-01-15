@@ -102,7 +102,6 @@ public class EditCollectionsCtrl {
                 .anyMatch(coll -> coll.getTitle().equalsIgnoreCase(newTitle));
 
         if (isDuplicate) {
-            status.setText("Collection with this title already exists");
             return;
         }
 
