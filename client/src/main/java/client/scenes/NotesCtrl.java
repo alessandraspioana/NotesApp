@@ -1090,6 +1090,14 @@ public class NotesCtrl {
         collectionsComboBox.getItems().addFirst(collection.getTitle());
     }
 
+    public void modifyCollectionToComboBox(Collection selectedCollection, String newTitle) {
+        // Find and remove the old title from the ComboBox
+        collectionsComboBox.getItems().remove(selectedCollection.getTitle());
+
+        // Add the new title to the ComboBox
+        collectionsComboBox.getItems().addFirst(newTitle);
+    }
+
     /**
      * Removes a collection from the combo box.
      *

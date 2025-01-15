@@ -82,7 +82,7 @@ public class EditCollectionsCtrl {
     }
 
     @FXML
-    private void saveCollectionChanges() {
+    private void saveCollectionChanges() throws Exception {
         Collection selectedCollection = collectionsList.getSelectionModel().getSelectedItem();
 
         if (selectedCollection == null) {
@@ -96,9 +96,20 @@ public class EditCollectionsCtrl {
             return;
         }
 
-        selectedCollection.setTitle(newTitle);
+        // Check for duplicate titles using noteService
+        List<Collection> existingCollections = noteService.getAllCollections(); // Fetch all collections
+        boolean isDuplicate = existingCollections.stream()
+                .anyMatch(coll -> coll.getTitle().equalsIgnoreCase(newTitle));
 
-        notesCtrl.addCollectionToComboBox(selectedCollection);
+        if (isDuplicate) {
+            status.setText("Collection with this title already exists");
+            return;
+        }
+
+        // Add the collection to the combo box in NotesCtrl
+        notesCtrl.modifyCollectionToComboBox(selectedCollection, newTitle);
+
+        selectedCollection.setTitle(newTitle);
 
         try {
             noteService.updateCollectionTitle(selectedCollection);
@@ -217,6 +228,14 @@ public class EditCollectionsCtrl {
     }
 
 
+    /**
+     * Populates the ListView with existing collections fetched from the NoteService.
+     * <p>
+     * This method retrieves a list of collections using the NoteService and adds them to the ListView.
+     * Each collection is displayed with its title using a custom cell factory. If an error occurs during
+     * fetching, it is logged to the console.
+     * </p>
+     */
     private void repopulateListViewWithExistingCollections(){
 
         //Populate the listview with the existing collections
@@ -248,6 +267,15 @@ public class EditCollectionsCtrl {
         }
     }
 
+    /**
+     * Updates the collection-related fields in real-time as the user modifies the title field.
+     * <p>
+     * This method adds a listener to the title field that listens for text changes. When the text changes:
+     * <ul>
+     *     <li>The collection field is updated to a lowercase, hyphenated version of the title.</li>
+     *     <li>The server field is updated with a default URL if the title is non-empty, or cleared if empty.</li>
+     * </ul>
+     */
     private void updateCollectionFieldsInRealTime(){
         title.textProperty().addListener((observable, oldValue, newValue) -> {
             // Convert the title to lowercase and replace spaces with hyphens
@@ -261,6 +289,17 @@ public class EditCollectionsCtrl {
     }
 
 
+    /**
+     * Populates the input fields with the details of the selected collection from the ListView.
+     * <p>
+     * This method adds a listener to the ListView's selection model. When a new collection is selected:
+     * <ul>
+     *     <li>The title field is updated with the selected collection's title.</li>
+     *     <li>The server field is set with a default URL.</li>
+     *     <li>The collection field is updated with a lowercase, hyphenated version of the collection title.</li>
+     * </ul>
+     * </p>
+     */
     private void populateFieldsWithCollectionDetails() {
 
         collectionsList.getSelectionModel().selectedItemProperty().addListener((obs, oldSelection, newSelection) -> {

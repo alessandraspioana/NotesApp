@@ -328,7 +328,20 @@ public class NoteService {
         return "Unknown";
     }
 
-    // Update the title of an existing collection
+    /**
+     * Updates the title of an existing collection.
+     * <p>
+     * This method sends an HTTP PUT request to update the title of a collection with the specified ID.
+     * The updated collection is returned if the operation is successful. If the collection ID is invalid,
+     * or the title is null or empty, an {@link IllegalArgumentException} is thrown. If the server responds
+     * with an error status code, a {@link RuntimeException} is thrown with appropriate error details.
+     * </p>
+     *
+     * @param collection the {@link Collection} object containing the updated title and a valid ID.
+     * @return the updated {@link Collection} object as returned by the server.
+     * @throws IllegalArgumentException if the collection ID is invalid or the title is null/empty.
+     * @throws RuntimeException if the update operation fails due to server-side issues or invalid request.
+     */
     public Collection updateCollectionTitle(Collection collection) throws Exception {
 
         if (collection.getID()<= 0) {
