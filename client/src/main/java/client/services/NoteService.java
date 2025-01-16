@@ -9,21 +9,18 @@ import commons.BasicNote;
 import commons.Collection;
 import jakarta.inject.Singleton;
 import jakarta.ws.rs.ProcessingException;
-import jakarta.ws.rs.client.ClientBuilder;
-import org.glassfish.jersey.client.ClientConfig;
 
 import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 
 @Singleton
 public class NoteService {
@@ -183,7 +180,7 @@ public class NoteService {
         if (note == null || note.getContent() == null) return;
 
         //Extract tags
-        Pattern tagPattern = Pattern.compile("#(\\w+)");
+        Pattern tagPattern = Pattern.compile("#([a-zA-Z][a-zA-Z0-9_]*)");
         Matcher tagMatcher = tagPattern.matcher(note.getContent());
         Set<String> tags = new HashSet<>();
         while (tagMatcher.find()) {
@@ -192,43 +189,84 @@ public class NoteService {
         note.setTags(tags);
 
         //Extract references
-        Pattern referencePattern = Pattern.compile("\\[\\[(.*?)\\]\\]");
+        Pattern referencePattern = Pattern.compile("(?<!\\w)\\[\\[([a-zA-Z0-9_ ]+)\\]\\](?!\\w)");
         Matcher referenceMatcher = referencePattern.matcher(note.getContent());
         Set<String> references = new HashSet<>();
         while (referenceMatcher.find()) {
-            references.add(referenceMatcher.group(1));
+            references.add(referenceMatcher.group(1).trim());
         }
         note.setReferences(references);
     }
 
+    public Set<String> getAllTags() throws Exception {
+        // get all notes
+        List<BasicNote> allNotes = getAllNotes();
+
+        // store the unique tag by using Set
+        Set<String> allTags = new HashSet<>();
+
+        // go through notes and extract tags
+        for (BasicNote note : allNotes) {
+            allTags.addAll(note.getTags());
+        }
+        return allTags;
+    }
 
     //TODO Collection client-server connection
 
-    // create a new collection
+    // Create a new collection
     public Collection createCollection(Collection collection) throws Exception {
 
         if (collection == null) {
             throw new IllegalArgumentException("Collection cannot be null");
         }
 
+        // Serialize the collection object into JSON
+        String collectionJson = objectMapper.writeValueAsString(collection);
+
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(Collection_URL + "/createCollection"))
+                .uri(URI.create(Collection_URL + "/collections"))
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(collection)))
+                .POST(HttpRequest.BodyPublishers.ofString(collectionJson))
                 .build();
 
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-        if(response.statusCode() == 200){
-            return objectMapper.readValue(response.body(), Collection.class);
-        }else{
-            throw new RuntimeException("failed to create collection: " + response.statusCode());
+
+        // Check the server's response and handle errors
+        if (response.statusCode() == 200) {
+            return objectMapper.readValue(response.body(), Collection.class); // Deserialize the created collection
+        } else if (response.statusCode() == 400) {
+            throw new RuntimeException("Bad request: " + response.body()); // Provide specific server error message
+        } else if (response.statusCode() == 409) {
+            throw new RuntimeException("Duplicate collection title: " + response.body());
+        } else {
+            throw new RuntimeException("Failed to create collection. Status code: " + response.statusCode());
+        }
+    }
+
+
+    // Fetches the list of collections
+    public List<Collection> getAllCollections() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(Collection_URL + "/collections"))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+        if (response.statusCode() == 200) {
+            // Use objectMapper to deserialize the response into a List<Collection>
+            Collection[] collectionArray = objectMapper.readValue(response.body(), Collection[].class);
+            return Arrays.asList(collectionArray);
+        } else {
+            throw new RuntimeException("Failed to fetch collections: " + response.statusCode());
         }
     }
 
     //delete a collection
     public void deleteCollection(Collection collection) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(Collection_URL + "/deleteCollection" + collection.getID()))
+                .uri(URI.create(Collection_URL + "/collections" + collection.getID()))
                 .DELETE()
                 .build();
 
@@ -238,21 +276,46 @@ public class NoteService {
         }
     }
 
+    public void deleteCollectionById(Long collectionId) throws Exception {
+        // Ensure the collection ID is valid
+        if (collectionId == null || collectionId <= 0) {
+            throw new IllegalArgumentException("Invalid collection ID");
+        }
 
-    public List<Collection> getCollections() throws Exception {
+        // Build the URI for the delete request using the collection ID
+        URI uri = URI.create(Collection_URL + "/collections/" + collectionId);
+
+        // Create and send the DELETE request
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(Collection_URL + "/getCollections"))
-                .GET()
+                .uri(uri)
+                .DELETE()
                 .build();
 
-        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-        return objectMapper.readValue(response.body(), objectMapper.getTypeFactory().constructCollectionType(List.class, Collection.class));
+        // Send the request and handle the response
+        HttpResponse<Void> response = httpClient.send(request, HttpResponse.BodyHandlers.discarding());
+
+        // Check if the deletion was successful (HTTP status 204 No Content)
+        if (response.statusCode() == 204) {
+            // Successfully deleted, no further action needed
+            return;
+        } else if (response.statusCode() == 400) {
+            // If the response is 400, it means there were notes associated with the collection
+            throw new RuntimeException("Collection cannot be deleted because it has associated notes.");
+        } else if (response.statusCode() == 404) {
+            // If the response is 404, the collection was not found
+            throw new RuntimeException("Collection not found: " + collectionId);
+        } else {
+            // For other statuses, throw a runtime exception
+            throw new RuntimeException("Failed to delete collection: " + response.statusCode());
+        }
     }
 
+
+    // Get the status of a collection
     public String getCollectionStatus(String name)  throws Exception{
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(Collection_URL + "/check"))
+                    .uri(URI.create(Collection_URL + "/collections/status"))
                     .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(name)))
                     .build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());

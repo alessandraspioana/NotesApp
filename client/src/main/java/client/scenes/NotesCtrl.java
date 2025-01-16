@@ -9,6 +9,8 @@ import commons.FileEntity;
 import jakarta.inject.Inject;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -30,6 +32,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.*;
+import java.util.stream.Collectors;
+
 import commons.Collection;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
@@ -53,14 +57,11 @@ public class NotesCtrl {
     @FXML
     private TextField searchBar;
 
-    @FXML
-    private TextArea textArea;
-
     /**
      * The {@link WebView used for displaying the rendered HTML version of the Markdown.
      */
     @FXML
-    private WebView webView; // Rendered Markdown view
+    WebView webView; // Rendered Markdown view
 
     /**
      * The {@link MarkdownService} used to convert Markdown text to HTML.
@@ -71,7 +72,7 @@ public class NotesCtrl {
     private Button showErrorsButton;
 
     @FXML
-    private TextArea errorBox;
+    TextArea errorBox;
 
     BasicNote currentNote;
 
@@ -100,6 +101,18 @@ public class NotesCtrl {
 
     @FXML
     private ListView<Collection> collectionsList;
+
+    /**
+     * The button used to choose which tag.
+     */
+    @FXML
+    ComboBox tagFilter;
+
+    /**
+     * The button used to clear tags./
+     */
+    @FXML
+    private Button clearTagsButton;
 
     /**
      * the note service we'll use to communicate with our server
@@ -173,6 +186,30 @@ public class NotesCtrl {
             }
         });
 
+        // Set up event for clicking "Clear Tags"
+        clearTagsButton.setOnAction(event -> clearTags());
+
+        // Initialize Tags filter
+        try {
+            List<String> allTags = new ArrayList<>(noteService.getAllTags());
+            Collections.sort(allTags);
+
+            // Set up event when choosing a tag
+            for(String tag : allTags) {
+                CheckBox checkBox = new CheckBox(tag);
+                checkBox.setOnAction(event -> filterNotesByTags());
+                tagFilter.getItems().add(checkBox);
+            }
+        } catch (Exception e) {
+            showErrorPopup("Error", "Failed to load tags: "
+                    + e.getMessage());
+        }
+
+        // Add a listener to the webview
+        webView.getEngine().setOnAlert(event -> {
+            handleLinkClick(event.getData());
+        });
+
         // Initialize currentNote based on selected item in the ListView
         currentNote = notesList.getSelectionModel().getSelectedItem();
 
@@ -183,7 +220,7 @@ public class NotesCtrl {
                 titleField.setText(currentNote.getTitle()); // Populate the title
                 contentArea.setText(currentNote.getContent()); // Populate the content
                 contentArea.setEditable(true);
-                titleField.setEditable(true);
+                titleField.setEditable(false);
 
                 //
                 showMedia(currentNote);
@@ -270,19 +307,137 @@ public class NotesCtrl {
         } catch (Exception e) {
             showErrorPopup("Error loading notes", "Could not load notes from server: " + e.getMessage());
         }
-//<<<<<<< HEAD
-//=======
-//
-//
-//        // TODO Collections list
-//        ObservableList<String> comboboxItems = FXCollections.observableArrayList(
-//                "Edit Collections", "All"
-//        );
-//        collectionsComboBox.setItems(comboboxItems);
-//        collectionsComboBox.setValue("Collections");
-//>>>>>>> origin/main
+
+
+        /* Set initial combobox values*/
+
+        //Populate the combobox with the existing collections
+        try {
+            // Fetch the list of collections from the backend
+            List<Collection> collections = noteService.getAllCollections();
+
+            // Convert the list of collections to a list of collection titles
+            List<String> collectionTitles = collections.stream()
+                    .map(Collection::getTitle) // Extract the title from each collection
+                    .collect(Collectors.toList());
+
+            collectionTitles.add("Edit Collections");
+            collectionTitles.add("All");
+            // Set the items in the ComboBox
+            collectionsComboBox.setItems(FXCollections.observableList(collectionTitles));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
     }
     
+
+    // Method for clearing Tags
+    void clearTags() {
+        for (Object item : tagFilter.getItems()) {
+            if (item instanceof CheckBox checkBox) {
+                checkBox.setSelected(false); // cancel all selected tags
+            }
+        }
+
+        // restore all notes
+        try {
+            notesList.getItems().clear();
+            notesList.getItems().addAll(noteService.getAllNotes());
+        } catch (Exception e) {
+            showErrorPopup("Error", "Failed to clear tags and reload notes: "
+                    + e.getMessage());
+        }
+    }
+
+    void filterNotesByTags() {
+        try{
+            // collect selected tags
+            List<String> selectedTags = new ArrayList<>();
+            for (Object item : tagFilter.getItems()) {
+                if (item instanceof CheckBox checkBox && checkBox.isSelected()) {
+                    selectedTags.add(checkBox.getText());
+                }
+            }
+
+            //filter notes: notes must contain all selected tags
+            List<BasicNote> allNotes = noteService.getAllNotes();
+            List<BasicNote> filteredNotes = new ArrayList<>();
+            for (BasicNote note : allNotes) {
+                if (note.getTags().containsAll(selectedTags)) {
+                    filteredNotes.add(note);
+                }
+            }
+
+            //update list of notes
+            notesList.getItems().clear();
+            notesList.getItems().addAll(filteredNotes);
+
+        } catch (Exception e) {
+            showErrorPopup("Error", "Failed to filter notes by tags: "
+                    + e.getMessage());
+        }
+    }
+
+    void handleLinkClick(String data) {
+        if (data.startsWith("tag:")){
+            String tag = data.substring(4); // extract tag name
+            for (Object item : tagFilter.getItems()) {
+                if (item instanceof CheckBox checkBox && checkBox.getText().equals(tag)) {
+                    checkBox.setSelected(true); // select the tag
+                    break;
+                }
+            }
+
+            // manually trigger filtering
+            filterNotesByTags();
+
+        }else if (data.startsWith("note:")){
+            String noteTitle = data.substring(5); // extract note title
+            switchToNoteByTitle(noteTitle);
+        }
+    }
+
+    // switch to selected note by title
+    void switchToNoteByTitle(String title) {
+        try{
+            for (BasicNote note : notesList.getItems()) {
+                if (note.getTitle().equalsIgnoreCase(title)) {
+                    notesList.getSelectionModel().select(note);
+                    loadNote(note);
+                    return;
+                }
+            }
+            showErrorPopup("Note Not Found", "No note with title: " + title);
+        } catch (Exception e) {
+            showErrorPopup("Error", "Failed to switch to note: " + e.getMessage());
+        }
+    }
+
+    private void searchByTag(String tag) {
+        try {
+            notesList.getItems().clear();
+            notesList.getItems().addAll(noteService.searchNotes("#" + tag));
+        } catch (Exception e) {
+            showErrorPopup("Search Error", "Failed to search notes:" + e.getMessage());
+        }
+    }
+
+    private void switchToNote(String noteTitle) {
+        try{
+            for(BasicNote note : notesList.getItems()) {
+                if (note.getTitle().equals(noteTitle)) {
+                    notesList.getSelectionModel().select(note);
+                    loadNote(note);
+                    return;
+                }
+            }
+            showErrorPopup("Note Not Found", "The note '"+noteTitle+"' was not found");
+        } catch (Exception e) {
+            showErrorPopup("Load Note Error", "Failed to load note:" + e.getMessage());
+        }
+
+    }
 
     private void setupContextMenu() {
         notesList.setOnMousePressed(event -> {
@@ -329,27 +484,44 @@ public class NotesCtrl {
         }
     }
 
+    private String convertTagsAndReferences(String markdownText) {
+        if (markdownText == null) {
+            return "";
+        }
+
+        //replace #tags with hyperlinks
+        String htmlText = markdownText.replaceAll("#(\\w+)",
+                "<a href='tag:$1'>#$1</a>");
+
+        //replace [[references]] with hyperlinks
+        htmlText = htmlText.replaceAll("\\[\\[(.*?)\\]\\]",
+                "<a href='note:$1'>[$1]</a>");
+
+        return htmlText;
+    }
 
     /**
      * Updates the {@link WebView} with the HTML-rendered version of the provided Markdown text.
-     *
      * @param markdownText the Markdown text to be rendered as HTML.
      */
-    void updatePreview(String markdownText) {
+    public void updatePreview(String markdownText) {
         if (currentNote == null) {
-            return; // Do nothing if no note is selected
+            return;
         }
 
         try {
-            // Convert the Markdown content to HTML
-            String renderedHtml = markdownService.convertToHtml(markdownText);
+            String renderedHtml = markdownService.renderMarkdown(markdownText);
 
-            // Load the rendered HTML into the WebView
-            webView.getEngine().loadContent(renderedHtml);
+            // Enhance the rendered HTML with tags and references as hyperlinks
+            String enhancedHtml = convertTagsAndReferences(renderedHtml);
+
+            // Load the enhanced HTML into the webview
+            webView.getEngine().loadContent(enhancedHtml);
+
+            noteService.updateTagsAndReferences(currentNote);
 
         } catch (Exception e) {
-            // Handle any errors during Markdown rendering
-            showErrorPopup("Error", "Failed to render Markdown preview: " + e.getMessage());
+            webView.getEngine().loadContent("<p>Error rendering Markdown: " + e.getMessage() + "</p>");
         }
     }
 
@@ -427,7 +599,7 @@ public class NotesCtrl {
         try {
             noteService.deleteNote(currentNote); // Delete from backend
             notesList.getItems().remove(currentNote); // Remove from ListView
-            textArea.clear(); // Clear the content
+            contentArea.clear(); // Clear the content
             titleField.clear(); // Clear the title field (if added)
             currentNote = null; // Reset the current note
             showInfoPopup("Success", "Note deleted successfully.");
@@ -538,7 +710,7 @@ public class NotesCtrl {
     public List<String> getErrors() {
         List<String> errors = new ArrayList<>();
 
-        String text = textArea.getText();
+        String text = contentArea.getText();
         Scanner textAreaScanner = new Scanner(text);
 
         int index = 0;
@@ -784,9 +956,6 @@ public class NotesCtrl {
 
 
     //TODO Create a New Note Pop-up - create the note and add it to the list, error if title empty or taken
-    /**
-     * The button used to trigger the 'Create Note' pop-up
-     */
 
     /**
      * This method is called when the "newNote" button is clicked.
@@ -871,7 +1040,7 @@ public class NotesCtrl {
     public void loadNote(BasicNote note) throws Exception {
         this.currentNote = note;
         if(note != null){
-            textArea.setText(note.getContent());
+            contentArea.setText(note.getContent());
             noteService.updateTagsAndReferences(note);
             System.out.println("Tags:" + note.getTags());
             System.out.println("References:" + note.getReferences());
@@ -882,7 +1051,7 @@ public class NotesCtrl {
 
 
 
-    // TODO Collections - pop-up window
+    // TODO Multi-Collections - pop-up window
 
     /**
      * Handles the editing of collections when the "Edit Collections" option is selected
@@ -945,36 +1114,6 @@ public class NotesCtrl {
      */
     public void addCollectionToComboBox(Collection collection) {
         collectionsComboBox.getItems().add(collection.getTitle());
-    }
-
-    /**
-     * Adds a new collection to the collections list and calls the backend to save the collection.
-     *
-     * @param collection the collection to add
-     */
-    public void addCollectionToList(Collection collection) {
-        try {
-            collectionsList.getItems().add(collection);
-        } catch (Exception e) {
-            showErrorPopup("Adding error", "Failed to add collection to list: " + e.getMessage());
-        }
-    }
-
-    /**
-     * Checks if a collection with the specified title already exists in the list.
-     *
-     * @param title the title of the collection to check for duplication
-     * @return true if the title already exists, false otherwise
-     */
-    public boolean isCollectionTitleDuplicate(String title) {
-        if (collectionsList != null) {
-            for (int i = 0; i < collectionsList.getItems().size(); ++i) {
-                if (collectionsList.getItems().get(i).getTitle().equals(title)) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     /**
