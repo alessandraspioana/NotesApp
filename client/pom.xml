@@ -122,7 +122,6 @@
 			<version>7.10.2</version>
 			<scope>compile</scope>
 		</dependency>
-
 	</dependencies>
 
 	<build>
@@ -132,7 +131,7 @@
 				<artifactId>maven-compiler-plugin</artifactId>
 				<version>3.13.0</version>
 				<configuration>
-					<release>22</release>
+					<release>23</release>
 				</configuration>
 			</plugin>
 			<plugin>
