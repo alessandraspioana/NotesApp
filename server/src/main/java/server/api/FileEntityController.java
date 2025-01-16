@@ -60,20 +60,15 @@ public class FileEntityController {
      * @throws IOException exception thrown if the content doesn't exist
      */
     @PutMapping("/{noteName}")
-    public ResponseEntity<String> storeFile(@PathVariable String noteName, @RequestBody MultipartFile file) throws IOException {
-        if(file == null || file.isEmpty()) {
+    public ResponseEntity<String> storeFile(@PathVariable String noteName, @RequestBody FileEntity file) throws IOException {
+        if(file == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("No file detected");
         }
-
-        FileEntity fileEntity = new FileEntity();
-        fileEntity.setName(file.getOriginalFilename());
-        fileEntity.setType(file.getContentType());
-        fileEntity.setContent(file.getBytes());
 
         Optional<FileEntity> testFile = fileEntityRepository.findAll()
                 .stream()
                 .filter(x -> x.getNote().getTitle().equals(noteName))
-                .filter(x -> x.getName().equals(fileEntity.getName()))
+                .filter(x -> x.getName().equals(file.getName()))
                 .findFirst();
 
         if(testFile.isPresent()) {
@@ -86,9 +81,9 @@ public class FileEntityController {
                 .findFirst();
 
         if(note.isPresent()) {
-            fileEntity.setNote(note.get());
-            note.get().addFileEntity(fileEntity);
-            fileEntityRepository.save(fileEntity);
+            file.setNote(note.get());
+            note.get().addFileEntity(file);
+            fileEntityRepository.save(file);
             return ResponseEntity.status(HttpStatus.CREATED).body("File stored successfully");
         }
 

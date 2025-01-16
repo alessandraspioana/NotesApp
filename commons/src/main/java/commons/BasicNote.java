@@ -131,13 +131,19 @@ public class BasicNote implements Note {
         fileEntity.setNote(null);
     }
 
+    public List<String> fileNames() {
+        List<String> fileNames = new ArrayList<>();
+        for (FileEntity fileEntity : fileEntityList) {
+            fileNames.add(fileEntity.getName());
+        }
+        return fileNames;
+    }
+
     /**
      * checks if two note objects are equal
      * @param o the object to check against
      * @return true if equal, 0 otherwise
      */
-
-
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
