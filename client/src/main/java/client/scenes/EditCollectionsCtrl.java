@@ -97,12 +97,17 @@ public class EditCollectionsCtrl {
             return;
         }
 
+        if(newTitle.equals(selectedCollection.getTitle())){
+            return;
+        }
+
         // Check for duplicate titles using noteService
         List<Collection> existingCollections = noteService.getAllCollections(); // Fetch all collections
         boolean isDuplicate = existingCollections.stream()
                 .anyMatch(coll -> coll.getTitle().equalsIgnoreCase(newTitle));
 
         if (isDuplicate) {
+            status.setText("Collection title already exists");
             return;
         }
 
