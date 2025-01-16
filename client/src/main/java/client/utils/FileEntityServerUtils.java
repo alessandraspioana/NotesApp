@@ -6,10 +6,7 @@ import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.core.GenericType;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import org.springframework.web.multipart.MultipartFile;
 
-import javax.print.attribute.standard.Media;
-import java.awt.*;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 
@@ -45,23 +42,23 @@ public class FileEntityServerUtils {
      * this method stores a file in the repository
      * @param noteName the name of the note that the file is associated with
      * @param file the file itself
+     * @return the created FileEntity
      */
-    public void storeFileEntity(String noteName, FileEntity file) {
+    public FileEntity storeFileEntity(String noteName, FileEntity file) {
         try {
             Response response = ClientBuilder.newClient()
                     .target(serverAddress + "api/files/" + noteName)
                     .request(MediaType.APPLICATION_JSON)
                     .put(Entity.entity(file, MediaType.APPLICATION_JSON));
 
-            if(response.getStatus() == 201) {
-                System.out.println("File stored successfully");
-            } else {
-                System.out.println("File store failed" + '\n'
-                                    + "Status: " + response.getStatus() + '\n');
-            }
+            System.out.println(file.getId());
+            FileEntity res = response.readEntity(FileEntity.class);
+            System.out.println(res.getId());
+            return res;
         } catch (Exception e) {
             e.printStackTrace();
         }
+        return null;
     }
 
     /**
@@ -72,7 +69,7 @@ public class FileEntityServerUtils {
     public void deleteFileEntity(String noteName, FileEntity file) {
         try {
             Response response = ClientBuilder.newClient()
-                    .target(serverAddress + "api/files/" + noteName + "/data/" + file.getName())
+                    .target(serverAddress + "api/files/" + noteName + "/data/" + file.getName().replaceAll(" ", "%20"))
                     .request(MediaType.APPLICATION_JSON)
                     .delete();
 
@@ -80,7 +77,7 @@ public class FileEntityServerUtils {
                 System.out.println("File deleted successfully");
             } else {
                 System.out.println("File delete failed" + '\n'
-                                    + "Status: " + response.getStatus() + '\n');
+                        + "Status: " + response.getStatus() + '\n');
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -133,7 +130,7 @@ public class FileEntityServerUtils {
                 System.out.println("File renamed successfully");
             } else {
                 System.out.println("File rename failed" + '\n'
-                                + "Status: " + response.getStatus() + '\n');
+                        + "Status: " + response.getStatus() + '\n');
                 System.out.println("Response Message: " + response.readEntity(String.class));
             }
         } catch (Exception e) {

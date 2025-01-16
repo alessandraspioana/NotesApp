@@ -29,7 +29,10 @@ public class FileEntity {
     @JsonIgnore
     @ManyToOne
     @JoinColumn(name = "note_id", nullable = false)
+    //@OneToMany(mappedBy = "note_id", cascade = CascadeType.ALL)
     private BasicNote note;
+
+    public long noteID;
 
     /**
      * empty constructor needed for JPA
@@ -120,6 +123,7 @@ public class FileEntity {
      */
     public void setNote(BasicNote note) {
         this.note = note;
+        this.noteID = note.getID();
     }
 
     /**

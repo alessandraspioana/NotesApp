@@ -15,7 +15,8 @@ public class BasicNote implements Note {
     @Column(length = 1<<20)
     private String content;
 
-    @OneToMany (mappedBy = "note", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany
+    @JoinColumn(name = "fileEntityId", insertable = false, updatable = true)
     private List<FileEntity> fileEntityList;
 
     //Transient fields for tags and references
@@ -128,7 +129,6 @@ public class BasicNote implements Note {
      */
     public void removeFileEntity(FileEntity fileEntity) {
         fileEntityList.remove(fileEntity);
-        fileEntity.setNote(null);
     }
 
     public List<String> fileNames() {

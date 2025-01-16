@@ -330,7 +330,7 @@ public class NotesCtrl {
         }
 
     }
-    
+
 
     // Method for clearing Tags
     void clearTags() {
@@ -586,6 +586,7 @@ public class NotesCtrl {
             System.out.println("Note auto-saved: " + currentNote.getTitle());
         } catch (Exception e) {
             showErrorPopup("Error", "Failed to auto-save note: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
@@ -602,6 +603,7 @@ public class NotesCtrl {
             contentArea.clear(); // Clear the content
             titleField.clear(); // Clear the title field (if added)
             currentNote = null; // Reset the current note
+            mediaBox.setText("");
             showInfoPopup("Success", "Note deleted successfully.");
         } catch (Exception e) {
             showErrorPopup("Error", "Failed to delete note: " + e.getMessage());
@@ -644,25 +646,32 @@ public class NotesCtrl {
 
             fileEntity.setNote(this.currentNote);
 
-            this.currentNote.addFileEntity(fileEntity);
-
-            showMedia(this.currentNote);
-
             System.out.println(fileEntity.getType());
 
             System.out.println("File added: " + fileEntity.getName() + " to note: " + this.currentNote.getTitle());
             System.out.println(this.currentNote.fileNames());
 
+            fileEntity = fileEntityServerUtils.storeFileEntity(this.currentNote.getTitle(), fileEntity);
 
-            fileEntityServerUtils.storeFileEntity(this.currentNote.getTitle(), fileEntity);
+            this.currentNote.addFileEntity(fileEntity);
+            showMedia(this.currentNote);
+
+            String trimmedName = fileEntity.getName().replaceAll(" ", "%20");
 
             String filePathThing = "![" + fileEntity.getName() + "](" +
                     fileEntityServerUtils.getServerAddress() +
                     "api/files/" + this.currentNote.getTitle() + "/data/" +
-                    fileEntity.getName() + ")";
+                    trimmedName + ")";
             System.out.println("File link thingy: " + filePathThing);
 
+
             contentArea.appendText(filePathThing);
+
+            this.currentNote.setContent(contentArea.getText());
+
+            updatePreview(currentNote.getContent());
+            this.contentArea.setText(currentNote.getContent());
+            this.saveNote();
 
 
         }
