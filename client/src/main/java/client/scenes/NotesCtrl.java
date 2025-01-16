@@ -130,7 +130,6 @@ public class NotesCtrl {
         supportedLanguages.put("en", "English");
         supportedLanguages.put("nl", "Nederlands");
         supportedLanguages.put("de", "Deutsch");
-        supportedLanguages.put("ro", "Română");
         supportedLanguages.put("pl", "Polski");
     }
 
@@ -379,13 +378,11 @@ public class NotesCtrl {
      * Updates all UI elements with translated text.
      */
     private void updateUILanguage() {
-        newNote.setText(bundle.getString("button.newNote"));
-        deleteNote.setText(bundle.getString("button.deleteNote"));
         searchButton.setText(bundle.getString("button.search"));
         searchBar.setPromptText(bundle.getString("search.placeholder"));
-        addMedia.setText(bundle.getString("button.addMedia"));
         showErrorsButton.setText(bundle.getString("button.showErrors"));
         addedFilesLabel.setText(bundle.getString("label.addedFiles"));
+        showErrors();
 
         Button searchButton = (Button) searchBar.getScene().lookup("#searchButton");
         if(searchButton != null) {
@@ -644,33 +641,33 @@ public class NotesCtrl {
             String line = textAreaScanner.nextLine();
             if(!line.isBlank()) {
                 if (!onlyHashtags(line) && !spaceAfterHashtag(line)) {
-                    errors.add("Line " + (index + 1) + ": Consider adding a space after the #");
+                    errors.add(String.format(bundle.getString("error.noSpaceHashtag"), index + 1));
                 }
                 if (!spaceAfterHyphen(line)) {
-                    errors.add("Line " + (index + 1) + ": Consider adding a space after the -");
+                    errors.add(String.format(bundle.getString("error.noSpaceHyphen"), index + 1));
                 }
                 if (!spaceAfterStar(line) && !symbolClosedCorrectly(line, '*')) {
-                    errors.add("Line " + (index + 1) + ": Consider adding a space after the *");
+                    errors.add(String.format(bundle.getString("error.noSpaceStar"), index + 1));
                 }
                 if (!spaceAfterNumberList(line)) {
-                    errors.add("Line " + (index + 1) + ": Consider adding a space after the number");
+                    errors.add(String.format(bundle.getString("error.noSpaceNumber"), index + 1));
                 }
                 if (onlyHashtags(line)) {
-                    errors.add("Line " + (index + 1) + ": Unfinished header");
+                    errors.add(String.format(bundle.getString("error.unfinishedHeader"), index + 1));
                 }
                 if(!underlinesSpacedCorrectly(line)) {
-                    errors.add("Line " + (index + 1) + ": No whitespace before or after the underscores");
+                    errors.add(String.format(bundle.getString("error.noWhitespace"), index + 1));
                 }
                 if(!symbolClosedCorrectly(line, '*')) {
-                    errors.add("Line " + (index + 1) + ": Stars not placed correctly");
+                    errors.add(String.format(bundle.getString("error.starPlacement"), index + 1));
                 }
                 if(!symbolClosedCorrectly(line, '_')) {
-                    errors.add("Line " + (index + 1) + ": Underscores not placed correctly");
+                    errors.add(String.format(bundle.getString("error.underscorePlacement"), index + 1));
                 }
             }
             // Check for missing space between paragraphs
             if (!spaceBetweenParagraphs(line, lastLine) && index != 0) {
-                errors.add("Line " + (index + 1) + ": Consider leaving an empty line above to initiate a new paragraph");
+                errors.add(String.format(bundle.getString("error.spaceParagraph"), index + 1));;
             }
             index++;
             lastLine = line;

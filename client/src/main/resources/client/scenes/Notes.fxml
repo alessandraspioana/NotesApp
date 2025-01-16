@@ -67,12 +67,12 @@
          <bottom>
             <HBox alignment="CENTER" prefHeight="50.0" spacing="10" BorderPane.alignment="CENTER">
                <children>
-                  <Button fx:id="newNote" alignment="CENTER" contentDisplay="CENTER" mnemonicParsing="false" onAction="#createNotePopUp" prefHeight="15.0" prefWidth="40.0" text="+" textAlignment="CENTER">
+                  <Button fx:id="newNote" alignment="CENTER" contentDisplay="CENTER" mnemonicParsing="false" onAction="#createNotePopUp" prefHeight="15.0" prefWidth="40.0" text="+" textAlignment="CENTER" textOverrun="CLIP">
                      <HBox.margin>
                         <Insets bottom="5.0" left="7.0" top="5.0" />
                      </HBox.margin>
                   </Button>
-                  <Button fx:id="deleteNote" alignment="CENTER" contentDisplay="CENTER" mnemonicParsing="false" onAction="#deleteNote" prefHeight="15.0" prefWidth="40.0" text="-" textAlignment="CENTER">
+                  <Button fx:id="deleteNote" alignment="CENTER" contentDisplay="CENTER" mnemonicParsing="false" onAction="#deleteNote" prefHeight="15.0" prefWidth="40.0" text="-" textAlignment="CENTER" textOverrun="CLIP">
                      <HBox.margin>
                         <Insets bottom="5.0" top="5.0" />
                      </HBox.margin>
