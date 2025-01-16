@@ -122,6 +122,11 @@
 			<version>7.10.2</version>
 			<scope>compile</scope>
 		</dependency>
+		<dependency>
+			<groupId>net.bytebuddy</groupId>
+			<artifactId>byte-buddy</artifactId>
+			<version>1.15.11</version>
+		</dependency>
 	</dependencies>
 
 	<build>
