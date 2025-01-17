@@ -12,6 +12,7 @@ public class BasicNote implements Note {
     public long id;
 
     private String title;
+    private Long IdOfCollection;
     @Column(length = 1<<20)
     private String content;
 
@@ -27,18 +28,29 @@ public class BasicNote implements Note {
     private Set<String> references = new HashSet<>();
 
     @ManyToOne
-    @JoinColumn(name = "collectionId", insertable = false, updatable = true)
+    @JoinColumn(name = "collection_ID", insertable = false, updatable = true)
     private Collection collection;
+
     /**
      * The BasicNote constructor, title has to be passed as a parameter,
      * the content will be initialized to an empty String
      * @param startTitle the title of the created note
+     * @param selectedCollectionId the ID of the collection to which the note belongs
      */
-    public BasicNote(String startTitle) {
+    public BasicNote(String startTitle, Long selectedCollectionId) {
         title = startTitle;
         content = "";
+        IdOfCollection = selectedCollectionId;
         fileEntityList = new ArrayList<>();
     }
+
+    public BasicNote(String startTitle) {
+        this.title = startTitle;
+        this.content = "";
+        this.IdOfCollection = null; // Set to null or a default value
+        this.fileEntityList = new ArrayList<>();
+    }
+
 
     /**
      * empty constructor needed for JPA
@@ -56,6 +68,24 @@ public class BasicNote implements Note {
         this.title = title;
         this.content = content;
         fileEntityList = new ArrayList<>();
+    }
+
+    /**
+     * Retrieves the ID of the collection to which this note belongs.
+     *
+     * @return the ID of the collection
+     */
+    public Long getIdOfCollection() {
+        return IdOfCollection;
+    }
+
+    /**
+     * Sets the ID of the collection to which this note belongs.
+     *
+     * @param idOfCollection the ID of the collection to set
+     */
+    public void setIdOfCollection(Long idOfCollection) {
+        this.IdOfCollection = idOfCollection;
     }
 
     /**

@@ -1,6 +1,7 @@
 package client.scenes;
 
 import client.services.NoteService;
+import commons.BasicNote;
 import commons.Collection;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -96,12 +97,17 @@ public class EditCollectionsCtrl {
             return;
         }
 
+        if(newTitle.equals(selectedCollection.getTitle())){
+            return;
+        }
+
         // Check for duplicate titles using noteService
         List<Collection> existingCollections = noteService.getAllCollections(); // Fetch all collections
         boolean isDuplicate = existingCollections.stream()
                 .anyMatch(coll -> coll.getTitle().equalsIgnoreCase(newTitle));
 
         if (isDuplicate) {
+            status.setText("Collection title already exists");
             return;
         }
 
@@ -198,11 +204,18 @@ public class EditCollectionsCtrl {
      * </p>
      */
     @FXML
-    private void deleteCollection() {
+    private void deleteCollection() throws Exception {
         // Get the selected collection from the ListView
         Collection selectedCollection = collectionsList.getSelectionModel().getSelectedItem();
+        boolean collectionContainsNotes = false;
 
-        if (selectedCollection != null) {
+        for(BasicNote note : noteService.getAllNotes()){
+            if (note.getIdOfCollection().equals(selectedCollection.getID())) {
+                collectionContainsNotes = true;
+                break;
+            }
+        }
+        if (selectedCollection != null && !collectionContainsNotes) {
             try {
                 // Call the service to delete the collection from the server
                 noteService.deleteCollectionById(selectedCollection.getID());
@@ -220,6 +233,8 @@ public class EditCollectionsCtrl {
                 // Handle any errors during deletion
                 notesCtrl.showErrorPopup("Delete Error", "Failed to delete the collection: " + e.getMessage());
             }
+        } else{
+            status.setText("Collection contains notes and can not be deleted");
         }
     }
 
