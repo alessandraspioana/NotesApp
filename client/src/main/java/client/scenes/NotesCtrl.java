@@ -313,6 +313,7 @@ public class NotesCtrl {
 
         //Populate the combobox with the existing collections
         try {
+
             // Fetch the list of collections from the backend
             List<Collection> collections = noteService.getAllCollections();
 
@@ -321,8 +322,10 @@ public class NotesCtrl {
                     .map(Collection::getTitle) // Extract the title from each collection
                     .collect(Collectors.toList());
 
-            collectionTitles.add("Edit Collections");
+
             collectionTitles.add("All");
+            collectionTitles.add("Edit Collections");
+
             // Set the items in the ComboBox
             collectionsComboBox.setItems(FXCollections.observableList(collectionTitles));
         } catch (Exception e) {
@@ -1122,7 +1125,15 @@ public class NotesCtrl {
      * @param collection the collection to add
      */
     public void addCollectionToComboBox(Collection collection) {
-        collectionsComboBox.getItems().add(collection.getTitle());
+        collectionsComboBox.getItems().addFirst(collection.getTitle());
+    }
+
+    public void modifyCollectionToComboBox(Collection selectedCollection, String newTitle) {
+        // Find and remove the old title from the ComboBox
+        collectionsComboBox.getItems().remove(selectedCollection.getTitle());
+
+        // Add the new title to the ComboBox
+        collectionsComboBox.getItems().addFirst(newTitle);
     }
 
     /**
@@ -1146,4 +1157,5 @@ public class NotesCtrl {
             showErrorPopup("Deletion error", "Failed to delete collection from list: " + e.getMessage());
         }
     }
+
 }
