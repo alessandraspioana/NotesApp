@@ -6,111 +6,26 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.effect.InnerShadow?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
-<?import javafx.scene.web.WebView?>
-
-<BorderPane prefHeight="450.0" prefWidth="800.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.NotesCtrl">
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.web.WebView?>
 
-<BorderPane xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.NotesCtrl">
-   <center>
-      <SplitPane dividerPositions="0.158, 0.652" prefHeight="400.0" prefWidth="900.0">
-         <items>
-            <!-- Left Section: Notes List -->
-            <BorderPane maxWidth="350.0" minWidth="145.0">
-               <center>
-                  <ListView fx:id="notesList" BorderPane.alignment="CENTER" />
-               </center>
-               <bottom>
-                  <HBox alignment="CENTER" prefHeight="50.0" spacing="10" styleClass="buttons-HBox" BorderPane.alignment="CENTER">
-                     <children>
-                        <Button fx:id="newNote" mnemonicParsing="false" onAction="#createNotePopUp" prefHeight="15.0" prefWidth="35.0" text="+" />
-                        <Button fx:id="deleteNote" mnemonicParsing="false" onAction="#deleteNote" prefHeight="15.0" prefWidth="35.0" text="-" />
-                     </children>
-                  </HBox>
-               </bottom>
-            </BorderPane>
-
-            <!-- Center Section: Note Editing -->
-            <BorderPane minWidth="400.0">
-               <top>
-                  <TextField fx:id="titleField" prefHeight="30.0" promptText="Enter note title" styleClass="note-title-section" />
-               </top>
-               <center>
-                  <TextArea fx:id="contentArea" prefHeight="200.0" promptText="Enter note content" />
-               </center>
-               <bottom>
-                  <BorderPane prefHeight="70.0" styleClass="embedded-pane">
-                     <left>
-                        <Label text="Added files:" />
-                     </left>
-                     <center>
-                        <TextArea fx:id="mediaBox" prefHeight="42.0" styleClass="error-box-text-area" />
-                     </center>
-                     <right>
-                        <Button fx:id="addMedia" mnemonicParsing="false" onAction="#addMedia" prefHeight="15.0" prefWidth="40.0" text="+" />
-                     </right>
-                  </BorderPane>
-               </bottom>
-            </BorderPane>
-
-            <!-- Right Section: Markdown Preview -->
-            <BorderPane minWidth="200.0" styleClass="web-view-wrap">
-               <center>
-                  <WebView fx:id="webView" prefHeight="250.0" prefWidth="200.0" />
-               </center>
-               <bottom>
-                  <TextArea fx:id="errorBox" prefHeight="70.0" styleClass="error-box-text-area" />
-               </bottom>
-            </BorderPane>
-         </items>
-      </SplitPane>
-   </center>
-
+<BorderPane prefHeight="450.0" prefWidth="800.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.NotesCtrl">
    <top>
       <VBox BorderPane.alignment="CENTER">
-         <BorderPane.margin>
-            <Insets />
-         </BorderPane.margin>
          <children>
-
-            <!-- Flexible space -->
-            <Region HBox.hgrow="ALWAYS" />
-
-            <!-- Search Elements (Center) -->
-            <Button fx:id="searchButton" mnemonicParsing="false" onAction="#search" styleClass="top-tab-button" text="Search">
-               <HBox.margin>
-                  <Insets />
-               </HBox.margin>
-            </Button>
-
-            <!-- Search Bar -->
-            <TextField fx:id="searchBar" alignment="CENTER" onAction="#search" prefHeight="26.0" prefWidth="550.0">
-               <effect>
-                  <InnerShadow />
-               </effect>
-            </TextField>
-
-            <ComboBox fx:id="collectionsComboBox" onAction="#editCollections" prefWidth="150.0" />
-
-            <!-- Flexible space -->
-            <Region HBox.hgrow="ALWAYS" />
-
             <!-- Language Button -->
             <MenuButton fx:id="languageButton" styleClass="language-button" />
 
-            <!-- Show Errors Button (Right) -->
-            <Button fx:id="showErrorsButton" mnemonicParsing="false" onAction="#showErrors" styleClass="top-tab-button" text="Show Errors" />
-
             <HBox alignment="CENTER" spacing="10" styleClass="top-HBox">
                <children>
-                  <Button mnemonicParsing="false" onAction="#search" styleClass="top-tab-button" text="Search" />
+                  <Button fx:id="searchButton" mnemonicParsing="false" onAction="#search" styleClass="top-tab-button" text="Search" />
                   <TextField fx:id="searchBar" prefHeight="26.0" promptText="Search notes" styleClass="text-field-search-bar" HBox.hgrow="ALWAYS">
                      <effect>
                         <InnerShadow />
@@ -120,12 +35,14 @@
                   <Button fx:id="showErrorsButton" mnemonicParsing="false" onAction="#showErrors" styleClass="top-tab-button" text="Suggestions" />
                </children>
             </HBox>
+
             <HBox alignment="CENTER_LEFT" prefHeight="29.0" prefWidth="800.0" spacing="10.0">
                <children>
                   <Label text="Filter By Tag: ">
                      <HBox.margin>
                         <Insets left="5.0" />
-                     </HBox.margin></Label>
+                     </HBox.margin>
+                  </Label>
                   <ComboBox fx:id="tagFilter" prefWidth="150.0" promptText="Select Tag" />
                   <Button fx:id="clearTagsButton" mnemonicParsing="false" text="Clear Tags" />
                </children>
@@ -133,98 +50,85 @@
                   <Insets bottom="5.0" top="5.0" />
                </padding>
             </HBox>
-
          </children>
       </VBox>
    </top>
 
-   <left>
-      <BorderPane styleClass="list-view-wrap" BorderPane.alignment="CENTER">
-         <center>
-            <!-- List of notes -->
-            <ListView fx:id="notesList" prefHeight="350.0" prefWidth="135.0" BorderPane.alignment="CENTER">
-               <BorderPane.margin>
-                  <Insets />
-               </BorderPane.margin>
-            </ListView>
-         </center>
-         <bottom>
-            <HBox alignment="CENTER" prefHeight="50.0" spacing="10" BorderPane.alignment="CENTER">
-               <children>
-                  <Button fx:id="newNote" alignment="CENTER" contentDisplay="CENTER" mnemonicParsing="false" onAction="#createNotePopUp" prefHeight="15.0" prefWidth="40.0" text="+" textAlignment="CENTER" textOverrun="CLIP">
-                     <HBox.margin>
-                        <Insets bottom="5.0" left="7.0" top="5.0" />
-                     </HBox.margin>
-                  </Button>
-                  <Button fx:id="deleteNote" alignment="CENTER" contentDisplay="CENTER" mnemonicParsing="false" onAction="#deleteNote" prefHeight="15.0" prefWidth="40.0" text="-" textAlignment="CENTER" textOverrun="CLIP">
-                     <HBox.margin>
-                        <Insets bottom="5.0" top="5.0" />
-                     </HBox.margin>
-                  </Button>
-                  <Button mnemonicParsing="false" prefHeight="15.0" prefWidth="40.0" text="RE">
-                     <HBox.margin>
-                        <Insets bottom="5.0" right="7.0" top="5.0" />
-                     </HBox.margin>
-                  </Button>
-               </children>
-            </HBox>
-         </bottom>
-      </BorderPane>
-   </left>
-   <right>
-      <BorderPane prefWidth="300.0" styleClass="web-view-wrap" BorderPane.alignment="CENTER">
-         <center>
-            <!-- Markdown Preview -->
-            <WebView fx:id="webView" minHeight="-1.0" minWidth="-1.0" prefHeight="250.0" prefWidth="300.0" />
-         </center>
-         <BorderPane.margin>
-            <Insets />
-         </BorderPane.margin>
-         <bottom>
-            <HBox prefHeight="60.0" BorderPane.alignment="CENTER">
-               <children>
-                  <TextArea fx:id="errorBox" prefHeight="60.0" styleClass="error-box-text-area" />
-               </children>
-            </HBox>
-         </bottom>
-      </BorderPane>
-   </right>
    <center>
-      <BorderPane prefWidth="202.0" BorderPane.alignment="CENTER">
-         <center>
-            <TextArea fx:id="contentArea" prefHeight="200.0" prefWidth="200.0" styleClass="note-text-area" />
-         </center>
-         <bottom>
-            <BorderPane prefHeight="60.0" styleClass="embedded-pane" BorderPane.alignment="CENTER">
-               <right>
-                  <Button fx:id="addMedia" mnemonicParsing="false" onAction="#addMedia" prefHeight="15.0" prefWidth="40.0" text="+" BorderPane.alignment="CENTER">
-                     <BorderPane.margin>
-                        <Insets right="10.0" top="8.0" />
-                     </BorderPane.margin>
-                  </Button>
-               </right>
-               <left>
-                  <Label fx:id="addedFilesLabel" prefHeight="30.0" prefWidth="100.0" text="Added files:" BorderPane.alignment="CENTER">
-                     <BorderPane.margin>
-                        <Insets left="10.0" />
-                     </BorderPane.margin>
-                  </Label>
-               </left>
+      <SplitPane dividerPositions="0.158, 0.652" prefHeight="400.0" prefWidth="900.0">
+         <items>
+            <!-- Left Section -->
+            <BorderPane maxWidth="350.0" minWidth="145.0" styleClass="list-view-wrap">
                <center>
-                  <TextArea fx:id="mediaBox" prefHeight="60.0" prefWidth="219.0" styleClass="error-box-text-area" BorderPane.alignment="CENTER" />
+                  <ListView fx:id="notesList" prefHeight="350.0" prefWidth="135.0" />
                </center>
+               <bottom>
+                  <HBox alignment="CENTER" prefHeight="50.0" spacing="10">
+                     <children>
+                        <Button fx:id="newNote" alignment="CENTER" mnemonicParsing="false" onAction="#createNotePopUp" prefHeight="15.0" prefWidth="40.0" text="+" />
+                        <Button fx:id="deleteNote" alignment="CENTER" mnemonicParsing="false" onAction="#deleteNote" prefHeight="15.0" prefWidth="40.0" text="-" />
+                        <Button mnemonicParsing="false" prefHeight="15.0" prefWidth="40.0" text="RE" />
+                     </children>
+                     <padding>
+                        <Insets bottom="5.0" left="7.0" right="7.0" top="5.0" />
+                     </padding>
+                  </HBox>
+               </bottom>
             </BorderPane>
-         </bottom>
-      </BorderPane>
+
+            <!-- Center Section -->
+            <BorderPane prefWidth="202.0">
+               <center>
+                  <TextArea fx:id="contentArea" prefHeight="200.0" prefWidth="200.0" styleClass="note-text-area" />
+               </center>
+               <top>
+                  <TextField fx:id="titleField" prefHeight="26.0" prefWidth="185.0" />
+               </top>
+               <bottom>
+                  <BorderPane prefHeight="60.0" styleClass="embedded-pane">
+                     <right>
+                        <Button fx:id="addMedia" mnemonicParsing="false" onAction="#addMedia" prefHeight="15.0" prefWidth="40.0" text="+">
+                           <BorderPane.margin>
+                              <Insets right="10.0" top="8.0" />
+                           </BorderPane.margin>
+                        </Button>
+                     </right>
+                     <left>
+                        <Label fx:id="addedFilesLabel" prefHeight="30.0" prefWidth="100.0" text="Added files:">
+                           <BorderPane.margin>
+                              <Insets left="10.0" />
+                           </BorderPane.margin>
+                        </Label>
+                     </left>
+                     <center>
+                        <TextArea fx:id="mediaBox" prefHeight="60.0" prefWidth="219.0" styleClass="error-box-text-area" />
+                     </center>
+                  </BorderPane>
+               </bottom>
+            </BorderPane>
+
+            <!-- Right Section -->
+            <BorderPane prefWidth="300.0" styleClass="web-view-wrap">
+               <center>
+                  <WebView fx:id="webView" minHeight="-1.0" minWidth="-1.0" prefHeight="250.0" prefWidth="300.0" />
+               </center>
+               <bottom>
+                  <HBox prefHeight="60.0">
+                     <children>
+                        <TextArea fx:id="errorBox" prefHeight="60.0" styleClass="error-box-text-area" HBox.hgrow="ALWAYS" />
+                     </children>
+                  </HBox>
+               </bottom>
+            </BorderPane>
+         </items>
+      </SplitPane>
    </center>
-   <bottom>
-      <HBox prefHeight="20.0" styleClass="bottom-HBox" BorderPane.alignment="CENTER">
-         <children>
-            <TextField fx:id="titleField" prefHeight="26.0" prefWidth="185.0" />
-            <ListView fx:id="collectionsList" prefHeight="200.0" prefWidth="200.0" />
-         </children></HBox>
 
    <bottom>
-      <HBox prefHeight="15.0" styleClass="bottom-HBox" />
+      <HBox prefHeight="15.0" styleClass="bottom-HBox">
+         <children>
+            <ListView fx:id="collectionsList" prefHeight="200.0" prefWidth="200.0" />
+         </children>
+      </HBox>
    </bottom>
 </BorderPane>

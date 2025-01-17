@@ -65,7 +65,7 @@ public class Main extends Application {
 
         var serverUtils = INJECTOR.getInstance(ServerUtils.class);
 
-        ///this pops up an error message if the server is not started when the client is trying to be ran
+        ///this pops up an error message if the server is not started when the client is trying to be run
         if(!serverUtils.isServerAvailable()) {
             var msg = "Server needs to be started before the client, but it does not seem to be available. Shutting down.";
             System.err.println(msg);
