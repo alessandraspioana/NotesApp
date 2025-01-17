@@ -6,7 +6,9 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 
 @Entity
@@ -27,7 +29,10 @@ public class FileEntity {
     @JsonIgnore
     @ManyToOne
     @JoinColumn(name = "note_id", nullable = false)
+    //@OneToMany(mappedBy = "note_id", cascade = CascadeType.ALL)
     private BasicNote note;
+
+    public long noteID;
 
     /**
      * empty constructor needed for JPA
@@ -118,6 +123,7 @@ public class FileEntity {
      */
     public void setNote(BasicNote note) {
         this.note = note;
+        this.noteID = note.getID();
     }
 
     /**
