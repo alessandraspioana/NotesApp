@@ -106,6 +106,14 @@ public class BasicNote implements Note {
     }
 
     /**
+     * Set the note's database ID
+     * @param id - the new id for the note
+     */
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    /**
      * getter for the list of embedded files for a note
      * @return all files associated with the note
      */
