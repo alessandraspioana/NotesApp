@@ -10,6 +10,8 @@ import java.util.List;
 public interface NoteRepository extends JpaRepository<BasicNote, Long> {
 
     List<BasicNote> findByCollection(Collection collection);
+
+    boolean existsById(long id);
 }
 
 

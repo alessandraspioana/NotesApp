@@ -14,9 +14,22 @@
 		<version.mockito>5.8.0</version.mockito>
 		<version.jersey>3.1.9</version.jersey>
 		<version.jfx>23.0.1</version.jfx>
+		<mockito.inline-mock-maker>false</mockito.inline-mock-maker>
 	</properties>
 
 	<dependencies>
+
+		<dependency>
+		<groupId>org.glassfish.tyrus</groupId>
+		<artifactId>tyrus-standalone-client</artifactId>
+		<version>2.1.1</version>
+		</dependency>
+
+		<dependency>
+			<groupId>org.springframework</groupId>
+			<artifactId>spring-test</artifactId>
+			<version>6.1.14</version>
+		</dependency>
 		<dependency>
 			<groupId>csep</groupId>
 			<artifactId>commons</artifactId>
@@ -122,12 +135,38 @@
 			<version>7.10.2</version>
 			<scope>compile</scope>
 		</dependency>
+
 		<dependency>
 			<groupId>net.bytebuddy</groupId>
 			<artifactId>byte-buddy</artifactId>
 			<version>1.15.11</version>
 		</dependency>
 	</dependencies>
+
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>2.3.232</version>
+            <scope>compile</scope>
+        </dependency>
+		<dependency>
+			<groupId>org.apache.tomcat.embed</groupId>
+			<artifactId>tomcat-embed-websocket</artifactId>
+			<version>10.1.33</version>
+			<scope>compile</scope>
+		</dependency>
+		<dependency>
+		    <groupId>net.bytebuddy</groupId>
+    		    <artifactId>byte-buddy</artifactId>
+    		    <version>LATEST</version>
+		</dependency>
+        <dependency>
+            <groupId>net.bytebuddy</groupId>
+            <artifactId>byte-buddy</artifactId>
+            <version>1.15.11</version>
+            <scope>compile</scope>
+        </dependency>
+    </dependencies>
 
 	<build>
 		<plugins>

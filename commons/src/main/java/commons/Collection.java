@@ -62,15 +62,6 @@ public class Collection {
     }
 
     /**
-     * Sets the unique identifier for the collection.
-     *
-     * @param id the collection ID to set.
-     */
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    /**
      * Returns the title of the collection.
      *
      * @return the collection title.
@@ -102,6 +93,33 @@ public class Collection {
      *
      * @param notes the list of notes to set.
      */
+    /**
+     * Sets the name of the collection.
+     *
+     * @param name the new name for the collection.
+     */
+    public void setName(String name) {
+        this.title = name;
+    }
+
+    /**
+     * Retrieves the name of the collection.
+     *
+     * @return the name of the collection.
+     */
+    public String getName() {
+        return this.title;
+    }
+
+    /**
+     * Sets the ID of the collection.
+     *
+     * @param id the new ID for the collection.
+     */
+    public void setID(Long id) {
+        this.id = id;
+    }
+
     public void setNotes(List<BasicNote> notes) {
         this.notes = notes;
     }
@@ -142,5 +160,39 @@ public class Collection {
     public String toString() {
         return title;
     }
+
+    /**
+     * Adds a note to the collection.
+     *
+     * @param note the note to add.
+     */
+    public void addNote(BasicNote note) {
+        if (!notes.contains(note)) {
+            notes.add(note);
+            note.setCollection(this);
+        }
+    }
+
+    /**
+     * Removes a note from the collection.
+     *
+     * @param note the note to remove.
+     */
+    public void removeNote(BasicNote note) {
+        if (notes.contains(note)) {
+            notes.remove(note);
+            note.setCollection(null);
+        }
+    }
+
+    /**
+     * Checks if the collection has any notes.
+     *
+     * @return true if the collection contains notes, false otherwise.
+     */
+    public boolean hasNotes() {
+        return !notes.isEmpty();
+    }
+
 
 }
