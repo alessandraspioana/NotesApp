@@ -7,6 +7,7 @@ NoteService is for connecting frontend with backend
 import com.fasterxml.jackson.databind.ObjectMapper;
 import commons.BasicNote;
 import commons.Collection;
+import commons.FileEntity;
 import jakarta.inject.Singleton;
 import jakarta.ws.rs.ProcessingException;
 
@@ -88,6 +89,14 @@ public class NoteService {
 
     //delete a note
     public void deleteNote(BasicNote note) throws Exception {
+        for (FileEntity i : note.getFileEntityList()) {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("http://localhost:8080/"+"api/files/" + note.getTitle() + "/data/" + i.getName().replaceAll(" ", "%20")))
+                    .DELETE()
+                    .build();
+            HttpResponse<Void> response = httpClient.send(request, HttpResponse.BodyHandlers.discarding());
+            System.out.println(response.statusCode());
+        }
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(Base_URL + "/" + note.getID()))
                 .DELETE()

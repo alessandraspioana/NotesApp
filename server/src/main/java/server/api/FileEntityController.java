@@ -46,8 +46,8 @@ public class FileEntityController {
                 .filter(x -> x.getName().equals(fileName))
                 .findFirst();
         if(file.isPresent()) {
-             return ResponseEntity.status(HttpStatus.OK).contentType(MediaType
-                     .parseMediaType(file.get().getType())).body(file.get().getContent());
+            return ResponseEntity.status(HttpStatus.OK).contentType(MediaType
+                    .parseMediaType(file.get().getType())).body(file.get().getContent());
         }
         return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     }
@@ -60,24 +60,19 @@ public class FileEntityController {
      * @throws IOException exception thrown if the content doesn't exist
      */
     @PutMapping("/{noteName}")
-    public ResponseEntity<String> storeFile(@PathVariable String noteName, @RequestBody MultipartFile file) throws IOException {
-        if(file == null || file.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("No file detected");
+    public ResponseEntity<FileEntity> storeFile(@PathVariable String noteName, @RequestBody FileEntity file) throws IOException {
+        if(file == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
-
-        FileEntity fileEntity = new FileEntity();
-        fileEntity.setName(file.getOriginalFilename());
-        fileEntity.setType(file.getContentType());
-        fileEntity.setContent(file.getBytes());
 
         Optional<FileEntity> testFile = fileEntityRepository.findAll()
                 .stream()
                 .filter(x -> x.getNote().getTitle().equals(noteName))
-                .filter(x -> x.getName().equals(fileEntity.getName()))
+                .filter(x -> x.getName().equals(file.getName()))
                 .findFirst();
 
         if(testFile.isPresent()) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body("File already exists");
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
 
         Optional<BasicNote> note = noteRepository.findAll()
@@ -86,13 +81,13 @@ public class FileEntityController {
                 .findFirst();
 
         if(note.isPresent()) {
-            fileEntity.setNote(note.get());
-            note.get().addFileEntity(fileEntity);
-            fileEntityRepository.save(fileEntity);
-            return ResponseEntity.status(HttpStatus.CREATED).body("File stored successfully");
+            file.setNote(note.get());
+            note.get().addFileEntity(file);
+            FileEntity res = fileEntityRepository.save(file);
+            return ResponseEntity.ok(res);
         }
 
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("File not found");
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
 
     }
 
@@ -130,7 +125,9 @@ public class FileEntityController {
                 .findFirst();
 
         if(file.isPresent()) {
-            file.get().getNote().removeFileEntity(file.get());
+            BasicNote note = noteRepository.getReferenceById(file.get().noteID);
+            note.removeFileEntity(file.get());
+            noteRepository.save(note);
             fileEntityRepository.delete(file.get());
             return ResponseEntity.status(HttpStatus.OK).body("File deleted successfully");
         }

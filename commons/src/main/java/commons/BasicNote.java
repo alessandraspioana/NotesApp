@@ -15,7 +15,8 @@ public class BasicNote implements Note {
     @Column(length = 1<<20)
     private String content;
 
-    @OneToMany (mappedBy = "note", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany
+    @JoinColumn(name = "fileEntityId", insertable = false, updatable = true)
     private List<FileEntity> fileEntityList;
 
     //Transient fields for tags and references
@@ -106,6 +107,14 @@ public class BasicNote implements Note {
     }
 
     /**
+     * Set the note's database ID
+     * @param id - the new id for the note
+     */
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    /**
      * getter for the list of embedded files for a note
      * @return all files associated with the note
      */
@@ -128,7 +137,14 @@ public class BasicNote implements Note {
      */
     public void removeFileEntity(FileEntity fileEntity) {
         fileEntityList.remove(fileEntity);
-        fileEntity.setNote(null);
+    }
+
+    public List<String> fileNames() {
+        List<String> fileNames = new ArrayList<>();
+        for (FileEntity fileEntity : fileEntityList) {
+            fileNames.add(fileEntity.getName());
+        }
+        return fileNames;
     }
 
     /**
@@ -136,8 +152,6 @@ public class BasicNote implements Note {
      * @param o the object to check against
      * @return true if equal, 0 otherwise
      */
-
-
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;

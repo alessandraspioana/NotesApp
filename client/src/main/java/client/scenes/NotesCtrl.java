@@ -3,7 +3,9 @@ package client.scenes;
 
 import client.services.MarkdownService;
 import client.services.NoteService;
+import client.utils.FileEntityServerUtils;
 import commons.BasicNote;
+import commons.FileEntity;
 import jakarta.inject.Inject;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -28,10 +30,13 @@ import javafx.util.Duration;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.*;
 import java.util.stream.Collectors;
 
 import commons.Collection;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * this sets up the text area and WebView for now
@@ -126,6 +131,9 @@ public class NotesCtrl {
         this.noteService = noteService;
     }
 
+    @Inject
+    FileEntityServerUtils fileEntityServerUtils;
+
     /**
      * Display an error popup with the specified message.
      *
@@ -214,6 +222,9 @@ public class NotesCtrl {
                 contentArea.setEditable(true);
                 titleField.setEditable(false);
 
+                //
+                showMedia(currentNote);
+
                 // Update the Markdown preview
                 updatePreview(currentNote.getContent());
             } else {
@@ -223,6 +234,7 @@ public class NotesCtrl {
                 titleField.setEditable(false);
                 webView.getEngine().loadContent("");
             }
+
         });
 
         // If no note is selected initially, render empty state
@@ -321,7 +333,7 @@ public class NotesCtrl {
         }
 
     }
-    
+
 
     // Method for clearing Tags
     void clearTags() {
@@ -577,6 +589,7 @@ public class NotesCtrl {
             System.out.println("Note auto-saved: " + currentNote.getTitle());
         } catch (Exception e) {
             showErrorPopup("Error", "Failed to auto-save note: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
@@ -593,6 +606,7 @@ public class NotesCtrl {
             contentArea.clear(); // Clear the content
             titleField.clear(); // Clear the title field (if added)
             currentNote = null; // Reset the current note
+            mediaBox.setText("");
             showInfoPopup("Success", "Note deleted successfully.");
         } catch (Exception e) {
             showErrorPopup("Error", "Failed to delete note: " + e.getMessage());
@@ -601,7 +615,7 @@ public class NotesCtrl {
 
 
     @FXML
-    public void addMedia() {
+    public void addMedia() throws IOException{
         // Create the FileChooser
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Select an Image or Audio File");
@@ -624,21 +638,45 @@ public class NotesCtrl {
 
         // Handle file selection
         if (selectedFile != null) {
-            String filePath = selectedFile.getAbsolutePath();
-            mediaList.add(fileNameTrimmer(filePath));
-            showMedia();
+            FileEntity fileEntity = new FileEntity();
+            fileEntity.setContent(Files.readAllBytes(selectedFile.toPath()));
 
-            if (filePath.endsWith(".mp3")) {
-                System.out.println("MP3 Audio File: " + selectedFile.getName());
-            } else if (filePath.endsWith(".png")) {
-                System.out.println("PNG Image File: " + selectedFile.getName());
-            } else if (filePath.endsWith(".jpg") || filePath.endsWith(".jpeg")) {
-                System.out.println("JPG Image File: " + selectedFile.getName());
-            } else {
-                System.out.println("Invalid file type: " + selectedFile.getName());
-            }
-        } else {
-            System.out.println("File selection canceled.");
+            String filePath = selectedFile.getAbsolutePath();
+            fileEntity.setName(fileNameTrimmer(filePath));
+
+            String fileType = Files.probeContentType(selectedFile.toPath());
+            fileEntity.setType(fileType);
+
+            fileEntity.setNote(this.currentNote);
+
+            System.out.println(fileEntity.getType());
+
+            System.out.println("File added: " + fileEntity.getName() + " to note: " + this.currentNote.getTitle());
+            System.out.println(this.currentNote.fileNames());
+
+            fileEntity = fileEntityServerUtils.storeFileEntity(this.currentNote.getTitle(), fileEntity);
+
+            this.currentNote.addFileEntity(fileEntity);
+            showMedia(this.currentNote);
+
+            String trimmedName = fileEntity.getName().replaceAll(" ", "%20");
+
+            String filePathThing = "![" + fileEntity.getName() + "](" +
+                    fileEntityServerUtils.getServerAddress() +
+                    "api/files/" + this.currentNote.getTitle() + "/data/" +
+                    trimmedName + ")";
+            System.out.println("File link thingy: " + filePathThing);
+
+
+            contentArea.appendText(filePathThing);
+
+            this.currentNote.setContent(contentArea.getText());
+
+            updatePreview(currentNote.getContent());
+            this.contentArea.setText(currentNote.getContent());
+            this.saveNote();
+
+
         }
     }
 
@@ -648,10 +686,10 @@ public class NotesCtrl {
         return this.mediaList;
     }
 
-    public void showMedia() {
+    public void showMedia(BasicNote note) {
         String result = "";
-        for(String media : mediaList) {
-            result += media + '\n';
+        for(String fileName : note.fileNames()) {
+            result += fileName + '\n';
         }
 
         mediaBox.setText(result);
