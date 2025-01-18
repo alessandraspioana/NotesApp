@@ -44,7 +44,7 @@ public class EditCollectionsCtrl {
     private Label status;
 
     private NotesCtrl notesCtrl; // Reference to main controller
-    private NoteService noteService = new NoteService();
+    private NoteService noteService;
 
     /**
      * Sets the reference to the main NotesCtrl controller.

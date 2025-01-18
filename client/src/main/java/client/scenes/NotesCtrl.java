@@ -48,6 +48,11 @@ public class NotesCtrl {
 
     private boolean isInitializing = true;
 
+    /**
+     * A variable that can be used to (temporarily) disable saving
+     */
+    private boolean nosaving = false;
+
     @FXML
     private TextField titleField;
 
@@ -215,12 +220,15 @@ public class NotesCtrl {
 
         // Add a listener to update currentNote when selection changes
         notesList.getSelectionModel().selectedItemProperty().addListener((observable, oldSelection, newSelection) -> {
+            if (currentNote != null) {
+                this.saveNote();
+            }
             currentNote = newSelection;
             if (currentNote != null) {
                 titleField.setText(currentNote.getTitle()); // Populate the title
                 contentArea.setText(currentNote.getContent()); // Populate the content
                 contentArea.setEditable(true);
-                titleField.setEditable(false);
+                titleField.setEditable(true);
 
                 //
                 showMedia(currentNote);
@@ -474,6 +482,7 @@ public class NotesCtrl {
         });
     }
 
+    @FXML
     private void renameSelectedNote() {
         try {
             // Load the FXML
@@ -481,8 +490,8 @@ public class NotesCtrl {
             Parent root = loader.load();
 
             // Get the selected note
-            BasicNote selectedNote = notesList.getSelectionModel().getSelectedItem();
-            if (selectedNote == null) return;
+            if (currentNote == null)
+                return;
 
             // Set up the stage
             Stage stage = new Stage();
@@ -492,10 +501,12 @@ public class NotesCtrl {
 
             // Initialize the controller with the note, stage, and full list of notes
             RenameNote controller = loader.getController();
-            controller.initialize(selectedNote, stage, notesList.getItems());
+            controller.initialize(currentNote, stage, notesList.getItems());
 
             // Show the stage
             stage.showAndWait();
+
+            saveNote();
 
             // Refresh the list after renaming
             notesList.refresh();
@@ -593,8 +604,11 @@ public class NotesCtrl {
         }
     }
 
-    void saveNote() {
-        if (currentNote == null) return;
+    public void saveNote() {
+        if (this.nosaving)
+            return;
+        if (currentNote == null)
+            return;
 
         try {
             // Update the current note on the server
@@ -617,14 +631,26 @@ public class NotesCtrl {
             showErrorPopup("Error", "Please select a note to delete.");
             return;
         }
+        Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmAlert.setTitle("Deletion confirmation");
+        confirmAlert.setContentText("Are you sure you want to delete the selected note (titled: "+currentNote.getTitle()+")?");
+        Optional<ButtonType> confirmRes = confirmAlert.showAndWait();
+        if (confirmRes.isEmpty() || confirmRes.get() != ButtonType.OK) {
+            return;
+        }
 
         try {
             noteService.deleteNote(currentNote); // Delete from backend
-            notesList.getItems().remove(currentNote); // Remove from ListView
             contentArea.clear(); // Clear the content
             titleField.clear(); // Clear the title field (if added)
+            contentArea.setEditable(false);
             currentNote = null; // Reset the current note
-            mediaBox.setText("");
+            notesList.getItems().remove(currentNote); // Remove from ListView
+            notesList.getItems().clear();
+            notesList.getItems().addAll(noteService.getAllNotes());
+            if (!notesList.getItems().isEmpty()) {
+                notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
+            }
             showInfoPopup("Success", "Note deleted successfully.");
         } catch (Exception e) {
             showErrorPopup("Error", "Failed to delete note: " + e.getMessage());
@@ -1299,6 +1325,25 @@ public class NotesCtrl {
             noteService.deleteCollection(collection);
         } catch (Exception e) {
             showErrorPopup("Deletion error", "Failed to delete collection from list: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Clears the noteList and reloads the notes from the server
+     */
+    @FXML
+    public void reloadNotesFromServer() {
+        try {
+            this.nosaving = true;
+            notesList.getItems().clear();
+            this.nosaving = false;
+            notesList.getItems().addAll(noteService.getAllNotes());
+            if (!notesList.getItems().isEmpty()) {
+                notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
+            }
+        } catch (Exception e) {
+            showErrorPopup("Error refreshing notes", "An error occurred while reloading the notes\n"+e.getMessage());
+            e.printStackTrace();
         }
     }
 

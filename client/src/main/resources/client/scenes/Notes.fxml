@@ -9,8 +9,13 @@
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.effect.InnerShadow?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.web.WebView?>
 
@@ -27,6 +32,15 @@
                   <HBox alignment="CENTER" prefHeight="50.0" spacing="10" styleClass="buttons-HBox" BorderPane.alignment="CENTER">
                      <children>
                         <Button fx:id="newNote" mnemonicParsing="false" onAction="#createNotePopUp" prefHeight="15.0" prefWidth="35.0" text="+" />
+                        <Button mnemonicParsing="false" onAction="#reloadNotesFromServer">
+                           <graphic>
+                              <ImageView fitHeight="15.0" fitWidth="26.0" pickOnBounds="true" preserveRatio="true">
+                                 <image>
+                                    <Image url="@refresh.png" />
+                                 </image>
+                              </ImageView>
+                           </graphic>
+                        </Button>
                         <Button fx:id="deleteNote" mnemonicParsing="false" onAction="#deleteNote" prefHeight="15.0" prefWidth="35.0" text="-" />
                      </children>
                   </HBox>
@@ -35,9 +49,6 @@
 
             <!-- Center Section: Note Editing -->
             <BorderPane minWidth="400.0">
-               <top>
-                  <TextField fx:id="titleField" prefHeight="30.0" promptText="Enter note title" styleClass="note-title-section" />
-               </top>
                <center>
                   <TextArea fx:id="contentArea" prefHeight="200.0" promptText="Enter note content" />
                </center>
@@ -54,6 +65,21 @@
                      </right>
                   </BorderPane>
                </bottom>
+               <top>
+                  <GridPane BorderPane.alignment="CENTER">
+                    <columnConstraints>
+                      <ColumnConstraints hgrow="SOMETIMES" />
+                      <ColumnConstraints hgrow="SOMETIMES" maxWidth="-Infinity" />
+                    </columnConstraints>
+                    <rowConstraints>
+                      <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+                    </rowConstraints>
+                     <children>
+                        <TextField fx:id="titleField" prefHeight="30.0" promptText="Enter note title" styleClass="note-title-section" />
+                        <Button mnemonicParsing="false" onAction="#renameSelectedNote" prefHeight="30.0" text="Rename" GridPane.columnIndex="1" />
+                     </children>
+                  </GridPane>
+               </top>
             </BorderPane>
 
             <!-- Right Section: Markdown Preview -->
