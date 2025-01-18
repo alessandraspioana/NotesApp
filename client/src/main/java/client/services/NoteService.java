@@ -5,9 +5,11 @@ NoteService is for connecting frontend with backend
  */
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.inject.ProvidedBy;
 import commons.BasicNote;
 import commons.Collection;
 import commons.FileEntity;
+import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.ws.rs.ProcessingException;
 
@@ -28,10 +30,17 @@ public class NoteService {
 
     private static final String Base_URL = "http://localhost:8080/api/notes";
     private static final String Collection_URL = "http://localhost:8080/api/collection";
-    private final HttpClient httpClient = HttpClient.newHttpClient();
+
+    private final HttpClient httpClient;
 
     // for parsing json data
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper;
+
+    @Inject
+    public NoteService(HttpClient httpClient, ObjectMapper objectMapper) {
+        this.httpClient = httpClient;
+        this.objectMapper = objectMapper;
+    }
 
     //get all notes
     public List<BasicNote> getAllNotes() throws Exception {

@@ -1,7 +1,10 @@
 package client.services;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import commons.BasicNote;
 import org.junit.jupiter.api.Test;
+
+import java.net.http.HttpClient;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -9,7 +12,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class NoteServiceTest {
-    private NoteService noteService = new NoteService();
+    private NoteService noteService = new NoteService(HttpClient.newHttpClient(), new ObjectMapper());
 
     @Test
     void testUpdateTagsAndReferences() throws Exception {
@@ -57,6 +60,7 @@ public class NoteServiceTest {
         private final List<BasicNote> testNotes;
 
         public TestableNoteService(List<BasicNote> testNotes) {
+            super(HttpClient.newHttpClient(), new ObjectMapper());
             this.testNotes = testNotes;
         }
 

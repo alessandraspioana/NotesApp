@@ -1328,6 +1328,9 @@ public class NotesCtrl {
         }
     }
 
+    /**
+     * Clears the noteList and reloads the notes from the server
+     */
     @FXML
     public void reloadNotesFromServer() {
         try {
