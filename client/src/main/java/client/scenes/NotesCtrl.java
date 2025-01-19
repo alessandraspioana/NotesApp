@@ -42,10 +42,16 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * this sets up the text area and WebView for now
- * (in general it will set up all the objects in the scene)
- * and it contains the click method that takes the text from the text area
- * and puts it into the label
+ * Controller class for the notes interface that manages text input, Markdown rendering,
+ * and language localization.
+ * This class handles:
+ * - Text input via text area and title field
+ * - Markdown rendering in a WebView
+ * - Multi-language support with user language preferences
+ * - Search functionality
+ * - File attachment tracking
+ * The controller maintains language preferences between sessions using the Preferences API
+ * and supports dynamic language switching through a language selection menu.
  */
 public class NotesCtrl {
 
@@ -140,6 +146,9 @@ public class NotesCtrl {
 
     /**
      * Constructs a new {@code NotesCtrl} with the given {@link MarkdownService}.
+     * Initializes the Markdown rendering service.
+     * Sets up the server communication service.
+     * Configures the supported languages including: English, Dutch, German, Polish
      *
      * @param markdownService the service responsible for converting Markdown text to HTML (found in client/services folder).
      * @param noteService the service for communicating with our server
@@ -468,10 +477,13 @@ public class NotesCtrl {
 
     }
 
+    /**
+     * Initializes language support by loading the saved language preference
+     * and setting up the language selection menu.
+     * This method applies the saved language to the UI
+     * and retrieves the saved language code from system preferences.
+     */
     private void initializeLanguageSupport() {
-        /**
-         * Loads saved language default to English.
-         */
         String savedLanguage = prefs.get(LANGUAGE_KEY, "en");
         System.out.println("Loaded saved language: " + savedLanguage);
 
@@ -479,6 +491,12 @@ public class NotesCtrl {
         setLanguage(savedLanguage);
     }
 
+    /**
+     * Sets up the language selection menu with supported languages and their flags.
+     * Creates a menu item for each supported language
+     * with the corresponding flag icon.
+     * Handles missing flag elements with try-catch blocks.
+     */
     private void setupLanguageMenu() {
         supportedLanguages.forEach((code, name) -> {
             MenuItem item = new MenuItem(name);
@@ -502,9 +520,6 @@ public class NotesCtrl {
 
         });
 
-        /**
-         * Sets initial button icon.
-         */
         try {
             String currentLang = prefs.get(LANGUAGE_KEY, "en");
             String imagePath = "/client/scenes/flags/" + currentLang + ".png";
@@ -518,34 +533,32 @@ public class NotesCtrl {
         }
     }
 
+    /**
+     * Changes the application's current language and updates
+     * the UI elements accordingly.
+     * Saves the selected language preference.
+     * Loads the resource bundle for the new language.
+     * Updates the language button's flag icon
+     * @param languageCode the ISO (International Organization for Standardization)
+     *                     language code to switch to
+     */
     private void setLanguage(String  languageCode) {
-        /**
-         * Saves language preference.
-         */
         prefs.put(LANGUAGE_KEY, languageCode);
 
-        /**
-         * Update user interface elements.
-         */
         Locale locale = new Locale(languageCode);
         bundle = ResourceBundle.getBundle("client.scenes.lang.strings", locale);
 
-        /**
-         * Updates button icon.
-         */
         ImageView flag = new ImageView(new Image(getClass().getResourceAsStream("/client/scenes/flags/" + languageCode + ".png")));
         flag.setFitHeight(16);
         flag.setFitWidth(24);
         languageButton.setGraphic(flag);
 
-        /**
-         * Updates all text elements.
-         */
         updateUILanguage();
     }
 
     /**
-     * Updates all UI elements with translated text.
+     * Updates all UI elements with translated text from
+     * the current language bundle.
      */
     private void updateUILanguage() {
         searchButton.setText(bundle.getString("button.search"));
@@ -836,10 +849,15 @@ public class NotesCtrl {
     }
 
     /**
-     * this method checks every row that is written in the text area
+     * this method checks each row that is written in the text area
+     * for Markdown formatting errors and proper syntax
      * and returns the error(s) for said row
-     * and adds these to an
-     * @return arrayList that will be returned to be used in showErrors
+     * Each error message is localized using the current language bundle.
+     * to be used in showErrors
+     *
+     * @return an ArrayList of String error messages, where each message includes
+     *         the line number and a description of the formatting error.
+     *         Returns and empty list if no errors are found.
      */
     public List<String> getErrors() {
         List<String> errors = new ArrayList<>();
