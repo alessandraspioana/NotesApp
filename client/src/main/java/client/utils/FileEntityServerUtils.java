@@ -1,6 +1,10 @@
 package client.utils;
 
+import client.services.NoteService;
+import commons.BasicNote;
 import commons.FileEntity;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
 import jakarta.ws.rs.client.ClientBuilder;
 import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.core.GenericType;
@@ -8,21 +12,27 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.net.InetAddress;
+import java.net.URLEncoder;
 import java.net.UnknownHostException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
+@Singleton
 public class FileEntityServerUtils {
 
     private String serverAddress;
+    private NoteService noteService;
 
     /**
      * Constructor method for FileEntityServerUtils
      * Initializes server address
      */
-    public FileEntityServerUtils() {
+    @Inject
+    public FileEntityServerUtils(NoteService noteService) {
         this.serverAddress = getServerAddress();
+        this.noteService = noteService;
     }
 
     /**
@@ -46,8 +56,9 @@ public class FileEntityServerUtils {
      */
     public FileEntity storeFileEntity(String noteName, FileEntity file) {
         try {
+            String encodedTitle = URLEncoder.encode(noteName, StandardCharsets.UTF_8).replaceAll("\\+", "%20");
             Response response = ClientBuilder.newClient()
-                    .target(serverAddress + "api/files/" + noteName)
+                    .target(serverAddress + "api/files/" + encodedTitle)
                     .request(MediaType.APPLICATION_JSON)
                     .put(Entity.entity(file, MediaType.APPLICATION_JSON));
 
@@ -68,8 +79,10 @@ public class FileEntityServerUtils {
      */
     public void deleteFileEntity(String noteName, FileEntity file) {
         try {
+            String encodedTitle = URLEncoder.encode(noteName, StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+            String encodedFilename = URLEncoder.encode(file.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
             Response response = ClientBuilder.newClient()
-                    .target(serverAddress + "api/files/" + noteName + "/data/" + file.getName().replaceAll(" ", "%20"))
+                    .target(serverAddress + "api/files/" + encodedTitle + "/data/" + encodedFilename)
                     .request(MediaType.APPLICATION_JSON)
                     .delete();
 
@@ -86,22 +99,26 @@ public class FileEntityServerUtils {
 
     /**
      * this method returns all the files from a note
-     * @param noteName the name of the note the files are being retrieved from
+     * @param note the note the files are being retrieved from
      * @return an arraylist with all files
      */
-    public List<FileEntity> getFilesFromNote(String noteName) {
+    public List<FileEntity> getFilesFromNote(BasicNote note) {
         List<FileEntity> files = new ArrayList<>();
         try {
+            String encodedTitle = URLEncoder.encode(note.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
             Response response = ClientBuilder.newClient()
-                    .target(serverAddress + "/" + noteName)
+                    .target(serverAddress + "api/files/" + encodedTitle)
                     .request(MediaType.APPLICATION_JSON)
                     .get();
 
             if(response.getStatus() == 200) {
                 files = response.readEntity(new GenericType<List<FileEntity>>() {});
-                System.out.println("Files from note " + noteName);
+                for (FileEntity i : files) {
+                    i.setNote(note);
+                }
+                System.out.println("Files from note " + note.getTitle());
             } else {
-                System.out.println("Files from note " + noteName + " failed");
+                System.out.println("Files from note " + note.getTitle() + " failed");
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -117,9 +134,11 @@ public class FileEntityServerUtils {
      */
     public void renameFileEntity(String noteName, String oldName, String newName) {
         try {
+            String encodedTitle = URLEncoder.encode(noteName, StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+            String encodedOldName = URLEncoder.encode(oldName, StandardCharsets.UTF_8).replaceAll("\\+", "%20");
             Response response = ClientBuilder.newClient()
                     .target(serverAddress)
-                    .path("api/files/" + noteName + "/data/" + oldName)
+                    .path("api/files/" + encodedTitle + "/data/" + encodedOldName)
                     .request(MediaType.APPLICATION_JSON)
                     .header("X-HTTP-Method-Override", "PATCH")
                     .post(Entity.entity(newName, MediaType.APPLICATION_JSON));

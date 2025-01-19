@@ -33,6 +33,8 @@ import javafx.util.Duration;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.prefs.Preferences;
@@ -893,10 +895,11 @@ public class NotesCtrl {
 
             fileEntity = fileEntityServerUtils.storeFileEntity(this.currentNote.getTitle(), fileEntity);
 
+            this.nosaving = true;
             this.currentNote.addFileEntity(fileEntity);
             showMedia(this.currentNote);
 
-            String trimmedName = fileEntity.getName().replaceAll(" ", "%20");
+            String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
 
             String filePathThing = "![" + fileEntity.getName() + "](" +
                     fileEntityServerUtils.getServerAddress() +
@@ -911,6 +914,7 @@ public class NotesCtrl {
 
             updatePreview(currentNote.getContent());
             this.contentArea.setText(currentNote.getContent());
+            this.nosaving = false;
             this.saveNote();
 
 
