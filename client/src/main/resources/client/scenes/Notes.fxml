@@ -11,7 +11,10 @@
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.effect.InnerShadow?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.web.WebView?>
 
@@ -36,9 +39,6 @@
 
             <!-- Center Section: Note Editing -->
             <BorderPane minWidth="400.0">
-               <top>
-                  <TextField fx:id="titleField" prefHeight="30.0" promptText="Enter note title" styleClass="note-title-section" />
-               </top>
                <center>
                   <TextArea fx:id="contentArea" prefHeight="200.0" promptText="Enter note content" />
                </center>
@@ -57,6 +57,21 @@
                   </BorderPane>
                </bottom>
 
+               <top>
+                  <GridPane BorderPane.alignment="CENTER">
+                    <columnConstraints>
+                      <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                      <ColumnConstraints hgrow="SOMETIMES" maxWidth="-Infinity" />
+                    </columnConstraints>
+                    <rowConstraints>
+                      <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+                    </rowConstraints>
+                     <children>
+                        <TextField fx:id="titleField" prefHeight="30.0" promptText="Enter note title" styleClass="note-title-section" />
+                        <Button mnemonicParsing="false" onAction="#renameSelectedNote" text="Rename" GridPane.columnIndex="1" />
+                     </children>
+                  </GridPane>
+               </top>
             </BorderPane>
 
             <!-- Right Section: Markdown Preview -->
@@ -98,7 +113,6 @@
                   <ComboBox fx:id="tagFilter" prefWidth="150.0" promptText="Select Tag" />
                   <Button fx:id="clearTagsButton" mnemonicParsing="false" text="Clear Tags" />
                   <MenuButton fx:id="languageButton" styleClass="language-button" />
-                  <ComboBox fx:id="collectionsComboBox1" onAction="#editCollections" prefWidth="150.0" />
                </children>
                <padding>
                   <Insets bottom="5.0" top="5.0" />
