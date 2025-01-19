@@ -88,8 +88,6 @@ public class NotesCtrl {
     @FXML
     private MenuButton languageButton;
 
-    @FXML
-    private Label addedFilesLabel;
 
 
 
@@ -603,7 +601,6 @@ public class NotesCtrl {
         searchButton.setText(bundle.getString("button.search"));
         searchBar.setPromptText(bundle.getString("search.placeholder"));
         showErrorsButton.setText(bundle.getString("button.showErrors"));
-        addedFilesLabel.setText(bundle.getString("label.addedFiles"));
         showErrors();
 
         Button searchButton = (Button) searchBar.getScene().lookup("#searchButton");
