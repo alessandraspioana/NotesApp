@@ -41,7 +41,7 @@
                               </ImageView>
                            </graphic>
                         </Button>
-                        <Button fx:id="deleteNote" mnemonicParsing="false" onAction="#deleteNote" prefHeight="15.0" prefWidth="35.0" text="-" />
+                        <Button fx:id="deleteNote" mnemonicParsing="false" onAction="#deleteNotePopup" prefHeight="15.0" prefWidth="35.0" text="-" />
                      </children>
                   </HBox>
                </bottom>
@@ -54,15 +54,15 @@
                </center>
                <bottom>
                   <BorderPane prefHeight="70.0" styleClass="embedded-pane">
-                     <left>
-                        <Label text="Added files:" />
-                     </left>
-                     <center>
-                        <TextArea fx:id="mediaBox" prefHeight="42.0" styleClass="error-box-text-area" />
-                     </center>
                      <right>
                         <Button fx:id="addMedia" mnemonicParsing="false" onAction="#addMedia" prefHeight="15.0" prefWidth="40.0" text="+" />
                      </right>
+                     <center>
+                        <ListView fx:id="mediaBox" prefHeight="200.0" prefWidth="200.0" BorderPane.alignment="CENTER" />
+                     </center>
+                     <top>
+                        <Label text="Added files:" BorderPane.alignment="CENTER" />
+                     </top>
                   </BorderPane>
                </bottom>
                <top>

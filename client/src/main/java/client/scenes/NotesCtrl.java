@@ -18,7 +18,9 @@ import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.TransferMode;
+import javafx.scene.paint.Color;
 import javafx.scene.web.WebView;
 
 import javafx.event.ActionEvent;
@@ -35,8 +37,6 @@ import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
 
 import commons.Collection;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 /**
  * this sets up the text area and WebView for now
@@ -96,7 +96,7 @@ public class NotesCtrl {
     private Button addMedia;
 
     @FXML
-    private TextArea mediaBox;
+    private ListView mediaBox;
 
     @FXML
     private Button deleteNote;
@@ -261,6 +261,14 @@ public class NotesCtrl {
                 protected void updateItem(BasicNote item, boolean empty) {
                     super.updateItem(item, empty);
                     setText(empty ? null : item.getTitle());
+
+                    if (isSelected()) {
+                        setTextFill(Color.WHITE); // White text for selected items
+                        setStyle("-fx-background-color: #b4b4b4;"); // Optional: set background color for selection
+                    } else {
+                        setTextFill(Color.BLACK); // Default text color
+                        setStyle("-fx-background-color: transparent;"); // Reset background
+                    }
                 }
             };
 
@@ -325,6 +333,9 @@ public class NotesCtrl {
         for(BasicNote note : noteService.getAllNotes() ){
             System.out.println(note.getIdOfCollection());
         }
+
+        //FileEntity show options on right click.
+        setupMediaContextMenu();
 
     }
 
@@ -626,19 +637,64 @@ public class NotesCtrl {
     }
 
     @FXML
-    public void deleteNote() {
+    public void deleteNotePopup() {
         if (currentNote == null) {
             showErrorPopup("Error", "Please select a note to delete.");
             return;
         }
-        Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
-        confirmAlert.setTitle("Deletion confirmation");
-        confirmAlert.setContentText("Are you sure you want to delete the selected note (titled: "+currentNote.getTitle()+")?");
-        Optional<ButtonType> confirmRes = confirmAlert.showAndWait();
-        if (confirmRes.isEmpty() || confirmRes.get() != ButtonType.OK) {
+//        Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
+//        confirmAlert.setTitle("Deletion confirmation");
+//        confirmAlert.setContentText("Are you sure you want to delete the selected note (titled: "+currentNote.getTitle()+")?");
+//        Optional<ButtonType> confirmRes = confirmAlert.showAndWait();
+//        if (confirmRes.isEmpty() || confirmRes.get() != ButtonType.OK) {
+//            return;
+//        }
+
+        Stage stage;
+        Parent root = null;
+
+        stage = new Stage();
+
+        try {
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("DeleteNote.fxml"));
+            root = loader.load();
+
+            // Get the controller for the pop-up
+            DeleteNote deleteNoteCtrl = loader.getController();
+
+            // Pass a reference to this controller
+            deleteNoteCtrl.setControllers(this, noteService);
+
+        } catch (IOException e) {
+            // Handle the case where the FXML file could not be loaded
+            showErrorPopup("Loading Error", "Error Loading FXML file: " + e.getMessage());
+            return;
+        } catch (NullPointerException e) {
+            // Handle the case where the FXML file could not be found (null resource)
+            showErrorPopup("File not found", "FXML file not found:" + e.getMessage());
             return;
         }
 
+        stage.setScene(new Scene(root));
+
+        // logo of the app
+        try {
+            stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
+        } catch (NullPointerException e) {
+            showErrorPopup("Icon Error", "App icon not found:" + e.getMessage());
+        }
+        stage.setTitle("Delete Note"); // title of the pop-up scene
+        stage.setResizable(false); // makes the pop-up window to not change size
+
+        stage.initModality(Modality.APPLICATION_MODAL); //this makes it a pop-up
+        stage.initOwner(newNote.getScene().getWindow()); // newNote button was the owner of this action
+        stage.showAndWait(); // waits - takes control of the application until we dismiss it
+
+    }
+
+    @FXML
+    public void deleteNote(){
         try {
             noteService.deleteNote(currentNote); // Delete from backend
             contentArea.clear(); // Clear the content
@@ -651,11 +707,13 @@ public class NotesCtrl {
             if (!notesList.getItems().isEmpty()) {
                 notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
             }
-            showInfoPopup("Success", "Note deleted successfully.");
+            //showInfoPopup("Success", "Note deleted successfully.");
         } catch (Exception e) {
             showErrorPopup("Error", "Failed to delete note: " + e.getMessage());
         }
     }
+
+
 
 
     @FXML
@@ -730,19 +788,110 @@ public class NotesCtrl {
         return this.mediaList;
     }
 
+    /**
+     * Populates the mediaBox ListView with all media file entities associated with the given note.
+     *
+     * @param note The note whose media file entities are to be displayed.
+     */
     public void showMedia(BasicNote note) {
-        String result = "";
-        for(String fileName : note.fileNames()) {
-            result += fileName + '\n';
+        if (note == null || note.getFileEntityList() == null) {
+            mediaBox.setItems(FXCollections.observableArrayList()); // Clear the list if the note is null or has no media
+            return;
         }
 
-        mediaBox.setText(result);
+        // Extract file names from the fileEntityList of the note
+        List<String> mediaFileNames = note.getFileEntityList()
+                .stream()
+                .map(FileEntity::getName) // Assuming FileEntity has a getFileName() method
+                .collect(Collectors.toList());
+
+        // Populate the ListView with the file names
+        mediaBox.setItems(FXCollections.observableArrayList(mediaFileNames));
     }
 
     public String fileNameTrimmer(String name) {
         File file = new File(name);
         String fileName = file.getName();
         return fileName;
+    }
+
+    /**
+     * Adds a context menu to the mediaBox ListView to allow users to rename, delete, or download files.
+     */
+    public void setupMediaContextMenu() {
+        // Create the context menu
+        ContextMenu contextMenu = new ContextMenu();
+
+        // Create menu items for the context menu
+        MenuItem renameItem = new MenuItem("Rename");
+        MenuItem deleteItem = new MenuItem("Delete");
+        MenuItem downloadItem = new MenuItem("Download");
+
+        // Add menu items to the context menu
+        contextMenu.getItems().addAll(renameItem, deleteItem, downloadItem);
+
+        // Set an event handler for right-clicks on the ListView
+        mediaBox.setCellFactory(lv -> {
+            ListCell<String> cell = new ListCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty ? null : item);
+                }
+            };
+
+            // Add the context menu to each cell
+            cell.setOnContextMenuRequested(event -> {
+                if (!cell.isEmpty()) {
+                    contextMenu.show(cell, event.getScreenX(), event.getScreenY());
+                }
+            });
+
+            cell.setOnMouseClicked(event -> {
+                // Define what happens when the user right-clicks
+                System.out.println("Right-click action triggered!");
+            });
+
+            return cell;
+        });
+
+        // Handle the "Rename" action
+        renameItem.setOnAction(event -> {
+            String selectedFile = (String) mediaBox.getSelectionModel().getSelectedItem();
+            if (selectedFile != null) {
+                renameFile(selectedFile);
+            }
+        });
+
+        // Handle the "Delete" action
+        deleteItem.setOnAction(event -> {
+            String selectedFile = (String) mediaBox.getSelectionModel().getSelectedItem();
+            if (selectedFile != null) {
+                deleteFile(selectedFile);
+            }
+        });
+
+        // Handle the "Download" action
+        downloadItem.setOnAction(event -> {
+            String selectedFile = (String) mediaBox.getSelectionModel().getSelectedItem();
+            if (selectedFile != null) {
+                downloadFile(selectedFile);
+            }
+        });
+
+    }
+
+    private void showAddLinkDialog() {
+    }
+
+    private void deleteFile(String selectedFile) {
+    }
+
+    private void downloadFile(String selectedFile) {
+
+    }
+
+    private void renameFile(String selectedFile) {
     }
 
     /**
@@ -1073,6 +1222,8 @@ public class NotesCtrl {
     public void addNoteToList(BasicNote note) {
         try {
             notesList.getItems().add(noteService.createNote(note));
+            notesList.getSelectionModel().select(note); //Selects the note that was just created
+
         } catch (Exception e) {
             showErrorPopup("Adding error","Failed to add note to list" + e.getMessage());
         }
