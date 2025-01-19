@@ -7,6 +7,7 @@ import client.utils.FileEntityServerUtils;
 import commons.BasicNote;
 import commons.FileEntity;
 import jakarta.inject.Inject;
+import javafx.application.Platform;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
@@ -18,7 +19,14 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
+
 import javafx.scene.input.*;
+import javafx.scene.image.ImageView;
+//import javafx.scene.input.ClipboardContent;
+//import javafx.scene.input.Dragboard;
+//import javafx.scene.input.MouseButton;
+//import javafx.scene.input.TransferMode;
+import javafx.scene.paint.Color;
 import javafx.scene.web.WebView;
 
 import javafx.event.ActionEvent;
@@ -35,18 +43,31 @@ import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
 
 import commons.Collection;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 /**
- * this sets up the text area and WebView for now
- * (in general it will set up all the objects in the scene)
- * and it contains the click method that takes the text from the text area
- * and puts it into the label
+ * Controller class for the notes interface that manages text input, Markdown rendering,
+ * and language localization.
+ * This class handles:
+ * - Text input via text area and title field
+ * - Markdown rendering in a WebView
+ * - Multi-language support with user language preferences
+ * - Search functionality
+ * - File attachment tracking
+ * The controller maintains language preferences between sessions using the Preferences API
+ * and supports dynamic language switching through a language selection menu.
  */
 public class NotesCtrl {
 
-    private boolean isInitializing = true;
+    private final Map<String, String> supportedLanguages = new HashMap<>();
+    private Preferences prefs = Preferences.userNodeForPackage(NotesCtrl.class);
+    private static final String LANGUAGE_KEY = "app_language";
+    private ResourceBundle bundle;
+
+
+    /**
+     * A variable that can be used to (temporarily) disable saving
+     */
+    private boolean nosaving = false;
 
     private List<String> collections ;
     private int currentCollectionIndex = 0;
@@ -64,11 +85,23 @@ public class NotesCtrl {
     @FXML
     private TextField searchBar;
 
+    @FXML
+    private Button searchButton;
+
+
     /**
      * The {@link WebView used for displaying the rendered HTML version of the Markdown.
      */
     @FXML
     WebView webView; // Rendered Markdown view
+
+
+    @FXML
+    private MenuButton languageButton;
+
+
+
+
 
     /**
      * The {@link MarkdownService} used to convert Markdown text to HTML.
@@ -83,8 +116,6 @@ public class NotesCtrl {
 
     BasicNote currentNote;
 
-    Collection collection;
-
     @FXML
     ListView<BasicNote> notesList;
 
@@ -98,7 +129,7 @@ public class NotesCtrl {
     private Button addMedia;
 
     @FXML
-    private TextArea mediaBox;
+    private ListView mediaBox;
 
     @FXML
     private Button deleteNote;
@@ -128,6 +159,9 @@ public class NotesCtrl {
 
     /**
      * Constructs a new {@code NotesCtrl} with the given {@link MarkdownService}.
+     * Initializes the Markdown rendering service.
+     * Sets up the server communication service.
+     * Configures the supported languages including: English, Dutch, German, Polish
      *
      * @param markdownService the service responsible for converting Markdown text to HTML (found in client/services folder).
      * @param noteService the service for communicating with our server
@@ -136,6 +170,10 @@ public class NotesCtrl {
     public NotesCtrl(MarkdownService markdownService, NoteService noteService) {
         this.markdownService = markdownService;
         this.noteService = noteService;
+        supportedLanguages.put("en", "English");
+        supportedLanguages.put("nl", "Nederlands");
+        supportedLanguages.put("de", "Deutsch");
+        supportedLanguages.put("pl", "Polski");
     }
 
     @Inject
@@ -171,6 +209,12 @@ public class NotesCtrl {
      */
     public void initialize() throws Exception {
         // Error box can't be edited
+
+        Platform.runLater(() -> {
+            initializeLanguageSupport();
+        });
+
+        // Error box can't be edited this way
         errorBox.setEditable(false);
 
         // Add a KeyEvent filter to capture global key presses
@@ -252,12 +296,15 @@ public class NotesCtrl {
 
         // Add a listener to update currentNote when selection changes
         notesList.getSelectionModel().selectedItemProperty().addListener((observable, oldSelection, newSelection) -> {
+            if (currentNote != null) {
+                this.saveNote();
+            }
             currentNote = newSelection;
             if (currentNote != null) {
                 titleField.setText(currentNote.getTitle()); // Populate the title
                 contentArea.setText(currentNote.getContent()); // Populate the content
                 contentArea.setEditable(true);
-                titleField.setEditable(false);
+                titleField.setEditable(true);
 
                 //
                 showMedia(currentNote);
@@ -290,6 +337,14 @@ public class NotesCtrl {
                 protected void updateItem(BasicNote item, boolean empty) {
                     super.updateItem(item, empty);
                     setText(empty ? null : item.getTitle());
+
+                    if (isSelected()) {
+                        setTextFill(Color.WHITE); // White text for selected items
+                        setStyle("-fx-background-color: #b4b4b4;"); // Optional: set background color for selection
+                    } else {
+                        setTextFill(Color.BLACK); // Default text color
+                        setStyle("-fx-background-color: transparent;"); // Reset background
+                    }
                 }
             };
 
@@ -354,6 +409,9 @@ public class NotesCtrl {
         for(BasicNote note : noteService.getAllNotes() ){
             System.out.println(note.getIdOfCollection());
         }
+
+        //FileEntity show options on right click.
+        setupMediaContextMenu();
 
     }
 
@@ -497,6 +555,105 @@ public class NotesCtrl {
 
     }
 
+    /**
+     * Initializes language support by loading the saved language preference
+     * and setting up the language selection menu.
+     * This method applies the saved language to the UI
+     * and retrieves the saved language code from system preferences.
+     */
+    private void initializeLanguageSupport() {
+        String savedLanguage = prefs.get(LANGUAGE_KEY, "en");
+        System.out.println("Loaded saved language: " + savedLanguage);
+
+        setupLanguageMenu();
+        setLanguage(savedLanguage);
+    }
+
+    /**
+     * Sets up the language selection menu with supported languages and their flags.
+     * Creates a menu item for each supported language
+     * with the corresponding flag icon.
+     * Handles missing flag elements with try-catch blocks.
+     */
+    private void setupLanguageMenu() {
+        supportedLanguages.forEach((code, name) -> {
+            MenuItem item = new MenuItem(name);
+            try {
+                String imagePath = "/client/scenes/flags/" + code + ".png";
+                Image flagImage = new Image(getClass().getResourceAsStream(imagePath));
+                if(flagImage.isError()) {
+                    System.err.println("Error loading flag image for " + code);
+                }
+                ImageView flag = new ImageView(flagImage);
+                flag.setFitHeight(16);
+                flag.setFitWidth(24);
+                item.setGraphic(flag);
+                item.setOnAction(event -> setLanguage(code));
+                languageButton.getItems().add(item);
+            } catch (Exception e) {
+                System.err.println("Could not load flag for " + code + ": " + e.getMessage());
+                item.setOnAction(event -> setLanguage(code));
+                languageButton.getItems().add(item);
+            }
+
+        });
+
+        try {
+            String currentLang = prefs.get(LANGUAGE_KEY, "en");
+            String imagePath = "/client/scenes/flags/" + currentLang + ".png";
+            Image flagImage = new Image(getClass().getResourceAsStream(imagePath));
+            ImageView currentFlag = new ImageView(flagImage);
+            currentFlag.setFitHeight(16);
+            currentFlag.setFitWidth(24);
+            languageButton.setGraphic(currentFlag);
+        } catch (Exception e) {
+            System.err.println("Could not load initial flag: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Changes the application's current language and updates
+     * the UI elements accordingly.
+     * Saves the selected language preference.
+     * Loads the resource bundle for the new language.
+     * Updates the language button's flag icon
+     * @param languageCode the ISO (International Organization for Standardization)
+     *                     language code to switch to
+     */
+    private void setLanguage(String  languageCode) {
+        prefs.put(LANGUAGE_KEY, languageCode);
+
+        Locale locale = new Locale(languageCode);
+        bundle = ResourceBundle.getBundle("client.scenes.lang.strings", locale);
+
+        ImageView flag = new ImageView(new Image(getClass().getResourceAsStream("/client/scenes/flags/" + languageCode + ".png")));
+        flag.setFitHeight(16);
+        flag.setFitWidth(24);
+        languageButton.setGraphic(flag);
+
+        updateUILanguage();
+    }
+
+    /**
+     * Updates all UI elements with translated text from
+     * the current language bundle.
+     */
+    private void updateUILanguage() {
+        searchButton.setText(bundle.getString("button.search"));
+        searchBar.setPromptText(bundle.getString("search.placeholder"));
+        showErrorsButton.setText(bundle.getString("button.showErrors"));
+        showErrors();
+
+        Button searchButton = (Button) searchBar.getScene().lookup("#searchButton");
+        if(searchButton != null) {
+            searchButton.setText(bundle.getString("button.search"));
+        }
+
+        if(currentNote == null) {
+            contentArea.setText(bundle.getString("textArea.placeholder"));
+        }
+    }
+
     private void setupContextMenu() {
         notesList.setOnMousePressed(event -> {
             if (event.isSecondaryButtonDown() && notesList.getSelectionModel().getSelectedItem() != null) {
@@ -511,6 +668,7 @@ public class NotesCtrl {
         });
     }
 
+    @FXML
     private void renameSelectedNote() {
         try {
             // Load the FXML
@@ -518,8 +676,8 @@ public class NotesCtrl {
             Parent root = loader.load();
 
             // Get the selected note
-            BasicNote selectedNote = notesList.getSelectionModel().getSelectedItem();
-            if (selectedNote == null) return;
+            if (currentNote == null)
+                return;
 
             // Set up the stage
             Stage stage = new Stage();
@@ -529,10 +687,12 @@ public class NotesCtrl {
 
             // Initialize the controller with the note, stage, and full list of notes
             RenameNote controller = loader.getController();
-            controller.initialize(selectedNote, stage, notesList.getItems());
+            controller.initialize(currentNote, stage, notesList.getItems());
 
             // Show the stage
             stage.showAndWait();
+
+            saveNote();
 
             // Refresh the list after renaming
             notesList.refresh();
@@ -630,8 +790,11 @@ public class NotesCtrl {
         }
     }
 
-    void saveNote() {
-        if (currentNote == null) return;
+    public void saveNote() {
+        if (this.nosaving)
+            return;
+        if (currentNote == null)
+            return;
 
         try {
             // Update the current note on the server
@@ -649,24 +812,83 @@ public class NotesCtrl {
     }
 
     @FXML
-    public void deleteNote() {
+    public void deleteNotePopup() {
         if (currentNote == null) {
             showErrorPopup("Error", "Please select a note to delete.");
             return;
         }
+//        Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
+//        confirmAlert.setTitle("Deletion confirmation");
+//        confirmAlert.setContentText("Are you sure you want to delete the selected note (titled: "+currentNote.getTitle()+")?");
+//        Optional<ButtonType> confirmRes = confirmAlert.showAndWait();
+//        if (confirmRes.isEmpty() || confirmRes.get() != ButtonType.OK) {
+//            return;
+//        }
+
+        Stage stage;
+        Parent root = null;
+
+        stage = new Stage();
 
         try {
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("DeleteNote.fxml"));
+            root = loader.load();
+
+            // Get the controller for the pop-up
+            DeleteNote deleteNoteCtrl = loader.getController();
+
+            // Pass a reference to this controller
+            deleteNoteCtrl.setControllers(this, noteService);
+
+        } catch (IOException e) {
+            // Handle the case where the FXML file could not be loaded
+            showErrorPopup("Loading Error", "Error Loading FXML file: " + e.getMessage());
+            return;
+        } catch (NullPointerException e) {
+            // Handle the case where the FXML file could not be found (null resource)
+            showErrorPopup("File not found", "FXML file not found:" + e.getMessage());
+            return;
+        }
+
+        stage.setScene(new Scene(root));
+
+        // logo of the app
+        try {
+            stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
+        } catch (NullPointerException e) {
+            showErrorPopup("Icon Error", "App icon not found:" + e.getMessage());
+        }
+        stage.setTitle("Delete Note"); // title of the pop-up scene
+        stage.setResizable(false); // makes the pop-up window to not change size
+
+        stage.initModality(Modality.APPLICATION_MODAL); //this makes it a pop-up
+        stage.initOwner(newNote.getScene().getWindow()); // newNote button was the owner of this action
+        stage.showAndWait(); // waits - takes control of the application until we dismiss it
+
+    }
+
+    @FXML
+    public void deleteNote(){
+        try {
             noteService.deleteNote(currentNote); // Delete from backend
-            notesList.getItems().remove(currentNote); // Remove from ListView
             contentArea.clear(); // Clear the content
             titleField.clear(); // Clear the title field (if added)
+            contentArea.setEditable(false);
             currentNote = null; // Reset the current note
-            mediaBox.setText("");
-            showInfoPopup("Success", "Note deleted successfully.");
+            notesList.getItems().remove(currentNote); // Remove from ListView
+            notesList.getItems().clear();
+            notesList.getItems().addAll(noteService.getAllNotes());
+            if (!notesList.getItems().isEmpty()) {
+                notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
+            }
+            //showInfoPopup("Success", "Note deleted successfully.");
         } catch (Exception e) {
             showErrorPopup("Error", "Failed to delete note: " + e.getMessage());
         }
     }
+
+
 
 
     @FXML
@@ -741,19 +963,110 @@ public class NotesCtrl {
         return this.mediaList;
     }
 
+    /**
+     * Populates the mediaBox ListView with all media file entities associated with the given note.
+     *
+     * @param note The note whose media file entities are to be displayed.
+     */
     public void showMedia(BasicNote note) {
-        String result = "";
-        for(String fileName : note.fileNames()) {
-            result += fileName + '\n';
+        if (note == null || note.getFileEntityList() == null) {
+            mediaBox.setItems(FXCollections.observableArrayList()); // Clear the list if the note is null or has no media
+            return;
         }
 
-        mediaBox.setText(result);
+        // Extract file names from the fileEntityList of the note
+        List<String> mediaFileNames = note.getFileEntityList()
+                .stream()
+                .map(FileEntity::getName) // Assuming FileEntity has a getFileName() method
+                .collect(Collectors.toList());
+
+        // Populate the ListView with the file names
+        mediaBox.setItems(FXCollections.observableArrayList(mediaFileNames));
     }
 
     public String fileNameTrimmer(String name) {
         File file = new File(name);
         String fileName = file.getName();
         return fileName;
+    }
+
+    /**
+     * Adds a context menu to the mediaBox ListView to allow users to rename, delete, or download files.
+     */
+    public void setupMediaContextMenu() {
+        // Create the context menu
+        ContextMenu contextMenu = new ContextMenu();
+
+        // Create menu items for the context menu
+        MenuItem renameItem = new MenuItem("Rename");
+        MenuItem deleteItem = new MenuItem("Delete");
+        MenuItem downloadItem = new MenuItem("Download");
+
+        // Add menu items to the context menu
+        contextMenu.getItems().addAll(renameItem, deleteItem, downloadItem);
+
+        // Set an event handler for right-clicks on the ListView
+        mediaBox.setCellFactory(lv -> {
+            ListCell<String> cell = new ListCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty ? null : item);
+                }
+            };
+
+            // Add the context menu to each cell
+            cell.setOnContextMenuRequested(event -> {
+                if (!cell.isEmpty()) {
+                    contextMenu.show(cell, event.getScreenX(), event.getScreenY());
+                }
+            });
+
+            cell.setOnMouseClicked(event -> {
+                // Define what happens when the user right-clicks
+                System.out.println("Right-click action triggered!");
+            });
+
+            return cell;
+        });
+
+        // Handle the "Rename" action
+        renameItem.setOnAction(event -> {
+            String selectedFile = (String) mediaBox.getSelectionModel().getSelectedItem();
+            if (selectedFile != null) {
+                renameFile(selectedFile);
+            }
+        });
+
+        // Handle the "Delete" action
+        deleteItem.setOnAction(event -> {
+            String selectedFile = (String) mediaBox.getSelectionModel().getSelectedItem();
+            if (selectedFile != null) {
+                deleteFile(selectedFile);
+            }
+        });
+
+        // Handle the "Download" action
+        downloadItem.setOnAction(event -> {
+            String selectedFile = (String) mediaBox.getSelectionModel().getSelectedItem();
+            if (selectedFile != null) {
+                downloadFile(selectedFile);
+            }
+        });
+
+    }
+
+    private void showAddLinkDialog() {
+    }
+
+    private void deleteFile(String selectedFile) {
+    }
+
+    private void downloadFile(String selectedFile) {
+
+    }
+
+    private void renameFile(String selectedFile) {
     }
 
     /**
@@ -769,10 +1082,15 @@ public class NotesCtrl {
     }
 
     /**
-     * this method checks every row that is written in the text area
+     * this method checks each row that is written in the text area
+     * for Markdown formatting errors and proper syntax
      * and returns the error(s) for said row
-     * and adds these to an
-     * @return arrayList that will be returned to be used in showErrors
+     * Each error message is localized using the current language bundle.
+     * to be used in showErrors
+     *
+     * @return an ArrayList of String error messages, where each message includes
+     *         the line number and a description of the formatting error.
+     *         Returns and empty list if no errors are found.
      */
     public List<String> getErrors() {
         List<String> errors = new ArrayList<>();
@@ -786,33 +1104,33 @@ public class NotesCtrl {
             String line = textAreaScanner.nextLine();
             if(!line.isBlank()) {
                 if (!onlyHashtags(line) && !spaceAfterHashtag(line)) {
-                    errors.add("Line " + (index + 1) + ": Consider adding a space after the #");
+                    errors.add(String.format(bundle.getString("error.noSpaceHashtag"), index + 1));
                 }
                 if (!spaceAfterHyphen(line)) {
-                    errors.add("Line " + (index + 1) + ": Consider adding a space after the -");
+                    errors.add(String.format(bundle.getString("error.noSpaceHyphen"), index + 1));
                 }
                 if (!spaceAfterStar(line) && !symbolClosedCorrectly(line, '*')) {
-                    errors.add("Line " + (index + 1) + ": Consider adding a space after the *");
+                    errors.add(String.format(bundle.getString("error.noSpaceStar"), index + 1));
                 }
                 if (!spaceAfterNumberList(line)) {
-                    errors.add("Line " + (index + 1) + ": Consider adding a space after the number");
+                    errors.add(String.format(bundle.getString("error.noSpaceNumber"), index + 1));
                 }
                 if (onlyHashtags(line)) {
-                    errors.add("Line " + (index + 1) + ": Unfinished header");
+                    errors.add(String.format(bundle.getString("error.unfinishedHeader"), index + 1));
                 }
                 if(!underlinesSpacedCorrectly(line)) {
-                    errors.add("Line " + (index + 1) + ": No whitespace before or after the underscores");
+                    errors.add(String.format(bundle.getString("error.noWhitespace"), index + 1));
                 }
                 if(!symbolClosedCorrectly(line, '*')) {
-                    errors.add("Line " + (index + 1) + ": Stars not placed correctly");
+                    errors.add(String.format(bundle.getString("error.starPlacement"), index + 1));
                 }
                 if(!symbolClosedCorrectly(line, '_')) {
-                    errors.add("Line " + (index + 1) + ": Underscores not placed correctly");
+                    errors.add(String.format(bundle.getString("error.underscorePlacement"), index + 1));
                 }
             }
             // Check for missing space between paragraphs
             if (!spaceBetweenParagraphs(line, lastLine) && index != 0) {
-                errors.add("Line " + (index + 1) + ": Consider leaving an empty line above to initiate a new paragraph");
+                errors.add(String.format(bundle.getString("error.spaceParagraph"), index + 1));;
             }
             index++;
             lastLine = line;
@@ -1084,6 +1402,8 @@ public class NotesCtrl {
     public void addNoteToList(BasicNote note) {
         try {
             notesList.getItems().add(noteService.createNote(note));
+            notesList.getSelectionModel().select(note); //Selects the note that was just created
+
         } catch (Exception e) {
             showErrorPopup("Adding error","Failed to add note to list" + e.getMessage());
         }
@@ -1726,4 +2046,24 @@ public class NotesCtrl {
             showErrorPopup("Error", "Failed to load collection: " + e.getMessage());
         }
     }
+
+    /**
+     * Clears the noteList and reloads the notes from the server
+     */
+    @FXML
+    public void reloadNotesFromServer() {
+        try {
+            this.nosaving = true;
+            notesList.getItems().clear();
+            this.nosaving = false;
+            notesList.getItems().addAll(noteService.getAllNotes());
+            if (!notesList.getItems().isEmpty()) {
+                notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
+            }
+        } catch (Exception e) {
+            showErrorPopup("Error refreshing notes", "An error occurred while reloading the notes\n"+e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
 }

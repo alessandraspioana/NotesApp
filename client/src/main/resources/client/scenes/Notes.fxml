@@ -5,12 +5,16 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.MenuButton?>
 <?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.effect.InnerShadow?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.web.WebView?>
 
@@ -35,25 +39,39 @@
 
             <!-- Center Section: Note Editing -->
             <BorderPane minWidth="400.0">
-               <top>
-                  <TextField fx:id="titleField" prefHeight="30.0" promptText="Enter note title" styleClass="note-title-section" />
-               </top>
                <center>
                   <TextArea fx:id="contentArea" prefHeight="200.0" promptText="Enter note content" />
                </center>
+
                <bottom>
                   <BorderPane prefHeight="70.0" styleClass="embedded-pane">
-                     <left>
-                        <Label text="Added files:" />
-                     </left>
-                     <center>
-                        <TextArea fx:id="mediaBox" prefHeight="42.0" styleClass="error-box-text-area" />
-                     </center>
                      <right>
                         <Button fx:id="addMedia" mnemonicParsing="false" onAction="#addMedia" prefHeight="15.0" prefWidth="40.0" text="+" />
                      </right>
+                     <center>
+                        <ListView fx:id="mediaBox" prefHeight="200.0" prefWidth="200.0" BorderPane.alignment="CENTER" />
+                     </center>
+                     <top>
+                        <Label text="Added files:" BorderPane.alignment="CENTER" />
+                     </top>
                   </BorderPane>
                </bottom>
+
+               <top>
+                  <GridPane BorderPane.alignment="CENTER">
+                    <columnConstraints>
+                      <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                      <ColumnConstraints hgrow="SOMETIMES" maxWidth="-Infinity" />
+                    </columnConstraints>
+                    <rowConstraints>
+                      <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+                    </rowConstraints>
+                     <children>
+                        <TextField fx:id="titleField" prefHeight="30.0" promptText="Enter note title" styleClass="note-title-section" />
+                        <Button mnemonicParsing="false" onAction="#renameSelectedNote" text="Rename" GridPane.columnIndex="1" />
+                     </children>
+                  </GridPane>
+               </top>
             </BorderPane>
 
             <!-- Right Section: Markdown Preview -->
@@ -76,13 +94,13 @@
          <children>
             <HBox alignment="CENTER" spacing="10" styleClass="top-HBox">
                <children>
-                  <Button mnemonicParsing="false" onAction="#search" styleClass="top-tab-button" text="Search" />
+                  <Button fx:id="searchButton" mnemonicParsing="false" onAction="#search" styleClass="top-tab-button" text="Search" />
                   <TextField fx:id="searchBar" prefHeight="26.0" promptText="Search notes" styleClass="text-field-search-bar" HBox.hgrow="ALWAYS">
                      <effect>
                         <InnerShadow />
                      </effect>
                   </TextField>
-                  <ComboBox fx:id="collectionsComboBox" onAction="#editCollections" prefWidth="150.0" />
+                  <ComboBox fx:id="collectionsComboBox" onAction="#editCollections" prefWidth="150.0" promptText="Collections" />
                   <Button fx:id="showErrorsButton" mnemonicParsing="false" onAction="#showErrors" styleClass="top-tab-button" text="Suggestions" />
                </children>
             </HBox>
@@ -94,6 +112,7 @@
                      </HBox.margin></Label>
                   <ComboBox fx:id="tagFilter" prefWidth="150.0" promptText="Select Tag" />
                   <Button fx:id="clearTagsButton" mnemonicParsing="false" text="Clear Tags" />
+                  <MenuButton fx:id="languageButton" styleClass="language-button" />
                </children>
                <padding>
                   <Insets bottom="5.0" top="5.0" />

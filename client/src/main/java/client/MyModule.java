@@ -18,9 +18,12 @@ package client;
 import client.services.MarkdownService;
 import com.google.inject.Binder;
 import com.google.inject.Module;
+import com.google.inject.Provides;
 import com.google.inject.Scopes;
 
 import client.scenes.MainCtrl;
+
+import java.net.http.HttpClient;
 
 public class MyModule implements Module {
 
@@ -38,4 +41,10 @@ public class MyModule implements Module {
         binder.bind(MarkdownService.class).in(Scopes.SINGLETON); // Register MarkdownService
 
     }
+
+    @Provides
+    HttpClient getClient() {
+        return HttpClient.newHttpClient();
+    }
+
 }

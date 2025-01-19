@@ -1,5 +1,6 @@
 package client.scenes;
 
+import client.services.NoteService;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -19,6 +20,14 @@ public class DeleteNote {
     @FXML
     private Button deleteButton;
 
+    private NotesCtrl notesCtrl;
+    private NoteService noteService;
+
+    public void setControllers(NotesCtrl notesCtrl, NoteService noteService) {
+        this.notesCtrl = notesCtrl;
+        this.noteService = noteService;
+    }
+
     // Action for the Cancel button
     @FXML
     private void onCancel(ActionEvent event) {
@@ -31,6 +40,8 @@ public class DeleteNote {
     @FXML
     private void onDelete(ActionEvent event) {
         deletionConfirmed = true;
+
+        notesCtrl.deleteNote();
 
         // Close the confirmation window
         Stage stage = (Stage) deleteButton.getScene().getWindow();
