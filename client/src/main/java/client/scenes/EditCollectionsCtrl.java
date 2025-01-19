@@ -1,6 +1,7 @@
 package client.scenes;
 
 import client.services.NoteService;
+import commons.BasicNote;
 import commons.Collection;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -43,7 +44,7 @@ public class EditCollectionsCtrl {
     private Label status;
 
     private NotesCtrl notesCtrl; // Reference to main controller
-    private NoteService noteService = new NoteService();
+    private NoteService noteService;
 
     /**
      * Sets the reference to the main NotesCtrl controller.
@@ -71,36 +72,62 @@ public class EditCollectionsCtrl {
         });
 
         //Populate the listview with the existing collections
-        try {
-            // Fetch all existing collections using the NoteService
-            List<Collection> existingCollections = noteService.getAllCollections();
+        repopulateListViewWithExistingCollections();
 
+        // Set the fields(title, server, collection) with the selected collection's details
+        populateFieldsWithCollectionDetails();
 
-            // Add the collections to the ListView
-            collectionsList.getItems().addAll(existingCollections);
-
-
-            // Set a custom cell factory to display collection titles in the ListView
-            collectionsList.setCellFactory(param -> new ListCell<>() {
-                @Override
-                protected void updateItem(Collection collection, boolean empty) {
-                    super.updateItem(collection, empty);
-                    if (empty || collection == null) {
-                        setText(null);
-                    } else {
-                        setText(collection.getTitle()); // Display the title of the collection
-                    }
-                }
-            });
-
-
-        } catch (Exception e) {
-            // Handle exceptions (e.g., failed to fetch collections)
-            System.err.println("Failed to populate collections: " + e.getMessage());
-            e.printStackTrace();
-        }
+        //Update the collection fields("collection) in real time as the user is making changes to the title
+        updateCollectionFieldsInRealTime();
 
     }
+
+    @FXML
+    private void saveCollectionChanges() throws Exception {
+        Collection selectedCollection = collectionsList.getSelectionModel().getSelectedItem();
+
+        if (selectedCollection == null) {
+            return;
+        }
+
+        String newTitle = title.getText();
+
+        if (newTitle.isEmpty()) {
+            notesCtrl.showErrorPopup("Save Error", "Title cannot be empty.");
+            return;
+        }
+
+        if(newTitle.equals(selectedCollection.getTitle())){
+            return;
+        }
+
+        // Check for duplicate titles using noteService
+        List<Collection> existingCollections = noteService.getAllCollections(); // Fetch all collections
+        boolean isDuplicate = existingCollections.stream()
+                .anyMatch(coll -> coll.getTitle().equalsIgnoreCase(newTitle));
+
+        if (isDuplicate) {
+            status.setText("Collection title already exists");
+            return;
+        }
+
+        // Add the collection to the combo box in NotesCtrl
+        notesCtrl.modifyCollectionToComboBox(selectedCollection, newTitle);
+
+        selectedCollection.setTitle(newTitle);
+
+        try {
+            noteService.updateCollectionTitle(selectedCollection);
+
+            status.setText("Collection saved successfully!");
+            status.setVisible(true);
+        } catch (Exception e) {
+            notesCtrl.showErrorPopup("Save Error", "Failed to save collection: " + e.getMessage());
+        }
+
+        collectionsList.refresh();
+    }
+
 
     /**
      * Handles the creation of a new collection.
@@ -138,12 +165,9 @@ public class EditCollectionsCtrl {
         }
 
         String statusStr = noteService.getCollectionStatus(collection.getText());
-        if (!statusStr.equals("Name available")) {
-            status.setText(statusStr);
-            status.setVisible(true);
-            status.setWrapText(true);
-            return;
-        }
+        status.setText(statusStr);
+        status.setVisible(true);
+        status.setWrapText(true);
 
         // Create a new Collection object
         Collection newCollection = new Collection();
@@ -179,11 +203,19 @@ public class EditCollectionsCtrl {
      * If an error occurs during the deletion process, it displays an error popup.
      * </p>
      */
-    public void deleteCollection() {
+    @FXML
+    private void deleteCollection() throws Exception {
         // Get the selected collection from the ListView
         Collection selectedCollection = collectionsList.getSelectionModel().getSelectedItem();
+        boolean collectionContainsNotes = false;
 
-        if (selectedCollection != null) {
+        for(BasicNote note : noteService.getAllNotes()){
+            if (note.getIdOfCollection().equals(selectedCollection.getID())) {
+                collectionContainsNotes = true;
+                break;
+            }
+        }
+        if (selectedCollection != null && !collectionContainsNotes) {
             try {
                 // Call the service to delete the collection from the server
                 noteService.deleteCollectionById(selectedCollection.getID());
@@ -201,6 +233,95 @@ public class EditCollectionsCtrl {
                 // Handle any errors during deletion
                 notesCtrl.showErrorPopup("Delete Error", "Failed to delete the collection: " + e.getMessage());
             }
+        } else{
+            status.setText("Collection contains notes and can not be deleted");
         }
+    }
+
+
+    /**
+     * Populates the ListView with existing collections fetched from the NoteService.
+     * <p>
+     * This method retrieves a list of collections using the NoteService and adds them to the ListView.
+     * Each collection is displayed with its title using a custom cell factory. If an error occurs during
+     * fetching, it is logged to the console.
+     * </p>
+     */
+    private void repopulateListViewWithExistingCollections(){
+
+        //Populate the listview with the existing collections
+        try {
+            // Fetch all existing collections using the NoteService
+            List<Collection> existingCollections = noteService.getAllCollections();
+
+            // Add the collections to the ListView
+            collectionsList.getItems().addAll(existingCollections);
+
+            // Set a custom cell factory to display collection titles in the ListView
+            collectionsList.setCellFactory(param -> new ListCell<>() {
+                @Override
+                protected void updateItem(Collection collection, boolean empty) {
+                    super.updateItem(collection, empty);
+                    if (empty || collection == null) {
+                        setText(null);
+                    } else {
+                        setText(collection.getTitle()); // Display the title of the collection
+                    }
+                }
+            });
+
+
+        } catch (Exception e) {
+            // Handle exceptions (e.g., failed to fetch collections)
+            System.err.println("Failed to populate collections: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * Updates the collection-related fields in real-time as the user modifies the title field.
+     * <p>
+     * This method adds a listener to the title field that listens for text changes. When the text changes:
+     * <ul>
+     *     <li>The collection field is updated to a lowercase, hyphenated version of the title.</li>
+     *     <li>The server field is updated with a default URL if the title is non-empty, or cleared if empty.</li>
+     * </ul>
+     */
+    private void updateCollectionFieldsInRealTime(){
+        title.textProperty().addListener((observable, oldValue, newValue) -> {
+            // Convert the title to lowercase and replace spaces with hyphens
+            collection.setText(newValue.toLowerCase().replace(" ", "-"));
+            if (!newValue.isEmpty()) {
+                server.setText("http://localhost:8080/");
+            } else {
+                server.setText("");
+            }
+        });
+    }
+
+
+    /**
+     * Populates the input fields with the details of the selected collection from the ListView.
+     * <p>
+     * This method adds a listener to the ListView's selection model. When a new collection is selected:
+     * <ul>
+     *     <li>The title field is updated with the selected collection's title.</li>
+     *     <li>The server field is set with a default URL.</li>
+     *     <li>The collection field is updated with a lowercase, hyphenated version of the collection title.</li>
+     * </ul>
+     * </p>
+     */
+    private void populateFieldsWithCollectionDetails() {
+
+        collectionsList.getSelectionModel().selectedItemProperty().addListener((obs, oldSelection, newSelection) -> {
+
+            if (newSelection != null) {
+                // Set the fields with the selected collection's details
+                title.setText(newSelection.getTitle());
+                server.setText("http://localhost:8080/");
+                collection.setText(newSelection.getTitle().toLowerCase().replace(" ", "-"));
+
+            }
+        });
     }
 }

@@ -11,7 +11,6 @@ import javafx.application.Platform;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -60,6 +59,11 @@ public class NotesCtrl {
     private static final String LANGUAGE_KEY = "app_language";
     private ResourceBundle bundle;
 
+
+    /**
+     * A variable that can be used to (temporarily) disable saving
+     */
+    private boolean nosaving = false;
 
     @FXML
     private TextField titleField;
@@ -131,7 +135,7 @@ public class NotesCtrl {
      * The button used to choose which tag.
      */
     @FXML
-    ComboBox tagFilter;
+    private ComboBox tagFilter;
 
     /**
      * The button used to clear tags./
@@ -192,7 +196,7 @@ public class NotesCtrl {
      * Initializes the controller by setting up a listener for the {@link TextArea} and rendering
      * an initial empty state in the {@link WebView}.
      */
-    public void initialize() {
+    public void initialize() throws Exception {
         // Error box can't be edited
 
         Platform.runLater(() -> {
@@ -253,12 +257,15 @@ public class NotesCtrl {
 
         // Add a listener to update currentNote when selection changes
         notesList.getSelectionModel().selectedItemProperty().addListener((observable, oldSelection, newSelection) -> {
+            if (currentNote != null) {
+                this.saveNote();
+            }
             currentNote = newSelection;
             if (currentNote != null) {
                 titleField.setText(currentNote.getTitle()); // Populate the title
                 contentArea.setText(currentNote.getContent()); // Populate the content
                 contentArea.setEditable(true);
-                titleField.setEditable(false);
+                titleField.setEditable(true);
 
                 //
                 showMedia(currentNote);
@@ -336,38 +343,59 @@ public class NotesCtrl {
             return cell;
         });
 
-        // Load notes from the service
-        try {
-            notesList.getItems().addAll(noteService.getAllNotes());
-            if (!notesList.getItems().isEmpty()) {
-                notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
-            }
-        } catch (Exception e) {
-            showErrorPopup("Error loading notes", "Could not load notes from server: " + e.getMessage());
-        }
-
-
         /* Set initial combobox values*/
 
         //Populate the combobox with the existing collections
-        try {
-            // Fetch the list of collections from the backend
-            List<Collection> collections = noteService.getAllCollections();
+         loadCollectionsToComboBox();
 
-            // Convert the list of collections to a list of collection titles
-            List<String> collectionTitles = collections.stream()
-                    .map(Collection::getTitle) // Extract the title from each collection
-                    .collect(Collectors.toList());
+        // Load notes from the service
+        loadNotesToList();
 
-            collectionTitles.add("Edit Collections");
-            collectionTitles.add("All");
-            // Set the items in the ComboBox
-            collectionsComboBox.setItems(FXCollections.observableList(collectionTitles));
-        } catch (Exception e) {
-            e.printStackTrace();
+        // Listener to save the selected combobox item when the user changes it
+        collectionsComboBox.valueProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue != null) {
+                saveSelectedCollection(newValue);  // Save selected collection
+                loadNotesToList();
+            }
+        });
+
+        for(BasicNote note : noteService.getAllNotes() ){
+            System.out.println(note.getIdOfCollection());
         }
 
     }
+
+    /**
+     * Loads notes into the list view based on the selected collection from the ComboBox.
+     * If "All" is selected, all notes are displayed. Otherwise, only notes belonging
+     * to the selected collection are shown. Automatically selects the first note if available.
+     */
+    public void loadNotesToList() {
+        try {
+            // Fetch all notes
+            List<BasicNote> allNotes = noteService.getAllNotes();
+
+            // Determine which notes to load based on the selected collection
+            List<BasicNote> filteredNotes = (getCollectionFromCombobox() == null)
+                    ? allNotes // Show all notes if no specific collection is selected
+                    : allNotes.stream()
+                    .filter(note -> note.getIdOfCollection().equals(getCollectionFromCombobox().getID()))
+                    .collect(Collectors.toList());
+
+            // Populate the list view
+            notesList.getItems().setAll(filteredNotes);
+
+            // Automatically select the first note if the list is not empty
+            if (!notesList.getItems().isEmpty()) {
+                notesList.getSelectionModel().selectFirst();
+            }
+        } catch (Exception e) {
+            // Display an error popup if notes cannot be loaded
+            showErrorPopup("Error loading notes", "Could not load notes from server: " + e.getMessage());
+        }
+    }
+
+
 
 
     // Method for clearing Tags
@@ -591,6 +619,7 @@ public class NotesCtrl {
         });
     }
 
+    @FXML
     private void renameSelectedNote() {
         try {
             // Load the FXML
@@ -598,8 +627,8 @@ public class NotesCtrl {
             Parent root = loader.load();
 
             // Get the selected note
-            BasicNote selectedNote = notesList.getSelectionModel().getSelectedItem();
-            if (selectedNote == null) return;
+            if (currentNote == null)
+                return;
 
             // Set up the stage
             Stage stage = new Stage();
@@ -609,10 +638,12 @@ public class NotesCtrl {
 
             // Initialize the controller with the note, stage, and full list of notes
             RenameNote controller = loader.getController();
-            controller.initialize(selectedNote, stage, notesList.getItems());
+            controller.initialize(currentNote, stage, notesList.getItems());
 
             // Show the stage
             stage.showAndWait();
+
+            saveNote();
 
             // Refresh the list after renaming
             notesList.refresh();
@@ -710,8 +741,11 @@ public class NotesCtrl {
         }
     }
 
-    void saveNote() {
-        if (currentNote == null) return;
+    public void saveNote() {
+        if (this.nosaving)
+            return;
+        if (currentNote == null)
+            return;
 
         try {
             // Update the current note on the server
@@ -734,14 +768,26 @@ public class NotesCtrl {
             showErrorPopup("Error", "Please select a note to delete.");
             return;
         }
+        Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmAlert.setTitle("Deletion confirmation");
+        confirmAlert.setContentText("Are you sure you want to delete the selected note (titled: "+currentNote.getTitle()+")?");
+        Optional<ButtonType> confirmRes = confirmAlert.showAndWait();
+        if (confirmRes.isEmpty() || confirmRes.get() != ButtonType.OK) {
+            return;
+        }
 
         try {
             noteService.deleteNote(currentNote); // Delete from backend
-            notesList.getItems().remove(currentNote); // Remove from ListView
             contentArea.clear(); // Clear the content
             titleField.clear(); // Clear the title field (if added)
+            contentArea.setEditable(false);
             currentNote = null; // Reset the current note
-            mediaBox.setText("");
+            notesList.getItems().remove(currentNote); // Remove from ListView
+            notesList.getItems().clear();
+            notesList.getItems().addAll(noteService.getAllNotes());
+            if (!notesList.getItems().isEmpty()) {
+                notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
+            }
             showInfoPopup("Success", "Note deleted successfully.");
         } catch (Exception e) {
             showErrorPopup("Error", "Failed to delete note: " + e.getMessage());
@@ -1203,11 +1249,18 @@ public class NotesCtrl {
 
 
 
-    // TODO Multi-Collections - pop-up window
+    // TODO Multi-Collection methods:
 
     /**
      * Handles the editing of collections when the "Edit Collections" option is selected
      * from the collections combo box. Opens a pop-up window to manage collections.
+     * The pop-up window is modal, preventing interaction with the main application
+     * until it is closed. After the pop-up is closed, the second-to-last selected
+     * collection is restored in the ComboBox.
+     *
+     * <p>This method loads the FXML file for the "EditCollections" view, initializes
+     * the pop-up window, and handles error scenarios related to loading the FXML file
+     * or setting the application icon.</p>
      *
      * @param event the ActionEvent triggered by selecting "Edit Collections" in the combo box
      */
@@ -1256,7 +1309,126 @@ public class NotesCtrl {
             stage.initModality(Modality.APPLICATION_MODAL); // Makes the pop-up modal
             stage.initOwner(newNote.getScene().getWindow()); // Set the owner of the pop-up
             stage.showAndWait(); // Blocks the application until the pop-up is dismissed
+
+            // After closing the pop-up, restore the second-to-last selected collection
+            restoreSecondToLastSelectedCollection();
         }
+    }
+
+
+    /**
+     * Loads the collections from the backend and populates the ComboBox with the titles of those collections.
+     * It also adds custom entries like "All" and "Edit Collections" to the list.
+     * After loading the collection titles, the method restores the last selected collection from user preferences
+     * and sets it as the current selection in the ComboBox.
+     */
+    public void loadCollectionsToComboBox() {
+        try {
+            // Fetch the list of collections from the backend
+            List<Collection> collections = noteService.getAllCollections();
+
+            // Convert the list of collections to a list of collection titles
+            List<String> collectionTitles = collections.stream()
+                    .map(Collection::getTitle) // Extract the title from each collection
+                    .collect(Collectors.toList());
+
+            // Add custom entries like "All" and "Edit Collections"
+            collectionTitles.add("All");
+            collectionTitles.add("Edit Collections");
+
+            // Set the items in the ComboBox
+            collectionsComboBox.setItems(FXCollections.observableList(collectionTitles));
+
+            restoreSelectedCollection();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * Saves the currently selected collection to the user preferences.
+     * It checks if there is a previously selected collection and moves it to the "second-to-last" position.
+     * The current selection is then saved as the "last selected" collection.
+     * This allows for tracking the last and second-to-last selected collections across application sessions.
+     *
+     * @param selectedCollection the collection that has been selected and should be saved as the last selected
+     */
+    public void saveSelectedCollection(String selectedCollection) {
+        Preferences prefs = Preferences.userNodeForPackage(getClass());
+
+        // Get the currently saved last selected collection
+        String lastSelectedCollection = prefs.get("lastSelectedCollection", null);
+
+        // If there's a valid last selected collection, move it to second-to-last
+        if (lastSelectedCollection != null) {
+            prefs.put("secondToLastSelectedCollection", lastSelectedCollection);
+        }
+
+        // Save the current selected collection as the last selected
+        prefs.put("lastSelectedCollection", selectedCollection);
+    }
+
+    /**
+     * Retrieves the last selected collection from user preferences and restores it in the ComboBox.
+     * If there is a valid last selected collection stored in the preferences, it sets it as the current value
+     * of the ComboBox, ensuring the selection is persistent across application sessions.
+     */
+    public void restoreSelectedCollection() {
+        Preferences prefs = Preferences.userNodeForPackage(getClass());
+        String lastSelectedCollection = prefs.get("lastSelectedCollection", null); // Get the saved value
+
+        if (lastSelectedCollection != null) {
+            collectionsComboBox.setValue(lastSelectedCollection);  // Restore the last selected value
+        }
+    }
+
+    /**
+     * Retrieves the second-to-last selected collection from user preferences and restores it in the ComboBox.
+     * If there is a valid second-to-last selected collection stored in the preferences, it sets it as the current
+     * value of the ComboBox, allowing for a fallback option in case the last selection is unavailable.
+     */
+    public void restoreSecondToLastSelectedCollection() {
+        Preferences prefs = Preferences.userNodeForPackage(getClass());
+        String secondToLastSelectedCollection = prefs.get("secondToLastSelectedCollection", null);
+
+        // If there is a valid second-to-last selected item, set it
+        if (secondToLastSelectedCollection != null) {
+            collectionsComboBox.setValue(secondToLastSelectedCollection);  // Restore the second-to-last selected value
+        }
+    }
+
+    /**
+     * Retrieves the collection selected from the combobox.
+     *
+     * This method iterates through all available collections and returns the first
+     * collection whose title matches the selected value in the combobox. If no match
+     * is found or if the combobox value is null or empty, it returns null.
+     *
+     * @return the matching collection, or null if no match is found or an error occurs.
+     */
+    public Collection getCollectionFromCombobox() {
+        try {
+            String selectedValue = collectionsComboBox.getValue();
+
+            if (selectedValue == null || selectedValue.isEmpty()) {
+                return null; // Return null if the combobox value is null or empty
+            }
+
+            // Iterate over the collections and find a match
+            List<Collection> allCollections = noteService.getAllCollections();
+            for (Collection collection : allCollections) {
+                if (Objects.equals(selectedValue, collection.getTitle())) {
+                    return collection; // Return the first matching collection
+                }
+            }
+
+        } catch (Exception e) {
+            // Log the exception and handle it as needed
+            System.err.println("Error fetching collections: " + e.getMessage());
+        }
+
+        return null; // Return null if no match is found or if an exception occurs
     }
 
     /**
@@ -1265,7 +1437,15 @@ public class NotesCtrl {
      * @param collection the collection to add
      */
     public void addCollectionToComboBox(Collection collection) {
-        collectionsComboBox.getItems().add(collection.getTitle());
+        collectionsComboBox.getItems().addFirst(collection.getTitle());
+    }
+
+    public void modifyCollectionToComboBox(Collection selectedCollection, String newTitle) {
+        // Find and remove the old title from the ComboBox
+        collectionsComboBox.getItems().remove(selectedCollection.getTitle());
+
+        // Add the new title to the ComboBox
+        collectionsComboBox.getItems().addFirst(newTitle);
     }
 
     /**
@@ -1289,4 +1469,24 @@ public class NotesCtrl {
             showErrorPopup("Deletion error", "Failed to delete collection from list: " + e.getMessage());
         }
     }
+
+    /**
+     * Clears the noteList and reloads the notes from the server
+     */
+    @FXML
+    public void reloadNotesFromServer() {
+        try {
+            this.nosaving = true;
+            notesList.getItems().clear();
+            this.nosaving = false;
+            notesList.getItems().addAll(noteService.getAllNotes());
+            if (!notesList.getItems().isEmpty()) {
+                notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
+            }
+        } catch (Exception e) {
+            showErrorPopup("Error refreshing notes", "An error occurred while reloading the notes\n"+e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
 }

@@ -10,13 +10,99 @@
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.effect.InnerShadow?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<<<<<<< client/src/main/resources/client/scenes/Notes.fxml
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.web.WebView?>
 
 <BorderPane prefHeight="450.0" prefWidth="800.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.NotesCtrl">
+
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.web.WebView?>
+
+<BorderPane xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.NotesCtrl">
+   <center>
+      <SplitPane dividerPositions="0.158, 0.652" prefHeight="400.0" prefWidth="900.0">
+         <items>
+            <!-- Left Section: Notes List -->
+            <BorderPane maxWidth="350.0" minWidth="145.0">
+               <center>
+                  <ListView fx:id="notesList" BorderPane.alignment="CENTER" />
+               </center>
+               <bottom>
+                  <HBox alignment="CENTER" prefHeight="50.0" spacing="10" styleClass="buttons-HBox" BorderPane.alignment="CENTER">
+                     <children>
+                        <Button fx:id="newNote" mnemonicParsing="false" onAction="#createNotePopUp" prefHeight="15.0" prefWidth="35.0" text="+" />
+                        <Button mnemonicParsing="false" onAction="#reloadNotesFromServer">
+                           <graphic>
+                              <ImageView fitHeight="15.0" fitWidth="26.0" pickOnBounds="true" preserveRatio="true">
+                                 <image>
+                                    <Image url="@refresh.png" />
+                                 </image>
+                              </ImageView>
+                           </graphic>
+                        </Button>
+                        <Button fx:id="deleteNote" mnemonicParsing="false" onAction="#deleteNote" prefHeight="15.0" prefWidth="35.0" text="-" />
+                     </children>
+                  </HBox>
+               </bottom>
+            </BorderPane>
+
+            <!-- Center Section: Note Editing -->
+            <BorderPane minWidth="400.0">
+               <center>
+                  <TextArea fx:id="contentArea" prefHeight="200.0" promptText="Enter note content" />
+               </center>
+               <bottom>
+                  <BorderPane prefHeight="70.0" styleClass="embedded-pane">
+                     <left>
+                        <Label text="Added files:" />
+                     </left>
+                     <center>
+                        <TextArea fx:id="mediaBox" prefHeight="42.0" styleClass="error-box-text-area" />
+                     </center>
+                     <right>
+                        <Button fx:id="addMedia" mnemonicParsing="false" onAction="#addMedia" prefHeight="15.0" prefWidth="40.0" text="+" />
+                     </right>
+                  </BorderPane>
+               </bottom>
+               <top>
+                  <GridPane BorderPane.alignment="CENTER">
+                    <columnConstraints>
+                      <ColumnConstraints hgrow="SOMETIMES" />
+                      <ColumnConstraints hgrow="SOMETIMES" maxWidth="-Infinity" />
+                    </columnConstraints>
+                    <rowConstraints>
+                      <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+                    </rowConstraints>
+                     <children>
+                        <TextField fx:id="titleField" prefHeight="30.0" promptText="Enter note title" styleClass="note-title-section" />
+                        <Button mnemonicParsing="false" onAction="#renameSelectedNote" prefHeight="30.0" text="Rename" GridPane.columnIndex="1" />
+                     </children>
+                  </GridPane>
+               </top>
+            </BorderPane>
+
+            <!-- Right Section: Markdown Preview -->
+            <BorderPane minWidth="200.0" styleClass="web-view-wrap">
+               <center>
+                  <WebView fx:id="webView" prefHeight="250.0" prefWidth="200.0" />
+               </center>
+               <bottom>
+                  <TextArea fx:id="errorBox" prefHeight="70.0" styleClass="error-box-text-area" />
+               </bottom>
+            </BorderPane>
+         </items>
+      </SplitPane>
+   </center>
+
    <top>
       <VBox BorderPane.alignment="CENTER">
          <children>
@@ -31,7 +117,7 @@
                         <InnerShadow />
                      </effect>
                   </TextField>
-                  <ComboBox fx:id="collectionsComboBox" onAction="#editCollections" prefWidth="150.0" promptText="Collections" />
+                  <ComboBox fx:id="collectionsComboBox" onAction="#editCollections" prefWidth="150.0" />
                   <Button fx:id="showErrorsButton" mnemonicParsing="false" onAction="#showErrors" styleClass="top-tab-button" text="Suggestions" />
                </children>
             </HBox>
