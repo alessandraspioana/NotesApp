@@ -387,4 +387,37 @@ public class NoteService {
         }
     }
 
+    public BasicNote getNoteByTitle(String title) throws Exception {
+        List<BasicNote> allNotes = getAllNotes(); // Ensure getAllNotes() is implemented
+        for (BasicNote note : allNotes) {
+            if (note.getTitle().equals(title)) {
+                return note;
+            }
+        }
+        throw new IllegalArgumentException("Note with title '" + title + "' not found");
+    }
+
+    public List<BasicNote> getNotesForCollection(String collectionTitle) throws Exception {
+        // First, find the collection by title
+        Collection collection = getAllCollections().stream()
+                .filter(c -> c.getTitle().equals(collectionTitle))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Collection not found: " + collectionTitle));
+
+        // Fetch notes for the collection
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(Collection_URL + "/collections/" + collection.getID() + "/notes"))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+        if (response.statusCode() == 200) {
+            BasicNote[] notesArray = objectMapper.readValue(response.body(), BasicNote[].class);
+            return Arrays.asList(notesArray);
+        } else {
+            throw new RuntimeException("Failed to fetch notes: " + response.statusCode());
+        }
+    }
+
 }

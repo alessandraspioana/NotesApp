@@ -176,5 +176,4 @@ public class NoteController {
             return ResponseEntity.ok(saved);
         }).orElseGet(() -> ResponseEntity.notFound().build());
     }
-
 }
