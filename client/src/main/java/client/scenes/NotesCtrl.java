@@ -648,16 +648,21 @@ public class NotesCtrl {
             RenameNote controller = loader.getController();
             controller.initialize(currentNote, stage, notesList.getItems());
 
-            // Show the stage
             stage.showAndWait();
 
-            saveNote();
+            // Update the header titleField to reflect the renamed note
+            titleField.setText(currentNote.getTitle());
 
-            // Refresh the list after renaming
+            // Refresh the list to reflect the updated name
             notesList.refresh();
+
+            // Save changes to the backend to persist the renamed title
+            noteService.updateNote(currentNote);
 
         } catch (IOException e) {
             e.printStackTrace();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
     }
 
