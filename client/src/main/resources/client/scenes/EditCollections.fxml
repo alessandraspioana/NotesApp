@@ -98,7 +98,7 @@
                         </HBox>
                         <HBox alignment="TOP_RIGHT" prefHeight="100.0" prefWidth="200.0">
                            <children>
-                              <Button fx:id="makeDefault" mnemonicParsing="false" text="Make Default">
+                              <Button fx:id="makeDefault" mnemonicParsing="false" onAction="#makeCollectionDefault" text="Make Default">
                                  <HBox.margin>
                                     <Insets bottom="2.0" />
                                  </HBox.margin></Button>

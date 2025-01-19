@@ -1435,7 +1435,8 @@ public class NotesCtrl {
                 EditCollectionsCtrl editCollectionsCtrl = loader.getController();
 
                 // Pass a reference to this controller
-                editCollectionsCtrl.setNotesCtrl(this, this.noteService);
+                editCollectionsCtrl.setNotesCtrl(this);
+                editCollectionsCtrl.initialize(noteService);
 
             } catch (IOException e) {
                 // Handle the case where the FXML file could not be loaded
@@ -1564,7 +1565,7 @@ public class NotesCtrl {
         try {
             String selectedValue = collectionsComboBox.getValue();
 
-            if (selectedValue == null || selectedValue.isEmpty()) {
+            if (selectedValue == null || selectedValue.isEmpty() || selectedValue.equals("All")) {
                 return null; // Return null if the combobox value is null or empty
             }
 
@@ -1582,6 +1583,14 @@ public class NotesCtrl {
         }
 
         return null; // Return null if no match is found or if an exception occurs
+    }
+
+    /**
+     * returns the default collection
+     * @return the default collection
+     */
+    public Collection getDefaultCollection() throws Exception {
+        return noteService.getDefaultCollection();
     }
 
     /**

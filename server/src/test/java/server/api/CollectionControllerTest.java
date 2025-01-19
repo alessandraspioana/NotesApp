@@ -106,6 +106,76 @@ public class CollectionControllerTest {
     }
 
     @Test
+    void getDefaultCollectionTest() {
+        // basic get default test
+        Collection c1 = new Collection(1L, "A");
+        c1.isDefault = true;
+        Collection c2 = new Collection(2L, "B");
+        Collection c3 = new Collection(3L, "C");
+        List<Collection> collList = new ArrayList<>();
+        collList.add(c1);
+        collList.add(c2);
+        collList.add(c3);
+        when(collectionRepo.findAll()).thenReturn(collList);
+        when(collectionRepo.save(c1)).thenReturn(c1);
+
+        ResponseEntity<Collection> res = collectionsController.getDefault();
+        assertEquals(200, res.getStatusCodeValue());
+        assertEquals(c1, res.getBody());
+    }
+
+    @Test
+    void setDefaultCollectionTest() {
+        // basic set test
+        Collection c0 = new Collection(1L, "A");
+        Collection c1 = new Collection(1L, "A");
+        c1.isDefault = true;
+        Collection c2 = new Collection(2L, "B");
+        Collection c3 = new Collection(3L, "C");
+        List<Collection> collList = new ArrayList<>();
+        collList.add(c0);
+        collList.add(c2);
+        collList.add(c3);
+        when(collectionRepo.findAll()).thenReturn(collList);
+        when(collectionRepo.save(c0)).thenReturn(c0);
+        when(collectionRepo.save(c1)).thenReturn(c1);
+
+        ResponseEntity<Collection> res = collectionsController.setDefault(c1);
+        assertEquals(200, res.getStatusCodeValue());
+        verify(collectionRepo, times(1)).findAll();
+        verify(collectionRepo, times(1)).save(c1);
+        assertEquals(c1, res.getBody());
+    }
+
+    @Test
+    void setDefaultCollectionTestWithUnsetting() {
+        // check if setting a collection to default unsets the previous default
+        Collection c0 = new Collection(1L, "A");
+        Collection c1 = new Collection(1L, "A");
+        c1.isDefault = true;
+        Collection c2 = new Collection(2L, "B");
+        c2.isDefault = true;
+        Collection c22 = new Collection(2L, "B");
+        Collection c3 = new Collection(3L, "C");
+        List<Collection> collList = new ArrayList<>();
+        collList.add(c0);
+        collList.add(c2);
+        collList.add(c3);
+        when(collectionRepo.findAll()).thenReturn(collList);
+        when(collectionRepo.save(c0)).thenReturn(c0);
+        when(collectionRepo.save(c1)).thenReturn(c1);
+        when(collectionRepo.save(c22)).thenReturn(c22);
+        when(collectionRepo.save(c2)).thenReturn(c2);
+
+        ResponseEntity<Collection> res = collectionsController.setDefault(c1);
+        assertEquals(200, res.getStatusCodeValue());
+        verify(collectionRepo, times(1)).findAll();
+        verify(collectionRepo, times(1)).save(c1);
+        verify(collectionRepo, times(1)).save(c22);
+        assertEquals(c1, res.getBody());
+    }
+
+    @Test
     void deleteCollection_shouldReturnNoContent_whenCollectionHasNoNotes() {
         // Mock a collection
         Collection collection = new Collection();
