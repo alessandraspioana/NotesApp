@@ -655,6 +655,7 @@ public class NotesCtrl {
 
             // Refresh the list after renaming
             notesList.refresh();
+            currentNote.setTitle(currentNote.getTitle());
 
         } catch (IOException e) {
             e.printStackTrace();
