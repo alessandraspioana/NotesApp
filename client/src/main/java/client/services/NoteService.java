@@ -15,9 +15,11 @@ import jakarta.ws.rs.ProcessingException;
 
 import java.net.ConnectException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -99,8 +101,9 @@ public class NoteService {
     //delete a note
     public void deleteNote(BasicNote note) throws Exception {
         for (FileEntity i : note.getFileEntityList()) {
+            String encodedFilename = URLEncoder.encode(i.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("http://localhost:8080/"+"api/files/" + note.getTitle() + "/data/" + i.getName().replaceAll(" ", "%20")))
+                    .uri(URI.create("http://localhost:8080/"+"api/files/" + note.getTitle() + "/data/" + encodedFilename))
                     .DELETE()
                     .build();
             HttpResponse<Void> response = httpClient.send(request, HttpResponse.BodyHandlers.discarding());
