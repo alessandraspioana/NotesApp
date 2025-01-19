@@ -7,6 +7,7 @@ import client.utils.FileEntityServerUtils;
 import commons.BasicNote;
 import commons.FileEntity;
 import jakarta.inject.Inject;
+import javafx.application.Platform;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.collections.FXCollections;
@@ -16,6 +17,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.MouseButton;
@@ -39,14 +41,24 @@ import java.util.stream.Collectors;
 import commons.Collection;
 
 /**
- * this sets up the text area and WebView for now
- * (in general it will set up all the objects in the scene)
- * and it contains the click method that takes the text from the text area
- * and puts it into the label
+ * Controller class for the notes interface that manages text input, Markdown rendering,
+ * and language localization.
+ * This class handles:
+ * - Text input via text area and title field
+ * - Markdown rendering in a WebView
+ * - Multi-language support with user language preferences
+ * - Search functionality
+ * - File attachment tracking
+ * The controller maintains language preferences between sessions using the Preferences API
+ * and supports dynamic language switching through a language selection menu.
  */
 public class NotesCtrl {
 
-    private boolean isInitializing = true;
+    private final Map<String, String> supportedLanguages = new HashMap<>();
+    private Preferences prefs = Preferences.userNodeForPackage(NotesCtrl.class);
+    private static final String LANGUAGE_KEY = "app_language";
+    private ResourceBundle bundle;
+
 
     /**
      * A variable that can be used to (temporarily) disable saving
@@ -62,11 +74,25 @@ public class NotesCtrl {
     @FXML
     private TextField searchBar;
 
+    @FXML
+    private Button searchButton;
+
+
     /**
      * The {@link WebView used for displaying the rendered HTML version of the Markdown.
      */
     @FXML
     WebView webView; // Rendered Markdown view
+
+
+    @FXML
+    private MenuButton languageButton;
+
+    @FXML
+    private Label addedFilesLabel;
+
+
+
 
     /**
      * The {@link MarkdownService} used to convert Markdown text to HTML.
@@ -80,8 +106,6 @@ public class NotesCtrl {
     TextArea errorBox;
 
     BasicNote currentNote;
-
-    Collection collection;
 
     @FXML
     ListView<BasicNote> notesList;
@@ -126,6 +150,9 @@ public class NotesCtrl {
 
     /**
      * Constructs a new {@code NotesCtrl} with the given {@link MarkdownService}.
+     * Initializes the Markdown rendering service.
+     * Sets up the server communication service.
+     * Configures the supported languages including: English, Dutch, German, Polish
      *
      * @param markdownService the service responsible for converting Markdown text to HTML (found in client/services folder).
      * @param noteService the service for communicating with our server
@@ -134,6 +161,10 @@ public class NotesCtrl {
     public NotesCtrl(MarkdownService markdownService, NoteService noteService) {
         this.markdownService = markdownService;
         this.noteService = noteService;
+        supportedLanguages.put("en", "English");
+        supportedLanguages.put("nl", "Nederlands");
+        supportedLanguages.put("de", "Deutsch");
+        supportedLanguages.put("pl", "Polski");
     }
 
     @Inject
@@ -167,6 +198,12 @@ public class NotesCtrl {
      */
     public void initialize() throws Exception {
         // Error box can't be edited
+
+        Platform.runLater(() -> {
+            initializeLanguageSupport();
+        });
+
+        // Error box can't be edited this way
         errorBox.setEditable(false);
 
         setupContextMenu();
@@ -477,6 +514,106 @@ public class NotesCtrl {
             showErrorPopup("Load Note Error", "Failed to load note:" + e.getMessage());
         }
 
+    }
+
+    /**
+     * Initializes language support by loading the saved language preference
+     * and setting up the language selection menu.
+     * This method applies the saved language to the UI
+     * and retrieves the saved language code from system preferences.
+     */
+    private void initializeLanguageSupport() {
+        String savedLanguage = prefs.get(LANGUAGE_KEY, "en");
+        System.out.println("Loaded saved language: " + savedLanguage);
+
+        setupLanguageMenu();
+        setLanguage(savedLanguage);
+    }
+
+    /**
+     * Sets up the language selection menu with supported languages and their flags.
+     * Creates a menu item for each supported language
+     * with the corresponding flag icon.
+     * Handles missing flag elements with try-catch blocks.
+     */
+    private void setupLanguageMenu() {
+        supportedLanguages.forEach((code, name) -> {
+            MenuItem item = new MenuItem(name);
+            try {
+                String imagePath = "/client/scenes/flags/" + code + ".png";
+                Image flagImage = new Image(getClass().getResourceAsStream(imagePath));
+                if(flagImage.isError()) {
+                    System.err.println("Error loading flag image for " + code);
+                }
+                ImageView flag = new ImageView(flagImage);
+                flag.setFitHeight(16);
+                flag.setFitWidth(24);
+                item.setGraphic(flag);
+                item.setOnAction(event -> setLanguage(code));
+                languageButton.getItems().add(item);
+            } catch (Exception e) {
+                System.err.println("Could not load flag for " + code + ": " + e.getMessage());
+                item.setOnAction(event -> setLanguage(code));
+                languageButton.getItems().add(item);
+            }
+
+        });
+
+        try {
+            String currentLang = prefs.get(LANGUAGE_KEY, "en");
+            String imagePath = "/client/scenes/flags/" + currentLang + ".png";
+            Image flagImage = new Image(getClass().getResourceAsStream(imagePath));
+            ImageView currentFlag = new ImageView(flagImage);
+            currentFlag.setFitHeight(16);
+            currentFlag.setFitWidth(24);
+            languageButton.setGraphic(currentFlag);
+        } catch (Exception e) {
+            System.err.println("Could not load initial flag: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Changes the application's current language and updates
+     * the UI elements accordingly.
+     * Saves the selected language preference.
+     * Loads the resource bundle for the new language.
+     * Updates the language button's flag icon
+     * @param languageCode the ISO (International Organization for Standardization)
+     *                     language code to switch to
+     */
+    private void setLanguage(String  languageCode) {
+        prefs.put(LANGUAGE_KEY, languageCode);
+
+        Locale locale = new Locale(languageCode);
+        bundle = ResourceBundle.getBundle("client.scenes.lang.strings", locale);
+
+        ImageView flag = new ImageView(new Image(getClass().getResourceAsStream("/client/scenes/flags/" + languageCode + ".png")));
+        flag.setFitHeight(16);
+        flag.setFitWidth(24);
+        languageButton.setGraphic(flag);
+
+        updateUILanguage();
+    }
+
+    /**
+     * Updates all UI elements with translated text from
+     * the current language bundle.
+     */
+    private void updateUILanguage() {
+        searchButton.setText(bundle.getString("button.search"));
+        searchBar.setPromptText(bundle.getString("search.placeholder"));
+        showErrorsButton.setText(bundle.getString("button.showErrors"));
+        addedFilesLabel.setText(bundle.getString("label.addedFiles"));
+        showErrors();
+
+        Button searchButton = (Button) searchBar.getScene().lookup("#searchButton");
+        if(searchButton != null) {
+            searchButton.setText(bundle.getString("button.search"));
+        }
+
+        if(currentNote == null) {
+            contentArea.setText(bundle.getString("textArea.placeholder"));
+        }
     }
 
     private void setupContextMenu() {
@@ -907,10 +1044,15 @@ public class NotesCtrl {
     }
 
     /**
-     * this method checks every row that is written in the text area
+     * this method checks each row that is written in the text area
+     * for Markdown formatting errors and proper syntax
      * and returns the error(s) for said row
-     * and adds these to an
-     * @return arrayList that will be returned to be used in showErrors
+     * Each error message is localized using the current language bundle.
+     * to be used in showErrors
+     *
+     * @return an ArrayList of String error messages, where each message includes
+     *         the line number and a description of the formatting error.
+     *         Returns and empty list if no errors are found.
      */
     public List<String> getErrors() {
         List<String> errors = new ArrayList<>();
@@ -924,33 +1066,33 @@ public class NotesCtrl {
             String line = textAreaScanner.nextLine();
             if(!line.isBlank()) {
                 if (!onlyHashtags(line) && !spaceAfterHashtag(line)) {
-                    errors.add("Line " + (index + 1) + ": Consider adding a space after the #");
+                    errors.add(String.format(bundle.getString("error.noSpaceHashtag"), index + 1));
                 }
                 if (!spaceAfterHyphen(line)) {
-                    errors.add("Line " + (index + 1) + ": Consider adding a space after the -");
+                    errors.add(String.format(bundle.getString("error.noSpaceHyphen"), index + 1));
                 }
                 if (!spaceAfterStar(line) && !symbolClosedCorrectly(line, '*')) {
-                    errors.add("Line " + (index + 1) + ": Consider adding a space after the *");
+                    errors.add(String.format(bundle.getString("error.noSpaceStar"), index + 1));
                 }
                 if (!spaceAfterNumberList(line)) {
-                    errors.add("Line " + (index + 1) + ": Consider adding a space after the number");
+                    errors.add(String.format(bundle.getString("error.noSpaceNumber"), index + 1));
                 }
                 if (onlyHashtags(line)) {
-                    errors.add("Line " + (index + 1) + ": Unfinished header");
+                    errors.add(String.format(bundle.getString("error.unfinishedHeader"), index + 1));
                 }
                 if(!underlinesSpacedCorrectly(line)) {
-                    errors.add("Line " + (index + 1) + ": No whitespace before or after the underscores");
+                    errors.add(String.format(bundle.getString("error.noWhitespace"), index + 1));
                 }
                 if(!symbolClosedCorrectly(line, '*')) {
-                    errors.add("Line " + (index + 1) + ": Stars not placed correctly");
+                    errors.add(String.format(bundle.getString("error.starPlacement"), index + 1));
                 }
                 if(!symbolClosedCorrectly(line, '_')) {
-                    errors.add("Line " + (index + 1) + ": Underscores not placed correctly");
+                    errors.add(String.format(bundle.getString("error.underscorePlacement"), index + 1));
                 }
             }
             // Check for missing space between paragraphs
             if (!spaceBetweenParagraphs(line, lastLine) && index != 0) {
-                errors.add("Line " + (index + 1) + ": Consider leaving an empty line above to initiate a new paragraph");
+                errors.add(String.format(bundle.getString("error.spaceParagraph"), index + 1));;
             }
             index++;
             lastLine = line;
