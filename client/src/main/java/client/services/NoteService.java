@@ -19,12 +19,24 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import jakarta.persistence.Basic;
+import jakarta.websocket.*;
+import javafx.application.Platform;
+import javafx.beans.value.ObservableNumberValue;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import org.springframework.web.socket.WebSocketMessage;
+
 @Singleton
+@ClientEndpoint
 public class NoteService {
 
     private static final String Base_URL = "http://localhost:8080/api/notes";
     private static final String Collection_URL = "http://localhost:8080/api/collection";
     private final HttpClient httpClient = HttpClient.newHttpClient();
+    private Session webSocketSession;
+    private final ObservableList<BasicNote> observableNotes = FXCollections.observableArrayList();
+    private static final String WEBSOCKET_URL = "ws://localhost:8080/notes";
 
     // for parsing json data
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -230,6 +242,98 @@ public class NoteService {
         if (response.statusCode() != 204){
             throw new RuntimeException("failed to delete collection: " + response.statusCode());
         }
+    }
+
+    public NoteService() {
+        initializeWebSocket();
+    }
+    private void initializeWebSocket() {
+        try {
+            WebSocketContainer container = ContainerProvider.getWebSocketContainer();
+            container.connectToServer(this, new URI(WEBSOCKET_URL));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    @OnOpen
+    public void onOpen(Session session) {
+        System.out.println("WebSocket Connected");
+        this.webSocketSession = session;
+    }
+
+    @OnMessage
+    public void onMessage(String message) {
+        try {
+            WebSocketMessage wsMessage = objectMapper.readValue(message, WebSocketMessage.class);
+            Platform.runLater(() -> handleWebSocketMessage(wsMessage));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void handleWebSocketMessage(WebSocketMessage message) {
+        try {
+            String messageType = message.getPayload().toString();
+
+            switch (messageType) {
+                case "NOTE_CREATED":
+                    BasicNote newNote = objectMapper.convertValue(message.getPayload(), BasicNote.class);
+                    observableNotes.add(newNote);
+                    break;
+                case "NOTE_UPDATED":
+                    BasicNote updatedNote = objectMapper.convertValue(message.getPayload(), BasicNote.class);
+                    int index = findNoteIndex(updatedNote.getID());
+                    if(index != -1) observableNotes.set(index, updatedNote);
+                    break;
+                case "NOTE_DELETED":
+                    long noteId = ((Number) message.getPayload()).longValue();
+                    observableNotes.removeIf(note -> note.getID() == noteId);
+                    break;
+                case "NOTES_SYNC":
+                    List<BasicNote> notes = objectMapper.convertValue(
+                            message.getPayload(),
+                            objectMapper.getTypeFactory().constructCollectionType(List.class, BasicNote.class));
+                    observableNotes.setAll(notes);
+                    break;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    @OnClose
+    public void onClose(Session session, CloseReason reason) {
+        System.out.println("WebSocket Closed: " + reason.getReasonPhrase());
+        this.webSocketSession = null;
+
+        //It attempts to reconnect after a delay
+        new Thread(() -> {
+            try{
+                Thread.sleep(5000);
+                initializeWebSocket();
+            } catch(InterruptedException e) {
+                e.printStackTrace();
+            }
+        }).start();
+    }
+
+    @OnError
+    public void onError(Session session, Throwable throwable) {
+        System.err.println("WebSocket Error: " + throwable.getMessage());
+    }
+
+    private int findNoteIndex(long id) {
+        for(int i = 0; i < observableNotes.size(); i++) {
+            if(observableNotes.get(i).getID() == id) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    public ObservableList<BasicNote> getObservableNotes() {
+        return observableNotes;
     }
 
 }
