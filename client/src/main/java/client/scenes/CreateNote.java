@@ -52,37 +52,49 @@ public class CreateNote {
      * @param event the action event triggered by clicking the 'Create' button
      */
     @FXML
-    private void createNote(ActionEvent event) {
+    private void createNote(ActionEvent event) throws Exception {
         if (notesCtrl != null) {
 
-            BasicNote newNote = new BasicNote(noteName.getText().trim());
+            try {
+                Long collectionId = notesCtrl.getCollectionFromCombobox().getID();
 
-            // Validate input
-            if (newNote.getTitle().isEmpty()) {
-                // Show a warning for empty input
-                // Display error message
-                errorMessage.setText("Note title cannot be empty.");
-                errorMessage.setVisible(true);
-                errorMessage.setWrapText(true);
-                return;
+                BasicNote newNote = new BasicNote(noteName.getText().trim(), collectionId);
+
+                // Validate input
+                if (newNote.getTitle().isEmpty()) {
+                    // Show a warning for empty input
+                    // Display error message
+                    errorMessage.setText("Note title cannot be empty.");
+                    errorMessage.setVisible(true);
+                    errorMessage.setWrapText(true);
+                    return;
+                }
+
+                // Check for duplicate titles
+                if (notesCtrl != null && notesCtrl.isTitleDuplicate(newNote.getTitle())) {
+                    // Show a warning for duplicate titles
+                    errorMessage.setText("Note title already exists. Please choose a unique title.");
+                    errorMessage.setVisible(true);
+                    errorMessage.setWrapText(true);
+                    return;
+                }
+
+                errorMessage.setVisible(false);
+
+                if (!newNote.getTitle().isEmpty()) {
+                    // Add the new note to the list in NotesCtrl
+                    notesCtrl.addNoteToList(newNote);
+                }
+
+            } catch (NullPointerException e) {
+                // Handle the case where getCollectionFromCombobox() or getID() is null
+                System.err.println("Error: Collection from combobox or ID is null.");
+                // Optionally, you could return or throw a custom exception here
+            } catch (Exception e) {
+                // Handle any other unexpected exceptions
+                System.err.println("Unexpected error: " + e.getMessage());
+                e.printStackTrace();  // Log the stack trace for debugging
             }
-
-            // Check for duplicate titles
-            if (notesCtrl != null && notesCtrl.isTitleDuplicate(newNote.getTitle())) {
-                // Show a warning for duplicate titles
-                errorMessage.setText("Note title already exists. Please choose a unique title.");
-                errorMessage.setVisible(true);
-                errorMessage.setWrapText(true);
-                return;
-            }
-
-            errorMessage.setVisible(false);
-
-            if (!newNote.getTitle().isEmpty()) {
-                // Add the new note to the list in NotesCtrl
-                notesCtrl.addNoteToList(newNote);
-            }
-
         }
 
         // Close the pop-up window
