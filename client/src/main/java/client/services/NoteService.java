@@ -293,6 +293,9 @@ public class NoteService {
 
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
+        if (response.statusCode() == 404) {
+            return null;
+        }
         if (response.statusCode() == 200) {
             return objectMapper.readValue(response.body(), Collection.class);
         } else {

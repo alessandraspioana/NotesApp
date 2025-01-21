@@ -104,6 +104,11 @@ public class EditCollectionsCtrl {
             return;
         }
 
+        if (newTitle.equals("All") || newTitle.equals("Edit Collections")) {
+            notesCtrl.showErrorPopup("Invalid name","Reserved collection name");
+            return;
+        }
+
         // Check for duplicate titles using noteService
         List<Collection> existingCollections = noteService.getAllCollections(); // Fetch all collections
         boolean isDuplicate = existingCollections.stream()
@@ -169,6 +174,11 @@ public class EditCollectionsCtrl {
             return;
         }
 
+        if (collectionTitle.equals("All") || collectionTitle.equals("Edit Collections")) {
+            notesCtrl.showErrorPopup("Invalid name","Reserved collection name");
+            return;
+        }
+
         // Check for duplicate titles using noteService
         List<Collection> existingCollections = noteService.getAllCollections(); // Fetch all collections
         boolean isDuplicate = existingCollections.stream()
@@ -195,6 +205,7 @@ public class EditCollectionsCtrl {
 
             // Add to the ListView in the pop-up
             collectionsList.getItems().add(newCollection);
+            collectionsList.getSelectionModel().select(newCollection);
 
             // Update status
             status.setText("Collection created: " + collectionTitle);
@@ -230,6 +241,12 @@ public class EditCollectionsCtrl {
                 break;
             }
         }
+
+        if (selectedCollection.isDefault) {
+            status.setText("You can't delete the default collection");
+            return;
+        }
+
         if (selectedCollection != null && !collectionContainsNotes) {
             try {
                 // Call the service to delete the collection from the server

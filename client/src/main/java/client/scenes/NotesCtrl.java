@@ -203,6 +203,15 @@ public class NotesCtrl {
             initializeLanguageSupport();
         });
 
+        if (noteService.getDefaultCollection() == null) {
+            Collection newCollection = new Collection();
+            newCollection.setTitle("collection");
+            newCollection.setNotes(new ArrayList<>());
+            newCollection = noteService.createCollection(newCollection);
+            newCollection = noteService.setDefaultCollection(newCollection);
+            this.addCollectionToComboBox(newCollection);
+        }
+
         // Error box can't be edited this way
         errorBox.setEditable(false);
 
@@ -1533,6 +1542,11 @@ public class NotesCtrl {
         String lastSelectedCollection = prefs.get("lastSelectedCollection", null); // Get the saved value
 
         if (lastSelectedCollection != null) {
+            if (!collectionsComboBox.getItems().contains(lastSelectedCollection)) {
+                collectionsComboBox.setValue("All");
+                reloadNotesFromServer();
+                return;
+            }
             collectionsComboBox.setValue(lastSelectedCollection);  // Restore the last selected value
         }
     }
@@ -1548,6 +1562,11 @@ public class NotesCtrl {
 
         // If there is a valid second-to-last selected item, set it
         if (secondToLastSelectedCollection != null) {
+            if (!collectionsComboBox.getItems().contains(secondToLastSelectedCollection)) {
+                collectionsComboBox.setValue("All");
+                reloadNotesFromServer();
+                return;
+            }
             collectionsComboBox.setValue(secondToLastSelectedCollection);  // Restore the second-to-last selected value
         }
     }
