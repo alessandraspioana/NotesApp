@@ -28,10 +28,10 @@ public class FileEntity {
 
     @JsonIgnore
     @ManyToOne
-    @JoinColumn(name = "note_id", nullable = false)
     //@OneToMany(mappedBy = "note_id", cascade = CascadeType.ALL)
     private BasicNote note;
 
+    @JoinColumn(name = "note_id", nullable = false)
     public long noteID;
 
     /**
@@ -142,7 +142,9 @@ public class FileEntity {
      */
     @Override
     public boolean equals(Object o) {
-        return EqualsBuilder.reflectionEquals(this, o);
+        if (o == null || getClass() != o.getClass()) return false;
+        FileEntity that = (FileEntity) o;
+        return id == that.id && noteID == that.noteID && Objects.equals(name, that.name) && Objects.equals(type, that.type) && Objects.deepEquals(content, that.content);
     }
 
     /**
