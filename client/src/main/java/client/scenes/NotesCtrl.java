@@ -44,6 +44,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.prefs.Preferences;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import commons.Collection;
@@ -798,6 +800,17 @@ public class NotesCtrl {
         }
 
         try {
+            Pattern pattern = Pattern.compile("!\\[(.+)]\\[(.+)]");
+            Matcher matcher = pattern.matcher(markdownText);
+            String encodedTitle = URLEncoder.encode(currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+            while (matcher.find()) {
+                String encodedFilename = URLEncoder.encode(matcher.group(2), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+                String replacementStr = "!["+matcher.group(1)+"]("+
+                        this.fileEntityServerUtils.getServerAddress()+"api/files/"+encodedTitle+"/"+encodedFilename+")";
+                markdownText = markdownText.substring(0, matcher.start())+replacementStr+markdownText.substring(matcher.end(), markdownText.length());
+                matcher = pattern.matcher(markdownText);
+            }
+
             String renderedHtml = markdownService.renderMarkdown(markdownText);
 
             // Enhance the rendered HTML with tags and references as hyperlinks
