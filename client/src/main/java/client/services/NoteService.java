@@ -284,6 +284,53 @@ public class NoteService {
         }
     }
 
+    // returns the default collection
+    public Collection getDefaultCollection() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(Collection_URL + "/default"))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+        if (response.statusCode() == 404) {
+            return null;
+        }
+        if (response.statusCode() == 200) {
+            return objectMapper.readValue(response.body(), Collection.class);
+        } else {
+            throw new RuntimeException("Failed to fetch default collection: " + response.statusCode());
+        }
+    }
+
+    // make a collection default
+    public Collection setDefaultCollection(Collection c) throws Exception {
+        if (c == null) {
+            throw new IllegalArgumentException("Collection cannot be null");
+        }
+        // Serialize the collection object into JSON
+        String collectionJson = objectMapper.writeValueAsString(c);
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(Collection_URL + "/default"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(collectionJson))
+                .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+        // Check the server's response and handle errors
+        if (response.statusCode() == 200) {
+            return objectMapper.readValue(response.body(), Collection.class); // Deserialize the created collection
+        } else if (response.statusCode() == 400) {
+            throw new RuntimeException("Bad request: " + response.body()); // Provide specific server error message
+        } else if (response.statusCode() == 409) {
+            throw new RuntimeException("Duplicate collection title: " + response.body());
+        } else {
+            throw new RuntimeException("Failed to create collection. Status code: " + response.statusCode());
+        }
+    }
+
     //delete a collection
     public void deleteCollection(Collection collection) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
@@ -396,6 +443,39 @@ public class NoteService {
             throw new RuntimeException("Collection not found: " + response.body());
         } else {
             throw new RuntimeException("Failed to update collection title. Status code: " + response.statusCode());
+        }
+    }
+
+    public BasicNote getNoteByTitle(String title) throws Exception {
+        List<BasicNote> allNotes = getAllNotes(); // Ensure getAllNotes() is implemented
+        for (BasicNote note : allNotes) {
+            if (note.getTitle().equals(title)) {
+                return note;
+            }
+        }
+        throw new IllegalArgumentException("Note with title '" + title + "' not found");
+    }
+
+    public List<BasicNote> getNotesForCollection(String collectionTitle) throws Exception {
+        // First, find the collection by title
+        Collection collection = getAllCollections().stream()
+                .filter(c -> c.getTitle().equals(collectionTitle))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Collection not found: " + collectionTitle));
+
+        // Fetch notes for the collection
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(Collection_URL + "/collections/" + collection.getID() + "/notes"))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+        if (response.statusCode() == 200) {
+            BasicNote[] notesArray = objectMapper.readValue(response.body(), BasicNote[].class);
+            return Arrays.asList(notesArray);
+        } else {
+            throw new RuntimeException("Failed to fetch notes: " + response.statusCode());
         }
     }
 

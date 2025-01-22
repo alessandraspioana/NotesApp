@@ -1,6 +1,8 @@
 package client.scenes;
 
 import client.services.NoteService;
+import com.google.inject.Inject;
+import com.google.inject.Singleton;
 import commons.BasicNote;
 import commons.Collection;
 import javafx.collections.FXCollections;
@@ -14,6 +16,7 @@ import java.util.List;
  * The EditCollectionsCtrl class handles the functionality for the Edit Collections view.
  * This includes creating, deleting, and managing collections, as well as interacting with the main controller.
  */
+@Singleton
 public class EditCollectionsCtrl {
 
     @FXML
@@ -50,18 +53,18 @@ public class EditCollectionsCtrl {
      * Sets the reference to the main NotesCtrl controller.
      *
      * @param notesCtrl   the main controller
-     * @param noteService the note service
      */
-    public void setNotesCtrl(NotesCtrl notesCtrl, NoteService noteService) {
+    public void setNotesCtrl(NotesCtrl notesCtrl) {
         this.notesCtrl = notesCtrl;
-        this.noteService = noteService;
     }
 
     /**
      * Initializes the controller by setting up the collections list with an observable array list.
      */
+    @Inject
     @FXML
-    public void initialize() {
+    public void initialize(NoteService noteService) {
+        this.noteService = noteService;
 
         createCollection.setOnAction(event -> {
             try {
@@ -101,6 +104,11 @@ public class EditCollectionsCtrl {
             return;
         }
 
+        if (newTitle.equals("All") || newTitle.equals("Edit Collections")) {
+            notesCtrl.showErrorPopup("Invalid name","Reserved collection name");
+            return;
+        }
+
         // Check for duplicate titles using noteService
         List<Collection> existingCollections = noteService.getAllCollections(); // Fetch all collections
         boolean isDuplicate = existingCollections.stream()
@@ -128,6 +136,18 @@ public class EditCollectionsCtrl {
         collectionsList.refresh();
     }
 
+    @FXML
+        public void makeCollectionDefault() throws Exception {
+        for (Collection c: collectionsList.getItems()) {
+            c.isDefault = false;
+        }
+        Collection c = collectionsList.getSelectionModel().getSelectedItem();
+        c.isDefault = true;
+        noteService.setDefaultCollection(c);
+        collectionsList.getItems().clear();
+        repopulateListViewWithExistingCollections();
+    }
+
 
     /**
      * Handles the creation of a new collection.
@@ -151,6 +171,11 @@ public class EditCollectionsCtrl {
         // Check for an empty title
         if (collectionTitle.isEmpty()) {
             notesCtrl.showErrorPopup("Error", "Title can not be empty");
+            return;
+        }
+
+        if (collectionTitle.equals("All") || collectionTitle.equals("Edit Collections")) {
+            notesCtrl.showErrorPopup("Invalid name","Reserved collection name");
             return;
         }
 
@@ -180,6 +205,7 @@ public class EditCollectionsCtrl {
 
             // Add to the ListView in the pop-up
             collectionsList.getItems().add(newCollection);
+            collectionsList.getSelectionModel().select(newCollection);
 
             // Update status
             status.setText("Collection created: " + collectionTitle);
@@ -215,6 +241,12 @@ public class EditCollectionsCtrl {
                 break;
             }
         }
+
+        if (selectedCollection.isDefault) {
+            status.setText("You can't delete the default collection");
+            return;
+        }
+
         if (selectedCollection != null && !collectionContainsNotes) {
             try {
                 // Call the service to delete the collection from the server
@@ -265,7 +297,7 @@ public class EditCollectionsCtrl {
                     if (empty || collection == null) {
                         setText(null);
                     } else {
-                        setText(collection.getTitle()); // Display the title of the collection
+                        setText(collection.toString()); // Display the title of the collection
                     }
                 }
             });

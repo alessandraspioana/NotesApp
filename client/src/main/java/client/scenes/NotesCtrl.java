@@ -10,6 +10,7 @@ import jakarta.inject.Inject;
 import javafx.application.Platform;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -18,6 +19,8 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
+
+import javafx.scene.input.*;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
@@ -72,6 +75,13 @@ public class NotesCtrl {
      * A variable that can be used to (temporarily) disable saving
      */
     private boolean nosaving = false;
+
+    private List<String> collections ;
+    private int currentCollectionIndex = 0;
+
+    private List<Node> verticalNavigationNodes;
+    private List<Node> horizontalNavigationNodes;
+    private int highlightedIndex = -1; // Tracks the currently highlighted index
 
     @FXML
     private TextField titleField;
@@ -183,11 +193,13 @@ public class NotesCtrl {
      * @param message the error message to display.
      */
     public void showErrorPopup(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle(title);
+            alert.setHeaderText(null);
+            alert.setContentText(message);
+            alert.showAndWait();
+        });
     }
 
     private void showInfoPopup(String title, String message) {
@@ -209,8 +221,45 @@ public class NotesCtrl {
             initializeLanguageSupport();
         });
 
+        if (noteService.getDefaultCollection() == null) {
+            Collection newCollection = new Collection();
+            newCollection.setTitle("collection");
+            newCollection.setNotes(new ArrayList<>());
+            newCollection = noteService.createCollection(newCollection);
+            newCollection = noteService.setDefaultCollection(newCollection);
+            this.addCollectionToComboBox(newCollection);
+        }
+
         // Error box can't be edited this way
         errorBox.setEditable(false);
+
+        // Add a KeyEvent filter to capture global key presses
+        fetchCollections();
+        Platform.runLater(() -> {
+            Scene scene = searchBar.getScene();
+            if (scene != null) {
+                scene.addEventFilter(KeyEvent.KEY_PRESSED, this::handleKeyboardShortcuts);
+            } else {
+                System.err.println("Scene is not attached to searchBar.");
+            }
+        });
+
+        // Initialize vertical and horizontal navigation nodes
+        verticalNavigationNodes = List.of(searchBar, collectionsComboBox
+        , showErrorsButton, notesList, newNote, deleteNote, addMedia, titleField, contentArea);
+        horizontalNavigationNodes = List.of(newNote, deleteNote);
+
+        // Add key event handler for navigation
+        Platform.runLater(() -> {
+            Scene scene = searchBar.getScene();
+            if (scene != null) {
+                scene.addEventFilter(KeyEvent.KEY_PRESSED, this::handleKeyboardNavigation);
+            } else {
+                System.err.println("Scene is not attached to the searchBar.");
+            }
+        });
+
+        setupCollectionsComboBoxNavigation();
 
         setupContextMenu();
 
@@ -662,9 +711,10 @@ public class NotesCtrl {
             // Show the stage
             stage.showAndWait();
 
-            saveNote();
+            // Update the header titleField to reflect the renamed note
+            titleField.setText(currentNote.getTitle());
 
-            // Refresh the list after renaming
+            // Refresh the list to reflect the updated name
             notesList.refresh();
             currentNote.setTitle(currentNote.getTitle());
 
@@ -714,6 +764,8 @@ public class NotesCtrl {
 
         } catch (IOException e) {
             e.printStackTrace();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
     }
 
@@ -1756,7 +1808,8 @@ public class NotesCtrl {
                 EditCollectionsCtrl editCollectionsCtrl = loader.getController();
 
                 // Pass a reference to this controller
-                editCollectionsCtrl.setNotesCtrl(this, this.noteService);
+                editCollectionsCtrl.setNotesCtrl(this);
+                editCollectionsCtrl.initialize(noteService);
 
             } catch (IOException e) {
                 // Handle the case where the FXML file could not be loaded
@@ -1853,6 +1906,11 @@ public class NotesCtrl {
         String lastSelectedCollection = prefs.get("lastSelectedCollection", null); // Get the saved value
 
         if (lastSelectedCollection != null) {
+            if (!collectionsComboBox.getItems().contains(lastSelectedCollection)) {
+                collectionsComboBox.setValue("All");
+                reloadNotesFromServer();
+                return;
+            }
             collectionsComboBox.setValue(lastSelectedCollection);  // Restore the last selected value
         }
     }
@@ -1868,6 +1926,11 @@ public class NotesCtrl {
 
         // If there is a valid second-to-last selected item, set it
         if (secondToLastSelectedCollection != null) {
+            if (!collectionsComboBox.getItems().contains(secondToLastSelectedCollection)) {
+                collectionsComboBox.setValue("All");
+                reloadNotesFromServer();
+                return;
+            }
             collectionsComboBox.setValue(secondToLastSelectedCollection);  // Restore the second-to-last selected value
         }
     }
@@ -1885,7 +1948,7 @@ public class NotesCtrl {
         try {
             String selectedValue = collectionsComboBox.getValue();
 
-            if (selectedValue == null || selectedValue.isEmpty()) {
+            if (selectedValue == null || selectedValue.isEmpty() || selectedValue.equals("All")) {
                 return null; // Return null if the combobox value is null or empty
             }
 
@@ -1903,6 +1966,14 @@ public class NotesCtrl {
         }
 
         return null; // Return null if no match is found or if an exception occurs
+    }
+
+    /**
+     * returns the default collection
+     * @return the default collection
+     */
+    public Collection getDefaultCollection() throws Exception {
+        return noteService.getDefaultCollection();
     }
 
     /**
@@ -1941,6 +2012,394 @@ public class NotesCtrl {
             noteService.deleteCollection(collection);
         } catch (Exception e) {
             showErrorPopup("Deletion error", "Failed to delete collection from list: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Keyboard Shortcuts for different operations
+     * @param event different Shortcuts
+     */
+    private void handleKeyboardShortcuts(KeyEvent event) {
+        try {
+            if (searchBar.isFocused() || contentArea.isFocused()) {
+                if (event.getCode() == KeyCode.ESCAPE) {
+                    if (contentArea.isFocused()) {
+                        // Save the note and return focus to the search bar
+                        saveNote();
+                        Platform.runLater(() -> searchBar.requestFocus());
+                    }
+                    event.consume();
+                } else if (event.getCode() == KeyCode.ENTER && searchBar.isFocused()) {
+                    // Trigger search logic
+                    search(new ActionEvent());
+
+                    // Select the first note from the search results
+                    if (!notesList.getItems().isEmpty()) {
+                        notesList.getSelectionModel().select(0); // Select the first result
+                        BasicNote selectedNote = notesList.getSelectionModel().getSelectedItem();
+                        if (selectedNote != null) {
+                            loadNoteIntoEditor(selectedNote);
+                            Platform.runLater(() -> contentArea.requestFocus()); // Focus on contentArea
+                        }
+                    }
+                    event.consume();
+                }
+                return;
+            }
+
+            if (event.isControlDown()) {
+                switch (event.getCode()) {
+                    case N -> createNewNote(); // Ctrl+N
+                    case S -> saveCurrentNote(); // Ctrl+S
+                    case F -> Platform.runLater(() -> searchBar.requestFocus()); // Ctrl+F
+                    case D -> deleteSelectedNote(); // Ctrl+D
+                    case UP -> cycleToNextCollection(true); // Ctrl+Up for previous collection
+                    case DOWN -> cycleToNextCollection(false); // Ctrl+Down for next collection
+                    case LEFT -> goToAdjacentNote(false); // Ctrl+Left for previous note
+                    case RIGHT -> goToAdjacentNote(true); // Ctrl+Right for next note
+                    case R -> renderMarkdown();  // Ctrl+R: Render Markdown in the editor
+                    case L -> {
+                        if (event.isShiftDown()) {
+                            createNewCollection();
+                        }
+                    }  //Ctrl+Shift+L: Create a new collection
+                }
+            }
+
+            if (event.getCode() == KeyCode.ESCAPE) {
+                Platform.runLater(() -> searchBar.requestFocus()); // ESC
+            }
+
+            // Consume event only for shortcuts; let default behavior happen otherwise
+            if (event.isControlDown() || event.getCode() == KeyCode.ESCAPE) {
+                event.consume();
+            }
+
+        } catch (Exception e) {
+            System.err.println("Error handling keyboard shortcut: " + e.getMessage());
+        }
+    }
+
+    private void createNewNote() {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Create Note");
+        dialog.setHeaderText("Create a New Note");
+        dialog.setContentText("Note Name:");
+
+        dialog.showAndWait().ifPresent(noteName -> {
+            if (noteName.trim().isEmpty()) {
+                showErrorPopup("Invalid Input", "Note name cannot be empty.");
+                return;
+            }
+
+            try {
+                BasicNote newNote = new BasicNote();
+                newNote.setTitle(noteName);
+                newNote.setContent("");
+
+                // Save the note to the backend and get the saved note with a valid ID
+                BasicNote savedNote = noteService.createNote(newNote);
+
+                // Add the saved note to the ListView
+                notesList.getItems().add(savedNote);
+                notesList.getSelectionModel().select(savedNote);
+
+                // Update the editor
+                contentArea.clear();
+                contentArea.setPromptText("Enter content for " + savedNote.getTitle());
+                currentNote = savedNote;
+
+                Platform.runLater(() -> contentArea.requestFocus());
+                System.out.println("Created a new note: " + savedNote.getTitle());
+            } catch (Exception e) {
+                showErrorPopup("Error", "Failed to create note: " + e.getMessage());
+            }
+        });
+    }
+
+    private void saveCurrentNote() {
+        try {
+            BasicNote selectedNote = notesList.getSelectionModel().getSelectedItem();
+            if (selectedNote != null) {
+                String content = contentArea.getText();
+                selectedNote.setContent(content);
+                // Logic to save content to backend or file
+                System.out.println("Saved note: " + selectedNote.getTitle() + " with content: " + content);
+            } else {
+                System.out.println("No note selected to save.");
+            }
+        } catch (Exception e) {
+            System.err.println("Error saving note: " + e.getMessage());
+        }
+    }
+
+    private void deleteSelectedNote() {
+        try {
+            BasicNote selectedNote = notesList.getSelectionModel().getSelectedItem();
+            if (selectedNote != null) {
+                notesList.getItems().remove(selectedNote);
+                contentArea.clear();
+                System.out.println("Deleted note: " + selectedNote.getTitle());
+            } else {
+                System.out.println("No note selected to delete.");
+            }
+        } catch (Exception e) {
+            System.err.println("Error deleting note: " + e.getMessage());
+        }
+    }
+
+    private void goToAdjacentNote(boolean next) throws Exception {
+        int currentIndex = notesList.getSelectionModel().getSelectedIndex();
+        if (currentIndex == -1 || notesList.getItems().isEmpty()) return;
+
+        int newIndex = next
+                ? (currentIndex + 1) % notesList.getItems().size()
+                : (currentIndex - 1 + notesList.getItems().size()) % notesList.getItems().size();
+
+        notesList.getSelectionModel().select(newIndex);
+        BasicNote selectedNote = notesList.getSelectionModel().getSelectedItem();
+        loadNote(selectedNote);
+
+        collectionsComboBox.getSelectionModel().select(newIndex); // Update ComboBox
+        System.out.println("Navigated to note: " + selectedNote.getTitle());
+    }
+
+    private void fetchCollections() {
+        try {
+            collections = noteService.getAllCollections().stream()
+                    .map(Collection::getTitle)
+                    .collect(Collectors.toList());
+
+            if (!collections.isEmpty()) {
+                currentCollectionIndex = 0;
+                loadNotesForCollection(collections.get(currentCollectionIndex));
+            } else {
+                System.out.println("No collections found.");
+            }
+        } catch (Exception e) {
+            System.err.println( "Failed to fetch collections: " + e.getMessage());
+        }
+    }
+
+    private void cycleToNextCollection(boolean previous) {
+        if (collections == null || collections.isEmpty()) {
+            System.out.println("No collections available to cycle.");
+            return;
+        }
+
+        currentCollectionIndex = previous
+                ? (currentCollectionIndex - 1 + collections.size()) % collections.size()
+                : (currentCollectionIndex + 1) % collections.size();
+
+        // Fetch the current collection title
+        String currentCollection = collections.get(currentCollectionIndex);
+
+        // Set the selected item in the ComboBox to update its displayed value
+        Platform.runLater(() -> collectionsComboBox.getSelectionModel().select(currentCollection));
+
+        System.out.println("Switched to collection: " + currentCollection);
+        loadNotesForCollection(currentCollection);
+    }
+
+    private void loadNotesForCollection(String collectionTitle) {
+        try {
+            // Fetch notes for the given collection
+            List<BasicNote> notes = noteService.getNotesForCollection(collectionTitle);
+
+            // Update the UI
+            notesList.getItems().clear();
+            notesList.getItems().addAll(notes);
+            System.out.println("Loaded notes for collection: " + collectionTitle);
+        } catch (Exception e) {
+            System.err.println("Failed to load notes for collection: " + e.getMessage());
+        }
+    }
+
+    private void setupNotesListKeyHandler() {
+        notesList.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                BasicNote selectedNote = notesList.getSelectionModel().getSelectedItem();
+                if (selectedNote != null) {
+                    loadNoteIntoEditor(selectedNote);
+                    System.out.println("Opened note: " + selectedNote.getTitle());
+                }
+            }
+        });
+    }
+
+    private void renderMarkdown() {
+        try {
+            String markdownContent = contentArea.getText();
+            String renderedHtml = markdownService.renderMarkdown(markdownContent);
+            System.out.println("Rendered Markdown:\n" + renderedHtml);
+            // Add logic to display the rendered HTML in the UI if needed
+        } catch (Exception e) {
+            System.err.println("Failed to render Markdown: " + e.getMessage());
+        }
+    }
+
+    private void createNewCollection() {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("New Collection");
+        dialog.setHeaderText("Create a New Collection");
+        dialog.setContentText("Enter collection name:");
+
+        dialog.showAndWait().ifPresent(collectionName -> {
+            if (collectionName.trim().isEmpty()) {
+                showErrorPopup("Invalid Input", "Collection name cannot be empty.");
+                return;
+            }
+
+            try {
+                // Create a new Collection object
+                Collection newCollection = new Collection();
+                newCollection.setTitle(collectionName);
+
+                // Save the new collection to the backend
+                Collection savedCollection = noteService.createCollection(newCollection);
+
+                // Add the saved collection to the local list or UI
+                addCollectionToComboBox(savedCollection);
+                updateCollectionsInUI();
+
+                System.out.println("Created and saved new collection: " + savedCollection.getTitle());
+            } catch (Exception e) {
+                showErrorPopup("Error", "Failed to save the collection: " + e.getMessage());
+            }
+        });
+    }
+
+    private void updateCollectionsInUI() {
+        if (collectionsList == null) {
+            System.err.println("Error: collectionList is not initialized. Check FXML binding.");
+            return;
+        }
+
+        // Clear the existing items in the ListView
+        collectionsList.getItems().clear();
+
+        // Add the updated list of collections
+        if (collections != null && !collections.isEmpty()) {
+            collectionsList.getItems().addAll((Collection) collections);
+            System.out.println("Updated collections in the UI: " + collections);
+        } else {
+            System.out.println("No collections to display.");
+        }
+    }
+
+    private void loadNoteIntoEditor(BasicNote note) {
+        if (note != null) {
+            contentArea.setText(note.getContent());
+            Platform.runLater(() -> contentArea.requestFocus());
+            System.out.println("Loaded note: " + note.getTitle());
+        }
+    }
+
+    // Utility method to get the currently focused node
+    private Node getFocusedNode() {
+        return verticalNavigationNodes.stream()
+                .filter(Node::isFocused)
+                .findFirst()
+                .orElse(null);
+    }
+
+    // Navigation handler for keyboard
+    private void handleKeyboardNavigation(KeyEvent event) {
+        Node focusedNode = getFocusedNode();
+
+        // Allow internal navigation for TextArea
+        if (focusedNode == contentArea) {
+            return;
+        }
+
+        if (event.getCode() == KeyCode.UP) {
+            moveFocusVertically(-1);
+            event.consume();
+        } else if (event.getCode() == KeyCode.DOWN) {
+            moveFocusVertically(1);
+            event.consume();
+        } else if (event.getCode() == KeyCode.LEFT) {
+            moveFocusHorizontally(-1);
+            event.consume();
+        } else if (event.getCode() == KeyCode.RIGHT) {
+            moveFocusHorizontally(1);
+            event.consume();
+        }
+    }
+
+    private void moveFocusVertically(int direction) {
+        Node focusedNode = getFocusedNode();
+        int currentIndex = verticalNavigationNodes.indexOf(focusedNode);
+        if (currentIndex != -1) {
+            int nextIndex = (currentIndex + direction + verticalNavigationNodes.size()) % verticalNavigationNodes.size();
+            verticalNavigationNodes.get(nextIndex).requestFocus();
+        }
+    }
+
+    private void moveFocusHorizontally(int direction) {
+        Node focusedNode = getFocusedNode();
+        int currentIndex = horizontalNavigationNodes.indexOf(focusedNode);
+        if (currentIndex != -1) {
+            int nextIndex = (currentIndex + direction + horizontalNavigationNodes.size()) % horizontalNavigationNodes.size();
+            horizontalNavigationNodes.get(nextIndex).requestFocus();
+        }
+    }
+
+    private void setupCollectionsComboBoxNavigation() {
+        collectionsComboBox.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                if (!collectionsComboBox.isShowing()) {
+                    // Open the dropdown
+                    collectionsComboBox.show();
+                    highlightedIndex = collectionsComboBox.getSelectionModel().getSelectedIndex();
+                    event.consume();
+                } else {
+                    // Select the currently highlighted item
+                    if (highlightedIndex >= 0 && highlightedIndex < collectionsComboBox.getItems().size()) {
+                        collectionsComboBox.getSelectionModel().select(highlightedIndex);
+                        String selectedCollection = collectionsComboBox.getItems().get(highlightedIndex);
+                        openCollection(selectedCollection); // Explicitly open the selected collection
+                        collectionsComboBox.hide(); // Close the dropdown
+                    }
+                    event.consume();
+                }
+            } else if (event.getCode() == KeyCode.UP || event.getCode() == KeyCode.DOWN) {
+                if (collectionsComboBox.isShowing()) {
+                    // Move the highlight up or down
+                    int itemCount = collectionsComboBox.getItems().size();
+                    if (event.getCode() == KeyCode.UP) {
+                        highlightedIndex = (highlightedIndex - 1 + itemCount) % itemCount;
+                    } else if (event.getCode() == KeyCode.DOWN) {
+                        highlightedIndex = (highlightedIndex + 1) % itemCount;
+                    }
+
+                    // Highlight without selecting
+                    collectionsComboBox.setPromptText(collectionsComboBox.getItems().get(highlightedIndex)); // Temporary highlight
+                    event.consume();
+                }
+            }
+
+            // Prevent focus from being lost during cycling
+            event.consume();
+        });
+
+        collectionsComboBox.focusedProperty().addListener((obs, oldVal, newVal) -> {
+            if (!newVal) {
+                // Reset the highlight when the focus is lost
+                highlightedIndex = -1;
+            }
+        });
+    }
+
+    private void openCollection(String collectionName) {
+        try {
+            List<BasicNote> notes = noteService.getNotesForCollection(collectionName);
+            notesList.getItems().clear();
+            notesList.getItems().addAll(notes);
+
+            System.out.println("Opened collection: " + collectionName + ", with " + notes.size() + " notes.");
+        } catch (Exception e) {
+            showErrorPopup("Error", "Failed to load collection: " + e.getMessage());
         }
     }
 

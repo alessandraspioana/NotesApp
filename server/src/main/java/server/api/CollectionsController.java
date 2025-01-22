@@ -77,6 +77,31 @@ public class CollectionsController {
         }
     }
 
+    @GetMapping("/default")
+    public ResponseEntity<Collection> getDefault() {
+        Optional<Collection> res = collectionRepo.findAll().stream()
+                .filter(c -> c.isDefault)
+                .findFirst();
+        if (res.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(res.get());
+    }
+
+    @PostMapping("/default")
+    public ResponseEntity<Collection> setDefault(@RequestBody Collection c) {
+        List<Collection> defaults = collectionRepo.findAll().stream()
+                .filter(x -> x.isDefault)
+                .toList();
+        for (Collection i : defaults) {
+            i.isDefault = false;
+            collectionRepo.save(i);
+        }
+        c.isDefault = true;
+        Collection res = collectionRepo.save(c);
+        return ResponseEntity.ok(res);
+    }
+
     /**
      * Deletes a collection from the database by its ID.
      * <p>

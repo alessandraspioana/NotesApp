@@ -14,6 +14,7 @@ public class Collection {
     private String title;
     @OneToMany(mappedBy = "collection", cascade = CascadeType.ALL)
     private List<BasicNote> notes;
+    public boolean isDefault = false;
 
     /**
      * Constructs a Collection with the specified id, title, and list of notes.
@@ -158,7 +159,11 @@ public class Collection {
      */
     @Override
     public String toString() {
-        return title;
+        if (isDefault) {
+            return "*"+title;
+        } else {
+            return title;
+        }
     }
 
     /**

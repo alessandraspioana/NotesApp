@@ -56,9 +56,14 @@ public class CreateNote {
         if (notesCtrl != null) {
 
             try {
-                Long collectionId = notesCtrl.getCollectionFromCombobox().getID();
-
-                BasicNote newNote = new BasicNote(noteName.getText().trim(), collectionId);
+                BasicNote newNote;
+                if (notesCtrl.getCollectionFromCombobox() == null) {
+                    System.out.println(notesCtrl.getDefaultCollection());
+                    newNote = new BasicNote(noteName.getText().trim(), notesCtrl.getDefaultCollection().getID());
+                } else {
+                    Long collectionId = notesCtrl.getCollectionFromCombobox().getID();
+                    newNote = new BasicNote(noteName.getText().trim(), collectionId);
+                }
 
                 // Validate input
                 if (newNote.getTitle().isEmpty()) {
