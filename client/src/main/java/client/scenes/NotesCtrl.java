@@ -276,12 +276,52 @@ public class NotesCtrl {
             }
         });
 
-        titleField.textProperty().addListener((observable, oldValue, newValue) -> {
-            if (currentNote != null) {
-                currentNote.setTitle(newValue);
-                debounceSave.playFromStart(); // Trigger auto-save
+        // Variable to store the initial value when the field is first selected
+        String[] initialFocusValue = {null};
+
+
+        // Listener to detect when the field is focused and store the initial value
+        titleField.focusedProperty().addListener((observable, oldValue, isFocused) -> {
+            if (isFocused) {
+                // Store the current value when the field gains focus
+                initialFocusValue[0] = titleField.getText();
+            } else {
+
+
+                boolean isDuplicate = notesList.getItems().stream()
+                        .anyMatch(note -> note != currentNote && note.getTitle().equalsIgnoreCase(titleField.getText().trim()));
+                // Reset the field to the initial value if it's empty when focus is lost
+                if (titleField.getText() == null || titleField.getText().trim().isEmpty() || isDuplicate) {
+                    titleField.setText(initialFocusValue[0]);
+                }
+                // Refresh the ListView after focus is lost
+                notesList.refresh();
             }
         });
+
+
+        // Listener for text changes to handle valid updates
+        titleField.textProperty().addListener((observable, oldValue, newValue) -> {
+            if (currentNote != null) {
+                boolean isDuplicate = notesList.getItems().stream()
+                        .anyMatch(note -> note != currentNote && note.getTitle().equalsIgnoreCase(newValue.trim()));
+                if (newValue != null && !newValue.trim().isEmpty() && !isDuplicate) {
+                    // Update the note's title and save
+                    currentNote.setTitle(newValue);
+                    saveNote(); // Save immediately
+                }
+            }
+        });
+
+
+        // Add listener for pressing the "Enter" key to lose focus
+        titleField.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                // When "Enter" is pressed, lose focus from the titleField
+                titleField.getParent().requestFocus();
+            }
+        });
+
 
         // Set up event for clicking "Clear Tags"
         clearTagsButton.setOnAction(event -> clearTags());
@@ -476,6 +516,12 @@ public class NotesCtrl {
         try {
             notesList.getItems().clear();
             notesList.getItems().addAll(noteService.getAllNotes());
+
+            // Automatically select the first note if the list is not empty
+            if (!notesList.getItems().isEmpty()) {
+                notesList.getSelectionModel().selectFirst();
+            }
+
         } catch (Exception e) {
             showErrorPopup("Error", "Failed to clear tags and reload notes: "
                     + e.getMessage());

@@ -101,6 +101,7 @@
                      </effect>
                   </TextField>
                   <ComboBox fx:id="collectionsComboBox" onAction="#editCollections" prefWidth="150.0" promptText="Collections" />
+                  <MenuButton fx:id="languageButton" styleClass="language-button" />
                   <Button fx:id="showErrorsButton" mnemonicParsing="false" onAction="#showErrors" styleClass="top-tab-button" text="Suggestions" />
                </children>
             </HBox>
@@ -112,7 +113,6 @@
                      </HBox.margin></Label>
                   <ComboBox fx:id="tagFilter" prefWidth="150.0" promptText="Select Tag" />
                   <Button fx:id="clearTagsButton" mnemonicParsing="false" text="Clear Tags" />
-                  <MenuButton fx:id="languageButton" styleClass="language-button" />
                </children>
                <padding>
                   <Insets bottom="5.0" top="5.0" />
