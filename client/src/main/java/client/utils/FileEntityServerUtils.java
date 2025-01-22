@@ -28,6 +28,7 @@ public class FileEntityServerUtils {
     /**
      * Constructor method for FileEntityServerUtils
      * Initializes server address
+     * @param noteService methods for notes functionality
      */
     @Inject
     public FileEntityServerUtils(NoteService noteService) {

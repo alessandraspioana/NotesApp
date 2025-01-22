@@ -63,7 +63,9 @@ class FileEntityTest {
         FileEntity fe1 = new FileEntity();
         FileEntity fe2 = new FileEntity();
         BasicNote note = new BasicNote("title", "content");
+        note.id = 1;
         BasicNote note2 = new BasicNote("title2", "content2");
+        note2.id = 2;
         fe1.setNote(note);
         fe2.setNote(note2);
         assertNotEquals(fe1, fe2);

@@ -17,8 +17,8 @@ public class BasicNote implements Note {
     private String content;
 
     @OneToMany
-    @JoinColumn(name = "fileEntityId", insertable = false, updatable = true)
-    private List<FileEntity> fileEntityList;
+    @JoinColumn(name = "fileEntityId", insertable = true, updatable = true)
+    public List<FileEntity> fileEntityList;
 
     //Transient fields for tags and references
     @Transient

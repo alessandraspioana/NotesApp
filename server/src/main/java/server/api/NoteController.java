@@ -5,10 +5,12 @@ import java.util.Random;
 import java.util.stream.Collectors;
 
 import commons.Collection;
+import commons.FileEntity;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import commons.BasicNote;
+import server.database.FileEntityRepository;
 import server.database.NoteRepository;
 
 /**
@@ -21,16 +23,19 @@ public class NoteController {
 
     private final Random random;
     private final NoteRepository repo;
+    private final FileEntityRepository fileRepo;
 
     /**
      * Constructor for NoteController.
      *
      * @param random Random instance used for selecting random notes.
      * @param repo NoteRepository instance used for interacting with the note database.
+     * @param fileRepo the file repository
      */
-    public NoteController(Random random, NoteRepository repo) {
+    public NoteController(Random random, NoteRepository repo, FileEntityRepository fileRepo) {
         this.random = random;
-        this.repo = repo;
+        this.repo = repo;;
+        this.fileRepo = fileRepo;
     }
 
     /**
@@ -133,6 +138,12 @@ public class NoteController {
     @PutMapping("/{id}")
     public ResponseEntity<BasicNote> updateNote(@PathVariable("id") long id, @RequestBody BasicNote updatedNote) {
         if (repo.findById(id).isPresent()) {
+            for (FileEntity i : updatedNote.getFileEntityList()) {
+                if (fileRepo.findById(i.getId()).isPresent()) {
+                    i.noteID = updatedNote.id;
+                    fileRepo.save(i);
+                }
+            }
             BasicNote saved = repo.save(updatedNote);
             return ResponseEntity.ok(saved);
         } else {

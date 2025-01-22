@@ -22,10 +22,11 @@ import javafx.scene.image.Image;
 
 import javafx.scene.input.*;
 import javafx.scene.image.ImageView;
-//import javafx.scene.input.ClipboardContent;
-//import javafx.scene.input.Dragboard;
-//import javafx.scene.input.MouseButton;
-//import javafx.scene.input.TransferMode;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.Dragboard;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.TransferMode;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.web.WebView;
 
@@ -35,8 +36,9 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-import java.io.File;
-import java.io.IOException;
+import java.io.*;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -45,6 +47,9 @@ import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
 
 import commons.Collection;
+import org.apache.commons.lang3.StringUtils;
+
+import javax.swing.*;
 
 /**
  * Controller class for the notes interface that manages text input, Markdown rendering,
@@ -404,7 +409,7 @@ public class NotesCtrl {
         /* Set initial combobox values*/
 
         //Populate the combobox with the existing collections
-         loadCollectionsToComboBox();
+        loadCollectionsToComboBox();
 
         // Load notes from the service
         loadNotesToList();
@@ -682,6 +687,8 @@ public class NotesCtrl {
     @FXML
     private void renameSelectedNote() {
         try {
+            String oldTitle = currentNote.getTitle();
+
             // Load the FXML
             FXMLLoader loader = new FXMLLoader(getClass().getResource("RenameNote.fxml"));
             Parent root = loader.load();
@@ -691,6 +698,7 @@ public class NotesCtrl {
                 return;
 
             // Set up the stage
+            this.nosaving = true;
             Stage stage = new Stage();
             stage.setTitle("Rename Note");
             stage.setScene(new Scene(root));
@@ -700,17 +708,62 @@ public class NotesCtrl {
             RenameNote controller = loader.getController();
             controller.initialize(currentNote, stage, notesList.getItems());
 
-            stage.showAndWait();
 
-            // Update the header titleField to reflect the renamed note
-            titleField.setText(currentNote.getTitle());
+            // Show the stage
+            stage.showAndWait();
 
             // Refresh the list to reflect the updated name
             notesList.refresh();
             currentNote.setTitle(currentNote.getTitle());
 
-            // Save changes to the backend to persist the renamed title
-            noteService.updateNote(currentNote);
+            String newTitle = currentNote.getTitle();
+
+            currentNote.setTitle(oldTitle);
+            List<FileEntity> files = fileEntityServerUtils.getFilesFromNote(currentNote);
+            currentNote.setTitle(newTitle);
+            for(FileEntity fileEntity : files) {
+                String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+
+                String filePathThing = "";
+
+                if(fileEntity.getType().contains("image")) {
+                    filePathThing += "!";
+                }
+
+                filePathThing += "[" + fileEntity.getName() + "](" +
+                        fileEntityServerUtils.getServerAddress() +
+                        "api/files/" + URLEncoder.encode(oldTitle, StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        trimmedName + ")\n";
+
+                String newFilePathThing = "";
+
+                if(fileEntity.getType().contains("image")) {
+                    newFilePathThing += "!";
+                }
+
+                newFilePathThing += "[" + fileEntity.getName() + "](" +
+                        fileEntityServerUtils.getServerAddress() +
+                        "api/files/" + URLEncoder.encode(newTitle, StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        trimmedName + ")\n";
+
+                String editorResult = this.currentNote.getContent().replace(filePathThing, newFilePathThing);
+
+                contentArea.setText(editorResult);
+
+                this.currentNote.setContent(contentArea.getText());
+
+                updatePreview(currentNote.getContent());
+                this.contentArea.setText(currentNote.getContent());
+
+                // Update the header titleField to reflect the renamed note
+                titleField.setText(currentNote.getTitle());
+                this.nosaving = false;
+                this.saveNote();
+
+                showMedia(this.currentNote);
+            }
+
+
 
         } catch (IOException e) {
             e.printStackTrace();
@@ -956,14 +1009,37 @@ public class NotesCtrl {
 
             String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
 
-            String filePathThing = "![" + fileEntity.getName() + "](" +
+            String filePathThing = "";
+
+            if(fileEntity.getType().contains("image")) {
+                filePathThing += "!";
+            }
+
+            filePathThing += "[" + fileEntity.getName() + "](" +
                     fileEntityServerUtils.getServerAddress() +
-                    "api/files/" + this.currentNote.getTitle() + "/data/" +
-                    trimmedName + ")";
-            System.out.println("File link thingy: " + filePathThing);
+                    "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                    trimmedName + ")\n";
+            System.out.println("File link thingy: " + filePathThing + fileEntity.getType());
 
 
-            contentArea.appendText(filePathThing);
+            int caretPosition = contentArea.getCaretPosition();
+            String fullText = contentArea.getText();
+
+            // Determine start and end of the current line
+            int lineStart = fullText.lastIndexOf('\n', caretPosition - 1);
+            lineStart = (lineStart == -1) ? 0 : lineStart + 1; // Handle start of text
+            int lineEnd = fullText.indexOf('\n', caretPosition);
+            lineEnd = (lineEnd == -1) ? fullText.length() : lineEnd;
+
+            String currentLine = fullText.substring(lineStart, lineEnd).trim();
+
+            if (!currentLine.isEmpty()) {
+                // Add a newline before the text if the row is not empty
+                contentArea.insertText(caretPosition, "\n" + filePathThing);
+            } else {
+                // Just insert the text if the row is empty
+                contentArea.insertText(caretPosition, filePathThing);
+            }
 
             this.currentNote.setContent(contentArea.getText());
 
@@ -976,11 +1052,6 @@ public class NotesCtrl {
         }
     }
 
-    private List<String> mediaList = new ArrayList<>();
-
-    public List<String> getMedia() {
-        return this.mediaList;
-    }
 
     /**
      * Populates the mediaBox ListView with all media file entities associated with the given note.
@@ -1003,6 +1074,8 @@ public class NotesCtrl {
         mediaBox.setItems(FXCollections.observableArrayList(mediaFileNames));
     }
 
+
+
     public String fileNameTrimmer(String name) {
         File file = new File(name);
         String fileName = file.getName();
@@ -1017,12 +1090,13 @@ public class NotesCtrl {
         ContextMenu contextMenu = new ContextMenu();
 
         // Create menu items for the context menu
+        MenuItem addLinkItem = new MenuItem("Add Link");
         MenuItem renameItem = new MenuItem("Rename");
         MenuItem deleteItem = new MenuItem("Delete");
         MenuItem downloadItem = new MenuItem("Download");
 
         // Add menu items to the context menu
-        contextMenu.getItems().addAll(renameItem, deleteItem, downloadItem);
+        contextMenu.getItems().addAll(addLinkItem, renameItem, deleteItem, downloadItem);
 
         // Set an event handler for right-clicks on the ListView
         mediaBox.setCellFactory(lv -> {
@@ -1049,6 +1123,14 @@ public class NotesCtrl {
             return cell;
         });
 
+        // Handle the "Add Link" action
+        addLinkItem.setOnAction(event -> {
+            String selectedFile = (String) mediaBox.getSelectionModel().getSelectedItem();
+            if(selectedFile != null) {
+                addLinkFile(selectedFile);
+            }
+        });
+
         // Handle the "Rename" action
         renameItem.setOnAction(event -> {
             String selectedFile = (String) mediaBox.getSelectionModel().getSelectedItem();
@@ -1069,23 +1151,262 @@ public class NotesCtrl {
         downloadItem.setOnAction(event -> {
             String selectedFile = (String) mediaBox.getSelectionModel().getSelectedItem();
             if (selectedFile != null) {
-                downloadFile(selectedFile);
+                try {
+                    downloadFile(selectedFile);
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
             }
         });
 
     }
 
-    private void showAddLinkDialog() {
+    private void showAddLinkDialog() { }
+
+    private void addLinkFile(String selectedFile) {
+        List<FileEntity> allFiles = fileEntityServerUtils.getFilesFromNote(this.currentNote);
+        for (FileEntity fileEntity : allFiles) {
+            if (fileEntity.getName().equals(selectedFile)) {
+                String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+
+                String filePathThing = "";
+
+                if (fileEntity.getType().contains("image")) {
+                    filePathThing += "!";
+                }
+
+                filePathThing += "[" + fileEntity.getName() + "](" +
+                        fileEntityServerUtils.getServerAddress() +
+                        "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        trimmedName + ")\n";
+                System.out.println("File link thingy: " + filePathThing + fileEntity.getType());
+
+
+                int caretPosition = contentArea.getCaretPosition();
+                String fullText = contentArea.getText();
+
+                // Determine start and end of the current line
+                int lineStart = fullText.lastIndexOf('\n', caretPosition - 1);
+                lineStart = (lineStart == -1) ? 0 : lineStart + 1; // Handle start of text
+                int lineEnd = fullText.indexOf('\n', caretPosition);
+                lineEnd = (lineEnd == -1) ? fullText.length() : lineEnd;
+
+                String currentLine = fullText.substring(lineStart, lineEnd).trim();
+
+                if (!currentLine.isEmpty()) {
+                    // Add a newline before the text if the row is not empty
+                    contentArea.insertText(caretPosition, "\n" + filePathThing);
+                } else {
+                    // Just insert the text if the row is empty
+                    contentArea.insertText(caretPosition, filePathThing);
+                }
+
+
+                this.currentNote.setContent(contentArea.getText());
+                updatePreview(this.currentNote.getContent());
+                showMedia(this.currentNote);
+            }
+
+        }
     }
 
     private void deleteFile(String selectedFile) {
+        List<FileEntity> allFiles = fileEntityServerUtils.getFilesFromNote(this.currentNote);
+        for (FileEntity fileEntity : allFiles) {
+            if (fileEntity.getName().equals(selectedFile)) {
+                fileEntityServerUtils.deleteFileEntity(this.currentNote.getTitle(), fileEntity);
+                String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+
+                String filePathThing = "";
+
+                if(fileEntity.getType().contains("image")) {
+                    filePathThing += "!";
+                }
+
+                filePathThing += "[" + fileEntity.getName() + "](" +
+                        fileEntityServerUtils.getServerAddress() +
+                        "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        trimmedName + ")\n";
+
+                String editorResult = this.currentNote.getContent().replace(filePathThing, "");
+
+                this.nosaving = true;
+                currentNote.fileEntityList.remove(fileEntity);
+                this.currentNote.setContent(editorResult);
+
+                contentArea.setText(this.currentNote.getContent());
+                updatePreview(this.currentNote.getContent());
+                showMedia(this.currentNote);
+                this.nosaving = false;
+                this.saveNote();
+            }
+        }
     }
 
-    private void downloadFile(String selectedFile) {
+    private void downloadFile(String fileName) throws IOException {
+        FileEntity fileEntity = new FileEntity();
+        List<FileEntity> allFiles = fileEntityServerUtils.getFilesFromNote(this.currentNote);
+        for(FileEntity file : allFiles) {
+            if (file.getName().equals(fileName)) {
+                fileEntity = file;
+                break;
+            }
+        }
+        Stage stage = new Stage();
 
+        // Create and configure a FileChooser
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Choose Save Location");
+
+        // Set initial file name in the save dialog
+        fileChooser.setInitialFileName(fileEntity.getName());
+
+        // Show the save dialog and get the selected file
+        File selectedFile = fileChooser.showSaveDialog(stage);
+        if (selectedFile == null) {
+            System.out.println("File save operation was canceled.");
+            return; // Exit if the user cancels the operation
+        }
+
+        // Write the file content to the chosen location
+        try (FileOutputStream fileOutputStream = new FileOutputStream(selectedFile)) {
+            fileOutputStream.write(fileEntity.getContent());
+        }
+
+        System.out.println("File downloaded successfully to: " + selectedFile.getAbsolutePath());
     }
 
     private void renameFile(String selectedFile) {
+        Stage popupStage = new Stage();
+        popupStage.initModality(Modality.APPLICATION_MODAL);
+        popupStage.setTitle("Rename File");
+
+        // Input field for new file name
+        TextField inputField = new TextField();
+        inputField.setPromptText("Enter new file name");
+        inputField.setText(getNameBeforeDot(selectedFile));
+
+        // Label for error messages
+        Label errorLabel = new Label();
+        errorLabel.setStyle("-fx-text-fill: red;");
+
+        // Buttons
+        Button confirmButton = new Button("Confirm");
+        Button cancelButton = new Button("Cancel");
+
+        // Store the new file name
+        final String[] newFileName = {null};
+
+        // Confirm button action
+        confirmButton.setOnAction(e -> {
+            String ogInput = inputField.getText().trim();
+            String input = ogInput + "." + getFileExtension(selectedFile);
+
+            List<FileEntity> allFiles = fileEntityServerUtils.getFilesFromNote(this.currentNote);
+            boolean fileNameExists = false;
+            // Validate input
+            if (ogInput.isEmpty()) {
+                errorLabel.setText("File name cannot be empty.");
+                return;
+            } else if (ogInput.equals(getNameBeforeDot(selectedFile))) {
+                errorLabel.setText("New file name cannot be the same as the current file name.");
+                return;
+            } else
+                for (FileEntity fileEntity : allFiles) {
+                    if (getNameBeforeDot(fileEntity.getName()).equals(ogInput)) {
+                        fileNameExists = true;
+                        break;
+                    }
+                }
+                if (fileNameExists) {
+                errorLabel.setText("A file with this name already exists.");
+                return;
+            }
+            newFileName[0] = input; // Save the new file name
+            if(newFileName[0] != null) {
+                System.out.println("New file name: " + newFileName[0]);
+                fileEntityServerUtils.renameFileEntity(this.currentNote.getTitle(), selectedFile, newFileName[0]);
+                List<FileEntity> files = this.currentNote.getFileEntityList();
+                for(FileEntity fileEntity : files) {
+                    if(fileEntity.getName().equals(selectedFile)) {
+
+                        String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+
+                        String filePathThing = "";
+
+                        if(fileEntity.getType().contains("image")) {
+                            filePathThing += "!";
+                        }
+
+                        filePathThing += "[" + fileEntity.getName() + "](" +
+                                fileEntityServerUtils.getServerAddress() +
+                                "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                                trimmedName + ")\n";
+
+                        fileEntity.setName(newFileName[0]);
+                        String newTrimmedName = URLEncoder.encode(newFileName[0], StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+
+
+                        String newFilePathThing = "";
+
+                        if(fileEntity.getType().contains("image")) {
+                            newFilePathThing += "!";
+                        }
+
+                        newFilePathThing += "[" + newFileName[0] + "](" +
+                                fileEntityServerUtils.getServerAddress() +
+                                "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                                newTrimmedName + ")\n";
+
+                        String editorResult = this.currentNote.getContent().replace(filePathThing, newFilePathThing);
+
+                        contentArea.setText(editorResult);
+
+                        this.currentNote.setContent(contentArea.getText());
+
+                        updatePreview(currentNote.getContent());
+                        this.contentArea.setText(currentNote.getContent());
+                        this.nosaving = false;
+                        this.saveNote();
+
+                        showMedia(this.currentNote);
+
+                    }
+                }
+                popupStage.close();
+            }
+        });
+
+        // Cancel button action
+        cancelButton.setOnAction(e -> popupStage.close());
+
+        // Layout
+        VBox layout = new VBox(10);
+        layout.getChildren().addAll(new Label("Rename File:"), inputField, errorLabel, confirmButton, cancelButton);
+        layout.setStyle("-fx-padding: 15;");
+
+        // Scene setup
+        Scene scene = new Scene(layout, 300, 200);
+        popupStage.setScene(scene);
+        popupStage.showAndWait();
+
+    }
+
+    public static String getFileExtension(String fileName) {
+        int dotIndex = fileName.lastIndexOf('.');
+        if (dotIndex != -1 && dotIndex < fileName.length() - 1) {
+            return fileName.substring(dotIndex + 1); // Extract everything after the dot
+        }
+        return ""; // No extension found
+    }
+
+    // Method to get the name before the dot
+    public static String getNameBeforeDot(String fileName) {
+        int dotIndex = fileName.lastIndexOf('.');
+        if (dotIndex != -1) {
+            return fileName.substring(0, dotIndex); // Extract everything before the dot
+        }
+        return fileName; // Return the whole name if no dot is found
     }
 
     /**
