@@ -216,6 +216,15 @@ public class NotesCtrl {
             initializeLanguageSupport();
         });
 
+        if (noteService.getDefaultCollection() == null) {
+            Collection newCollection = new Collection();
+            newCollection.setTitle("collection");
+            newCollection.setNotes(new ArrayList<>());
+            newCollection = noteService.createCollection(newCollection);
+            newCollection = noteService.setDefaultCollection(newCollection);
+            this.addCollectionToComboBox(newCollection);
+        }
+
         // Error box can't be edited this way
         errorBox.setEditable(false);
 
@@ -1481,7 +1490,8 @@ public class NotesCtrl {
                 EditCollectionsCtrl editCollectionsCtrl = loader.getController();
 
                 // Pass a reference to this controller
-                editCollectionsCtrl.setNotesCtrl(this, this.noteService);
+                editCollectionsCtrl.setNotesCtrl(this);
+                editCollectionsCtrl.initialize(noteService);
 
             } catch (IOException e) {
                 // Handle the case where the FXML file could not be loaded
@@ -1578,6 +1588,11 @@ public class NotesCtrl {
         String lastSelectedCollection = prefs.get("lastSelectedCollection", null); // Get the saved value
 
         if (lastSelectedCollection != null) {
+            if (!collectionsComboBox.getItems().contains(lastSelectedCollection)) {
+                collectionsComboBox.setValue("All");
+                reloadNotesFromServer();
+                return;
+            }
             collectionsComboBox.setValue(lastSelectedCollection);  // Restore the last selected value
         }
     }
@@ -1593,6 +1608,11 @@ public class NotesCtrl {
 
         // If there is a valid second-to-last selected item, set it
         if (secondToLastSelectedCollection != null) {
+            if (!collectionsComboBox.getItems().contains(secondToLastSelectedCollection)) {
+                collectionsComboBox.setValue("All");
+                reloadNotesFromServer();
+                return;
+            }
             collectionsComboBox.setValue(secondToLastSelectedCollection);  // Restore the second-to-last selected value
         }
     }
@@ -1610,7 +1630,7 @@ public class NotesCtrl {
         try {
             String selectedValue = collectionsComboBox.getValue();
 
-            if (selectedValue == null || selectedValue.isEmpty()) {
+            if (selectedValue == null || selectedValue.isEmpty() || selectedValue.equals("All")) {
                 return null; // Return null if the combobox value is null or empty
             }
 
@@ -1628,6 +1648,14 @@ public class NotesCtrl {
         }
 
         return null; // Return null if no match is found or if an exception occurs
+    }
+
+    /**
+     * returns the default collection
+     * @return the default collection
+     */
+    public Collection getDefaultCollection() throws Exception {
+        return noteService.getDefaultCollection();
     }
 
     /**
