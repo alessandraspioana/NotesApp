@@ -96,7 +96,7 @@ public class EditCollectionsCtrl {
         String newTitle = title.getText();
 
         if (newTitle.isEmpty()) {
-            notesCtrl.showErrorPopup("Save Error", "Title cannot be empty.");
+            notesCtrl.showErrorPopup("Error: Title cannot be empty");
             return;
         }
 
@@ -105,7 +105,7 @@ public class EditCollectionsCtrl {
         }
 
         if (newTitle.equals("All") || newTitle.equals("Edit Collections")) {
-            notesCtrl.showErrorPopup("Invalid name","Reserved collection name");
+            notesCtrl.showErrorPopup("Error: Reserved collection name");
             return;
         }
 
@@ -130,7 +130,7 @@ public class EditCollectionsCtrl {
             status.setText("Collection saved successfully!");
             status.setVisible(true);
         } catch (Exception e) {
-            notesCtrl.showErrorPopup("Save Error", "Failed to save collection: " + e.getMessage());
+            notesCtrl.showErrorPopup("Error: Failed to save collection ");
         }
 
         collectionsList.refresh();
@@ -170,12 +170,12 @@ public class EditCollectionsCtrl {
 
         // Check for an empty title
         if (collectionTitle.isEmpty()) {
-            notesCtrl.showErrorPopup("Error", "Title can not be empty");
+            notesCtrl.showErrorPopup("Error: Title can not be empty");
             return;
         }
 
         if (collectionTitle.equals("All") || collectionTitle.equals("Edit Collections")) {
-            notesCtrl.showErrorPopup("Invalid name","Reserved collection name");
+            notesCtrl.showErrorPopup("Error: Reserved collection name");
             return;
         }
 
@@ -185,7 +185,7 @@ public class EditCollectionsCtrl {
                 .anyMatch(coll -> coll.getTitle().equalsIgnoreCase(collectionTitle));
 
         if (isDuplicate) {
-            notesCtrl.showErrorPopup("Error", "Collection with this title already exists.");
+            notesCtrl.showErrorPopup("Error: Collection with this title already exists");
             return;
         }
 
@@ -209,6 +209,7 @@ public class EditCollectionsCtrl {
 
             // Update status
             status.setText("Collection created: " + collectionTitle);
+            notesCtrl.showInformationPopup("Info: Collection " + collectionTitle +" created successfully");
 
             // Add the collection to the combo box in NotesCtrl
             notesCtrl.addCollectionToComboBox(newCollection);
@@ -260,10 +261,11 @@ public class EditCollectionsCtrl {
                 notesCtrl.deleteCollectionFromComboBox(selectedCollection);
 
                 status.setText("Collection Deleted");
+                notesCtrl.showInformationPopup("Info: Collection " + selectedCollection.getTitle() + " deleted successfully! ");
 
             } catch (Exception e) {
                 // Handle any errors during deletion
-                notesCtrl.showErrorPopup("Delete Error", "Failed to delete the collection: " + e.getMessage());
+                notesCtrl.showErrorPopup("Error: Failed to delete the collection ");
             }
         } else{
             status.setText("Collection contains notes and can not be deleted");
