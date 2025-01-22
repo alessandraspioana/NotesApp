@@ -698,6 +698,7 @@ public class NotesCtrl {
                 return;
 
             // Set up the stage
+            this.nosaving = true;
             Stage stage = new Stage();
             stage.setTitle("Rename Note");
             stage.setScene(new Scene(root));
@@ -711,16 +712,15 @@ public class NotesCtrl {
             // Show the stage
             stage.showAndWait();
 
-            // Update the header titleField to reflect the renamed note
-            titleField.setText(currentNote.getTitle());
-
             // Refresh the list to reflect the updated name
             notesList.refresh();
             currentNote.setTitle(currentNote.getTitle());
 
             String newTitle = currentNote.getTitle();
 
+            currentNote.setTitle(oldTitle);
             List<FileEntity> files = fileEntityServerUtils.getFilesFromNote(currentNote);
+            currentNote.setTitle(newTitle);
             for(FileEntity fileEntity : files) {
                 String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
 
@@ -744,7 +744,7 @@ public class NotesCtrl {
                 newFilePathThing += "[" + fileEntity.getName() + "](" +
                         fileEntityServerUtils.getServerAddress() +
                         "api/files/" + URLEncoder.encode(newTitle, StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
-                       trimmedName + ")\n";
+                        trimmedName + ")\n";
 
                 String editorResult = this.currentNote.getContent().replace(filePathThing, newFilePathThing);
 
@@ -754,6 +754,9 @@ public class NotesCtrl {
 
                 updatePreview(currentNote.getContent());
                 this.contentArea.setText(currentNote.getContent());
+
+                // Update the header titleField to reflect the renamed note
+                titleField.setText(currentNote.getTitle());
                 this.nosaving = false;
                 this.saveNote();
 
