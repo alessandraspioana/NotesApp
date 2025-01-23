@@ -12,7 +12,6 @@ import commons.FileEntity;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.ws.rs.ProcessingException;
-
 import java.net.ConnectException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -33,7 +32,7 @@ import javafx.application.Platform;
 import javafx.beans.value.ObservableNumberValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import org.springframework.web.socket.WebSocketMessage;
+import org.springframework.web.socket.WebSocketSession;
 
 @Singleton
 @ClientEndpoint
@@ -104,7 +103,8 @@ public class NoteService {
 
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if(response.statusCode() == 200){
-            return objectMapper.readValue(response.body(), BasicNote.class);
+            BasicNote createdNote = objectMapper.readValue(response.body(), BasicNote.class);
+            return createdNote;
         }else{
             throw new RuntimeException("failed to fetch notes: " + response.statusCode());
         }
@@ -142,7 +142,8 @@ public class NoteService {
 
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() == 200){
-            return objectMapper.readValue(response.body(), BasicNote.class);
+            BasicNote updatedNote = objectMapper.readValue(response.body(), BasicNote.class);
+            return updatedNote;
         }else if(response.statusCode() == 404){
             throw new RuntimeException("note not found with ID:" + updateNote.getID());
         }else {
@@ -309,96 +310,13 @@ public class NoteService {
         }
     }
 
-    public NoteService() {
-        initializeWebSocket();
-    }
     private void initializeWebSocket() {
         try {
             WebSocketContainer container = ContainerProvider.getWebSocketContainer();
-            container.connectToServer(this, new URI(WEBSOCKET_URL));
+            container.connectToServer(this, new URI(Collection_URL));
         } catch (Exception e) {
             e.printStackTrace();
         }
-    }
-
-    @OnOpen
-    public void onOpen(Session session) {
-        System.out.println("WebSocket Connected");
-        this.webSocketSession = session;
-    }
-
-    @OnMessage
-    public void onMessage(String message) {
-        try {
-            WebSocketMessage wsMessage = objectMapper.readValue(message, WebSocketMessage.class);
-            Platform.runLater(() -> handleWebSocketMessage(wsMessage));
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    private void handleWebSocketMessage(WebSocketMessage message) {
-        try {
-            String messageType = message.getPayload().toString();
-
-            switch (messageType) {
-                case "NOTE_CREATED":
-                    BasicNote newNote = objectMapper.convertValue(message.getPayload(), BasicNote.class);
-                    observableNotes.add(newNote);
-                    break;
-                case "NOTE_UPDATED":
-                    BasicNote updatedNote = objectMapper.convertValue(message.getPayload(), BasicNote.class);
-                    int index = findNoteIndex(updatedNote.getID());
-                    if(index != -1) observableNotes.set(index, updatedNote);
-                    break;
-                case "NOTE_DELETED":
-                    long noteId = ((Number) message.getPayload()).longValue();
-                    observableNotes.removeIf(note -> note.getID() == noteId);
-                    break;
-                case "NOTES_SYNC":
-                    List<BasicNote> notes = objectMapper.convertValue(
-                            message.getPayload(),
-                            objectMapper.getTypeFactory().constructCollectionType(List.class, BasicNote.class));
-                    observableNotes.setAll(notes);
-                    break;
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    @OnClose
-    public void onClose(Session session, CloseReason reason) {
-        System.out.println("WebSocket Closed: " + reason.getReasonPhrase());
-        this.webSocketSession = null;
-
-        //It attempts to reconnect after a delay
-        new Thread(() -> {
-            try{
-                Thread.sleep(5000);
-                initializeWebSocket();
-            } catch(InterruptedException e) {
-                e.printStackTrace();
-            }
-        }).start();
-    }
-
-    @OnError
-    public void onError(Session session, Throwable throwable) {
-        System.err.println("WebSocket Error: " + throwable.getMessage());
-    }
-
-    private int findNoteIndex(long id) {
-        for(int i = 0; i < observableNotes.size(); i++) {
-            if(observableNotes.get(i).getID() == id) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    public ObservableList<BasicNote> getObservableNotes() {
-        return observableNotes;
     }
 
     public void deleteCollectionById(Long collectionId) throws Exception {
