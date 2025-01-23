@@ -1,8 +1,10 @@
 package client.utils;
 
+import client.scenes.NotesCtrl;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import commons.BasicNote;
+import commons.Note;
 import jakarta.inject.Inject;
 import jakarta.websocket.ContainerProvider;
 import jakarta.websocket.DeploymentException;
@@ -17,6 +19,7 @@ public class SynchronizationControl {
     private WebSocketContainer container;
     private WebSocketClient client;
     private ObjectMapper objectMapper = new ObjectMapper();
+    private NotesCtrl notesCtrl;
 
     @Inject
     public SynchronizationControl() {
@@ -25,10 +28,24 @@ public class SynchronizationControl {
         System.out.println(this);
     }
 
-    public void initialize() throws URISyntaxException, DeploymentException, IOException {
+    public void initialize(NotesCtrl notesCtrl) throws URISyntaxException, DeploymentException, IOException {
+        this.notesCtrl = notesCtrl;
         URI uri = new URI("ws://localhost:8080/ws");
         container.connectToServer(client, uri);
+        client.addMessageHandler(c -> receiveNote(c));
         System.out.println(this);
+    }
+
+    public Void receiveNote(String message) {
+        try {
+            BasicNote note = objectMapper.readValue(message, BasicNote.class);
+            if(notesCtrl.getCurrentNote().getID() == note.getID()) {
+                notesCtrl.setTextArea(note.getContent());
+            }
+        } catch(Exception e) {
+            e.printStackTrace();
+        }
+        return null;
     }
 
     public void sendNote(BasicNote note) {
@@ -42,5 +59,6 @@ public class SynchronizationControl {
             e.printStackTrace();
         }
     }
+
 
 }

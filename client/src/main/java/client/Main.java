@@ -76,7 +76,7 @@ public class Main extends Application {
         var nodes = FXML.load(NotesCtrl.class, "client", "scenes", "Notes.fxml");
         var synchronization = INJECTOR.getInstance(SynchronizationControl.class);
 
-        synchronization.initialize();
+        synchronization.initialize(nodes.getKey());
 
         var mainCtrl = INJECTOR.getInstance(MainCtrl.class);
         mainCtrl.initialize(primaryStage, nodes);

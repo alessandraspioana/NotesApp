@@ -7,6 +7,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 
 public class WebSocketHandler extends TextWebSocketHandler {
 
@@ -25,6 +26,18 @@ public class WebSocketHandler extends TextWebSocketHandler {
     @Override
     public void handleTextMessage(WebSocketSession session, TextMessage message) {
         System.out.println("Message received: " + message.getPayload() + " from session: " + session.getId());
+
+
+        for(WebSocketSession webSocketSession : sessions) {
+            if (webSocketSession.isOpen() && !webSocketSession.getId().equals(session.getId())) {
+                try {
+                    webSocketSession.sendMessage(message);
+                } catch (Exception e) {
+                    System.err.println("Error while sending message to session: " + webSocketSession.getId());
+                    e.printStackTrace();
+                }
+            }
+        }
     }
 
     @Override

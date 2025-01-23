@@ -177,7 +177,7 @@ public class NotesCtrl {
     public NotesCtrl(MarkdownService markdownService, NoteService noteService, SynchronizationControl synchronizationControl) {
         this.markdownService = markdownService;
         this.noteService = noteService;
-        this.synchronizationControl = new SynchronizationControl();
+        this.synchronizationControl = synchronizationControl;
         supportedLanguages.put("en", "English");
         supportedLanguages.put("nl", "Nederlands");
         supportedLanguages.put("de", "Deutsch");
@@ -213,6 +213,11 @@ public class NotesCtrl {
 
     public void setTextArea(String noteContent) {
         contentArea.setText(noteContent);
+        Platform.runLater(() -> updatePreview(noteContent));
+    }
+
+    public BasicNote getCurrentNote() {
+        return currentNote;
     }
 
     /**
@@ -267,11 +272,14 @@ public class NotesCtrl {
         contentArea.textProperty().addListener((observable, oldValue, newValue) -> {
             if (currentNote != null) {
             currentNote.setContent(newValue);
-                synchronizationControl.sendNote(currentNote);
                 updatePreview(newValue); // Update Markdown preview
                 debounceSave.playFromStart(); // Trigger auto-save
             }
         });
+
+
+
+        contentArea.setOnKeyTyped(a -> synchronizationControl.sendNote(currentNote));
 
         titleField.textProperty().addListener((observable, oldValue, newValue) -> {
             if (currentNote != null) {
