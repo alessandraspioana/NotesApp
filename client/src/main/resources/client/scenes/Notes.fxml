@@ -62,6 +62,7 @@
                   <GridPane BorderPane.alignment="CENTER">
                      <columnConstraints>
                         <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                        <ColumnConstraints hgrow="SOMETIMES" maxWidth="-Infinity" minWidth="-Infinity" />
                         <ColumnConstraints hgrow="SOMETIMES" maxWidth="-Infinity" />
                      </columnConstraints>
                      <rowConstraints>
@@ -69,7 +70,7 @@
                      </rowConstraints>
                      <children>
                         <TextField fx:id="titleField" prefHeight="30.0" promptText="Enter note title" styleClass="note-title-section" />
-                        <Button mnemonicParsing="false" onAction="#renameSelectedNote" text="Rename" GridPane.columnIndex="1" />
+                        <ComboBox fx:id="changeCollectionCombobox" prefWidth="150.0" GridPane.columnIndex="1" />
                      </children>
                   </GridPane>
                </top>
