@@ -1,9 +1,0 @@
-2025-01-18 19:01:37.918339+01:00 jdbc[3]: exception
-org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "U&'\\58eb\\5927\\592b' (FILE_ENTITY: ""NOTE_ID"" BIGINT NOT NULL)"; SQL statement:
-delete from basic_note where id=? [22018-224]
-2025-01-18 20:29:44.679935+01:00 jdbc[13]: exception
-org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "'Addtion' (FILE_ENTITY: ""FILE_ENTITY_ID"" BIGINT)"; SQL statement:
-delete from basic_note where id=? [22018-224]
-2025-01-18 23:02:15.443766+01:00 jdbc[13]: exception
-org.h2.jdbc.JdbcSQLDataException: Data conversion error converting "U&'\\58eb\\5927\\592b' (FILE_ENTITY: ""FILE_ENTITY_ID"" BIGINT)"; SQL statement:
-delete from basic_note where id=? [22018-224]

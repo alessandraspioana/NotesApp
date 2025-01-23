@@ -8,6 +8,7 @@ import commons.Collection;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import javafx.scene.input.KeyCode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -82,6 +83,19 @@ public class EditCollectionsCtrl {
 
         //Update the collection fields("collection) in real time as the user is making changes to the title
         updateCollectionFieldsInRealTime();
+
+        //Add listener for pressing the "Enter" key to lose focus
+        title.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                // When "Enter" is pressed, lose focus from the titleField
+                title.getParent().requestFocus();
+                try {
+                    createNewCollection();
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        });
 
     }
 
@@ -209,7 +223,7 @@ public class EditCollectionsCtrl {
 
             // Update status
             status.setText("Collection created: " + collectionTitle);
-            notesCtrl.showInformationPopup("Info: Collection " + collectionTitle +" created successfully");
+            notesCtrl.showInformationPopup("Info: Collection '" + collectionTitle +"' created successfully");
 
             // Add the collection to the combo box in NotesCtrl
             notesCtrl.addCollectionToComboBox(newCollection);
@@ -261,7 +275,7 @@ public class EditCollectionsCtrl {
                 notesCtrl.deleteCollectionFromComboBox(selectedCollection);
 
                 status.setText("Collection Deleted");
-                notesCtrl.showInformationPopup("Info: Collection " + selectedCollection.getTitle() + " deleted successfully! ");
+                notesCtrl.showInformationPopup("Info: Collection '" + selectedCollection.getTitle() + "' deleted successfully! ");
 
             } catch (Exception e) {
                 // Handle any errors during deletion

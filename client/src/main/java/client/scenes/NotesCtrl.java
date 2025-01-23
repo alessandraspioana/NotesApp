@@ -4,6 +4,7 @@ package client.scenes;
 import client.services.MarkdownService;
 import client.services.NoteService;
 import client.utils.FileEntityServerUtils;
+import client.utils.ServerUtils;
 import commons.BasicNote;
 import commons.FileEntity;
 import jakarta.inject.Inject;
@@ -37,6 +38,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import java.awt.event.ActionListener;
 import java.io.*;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -169,9 +171,6 @@ public class NotesCtrl {
 
     public boolean closeButtonPressed = false;
 
-
-    public boolean popupShown = false;
-
     /**
      * the note service we'll use to communicate with our server
      */
@@ -199,39 +198,55 @@ public class NotesCtrl {
     @Inject
     FileEntityServerUtils fileEntityServerUtils;
 
+    @Inject
+    ServerUtils serverUtils;
+
+    // Add a field to track whether any popup is currently visible
+    private boolean popupShown = false;
+    private PauseTransition activeDelay;
+
     /**
-     * Displays a popup message that slides into the view from the bottom of the screen.
+     * Displays an error popup message that slides into view from the bottom of the screen.
      *
-     * This method sets the message to be displayed in the popup and uses a `Timeline` animation to slide the popup into
-     * view from below the screen (starting at a `translateY` of 60). The popup will stay visible for 5 seconds and
-     * then automatically close by sliding out of view. This ensures that only one popup is shown at a time, as it
-     * checks the `popupShown` flag to prevent multiple popups from being displayed simultaneously.
+     * This method sets the message to be displayed in the error popup and uses a `Timeline` animation to slide the popup into
+     * view from below the screen (starting at a `translateY` of 80). If another popup is already being displayed, it will
+     * cancel the ongoing delay and immediately close the existing popup to ensure only one popup is visible at a time.
      *
-     * @param message The message to be displayed in the popup.
+     * The popup will remain visible for 3 seconds by default and then automatically slide out of view unless manually
+     * closed by the user.
+     *
+     * @param message The message to be displayed in the error popup.
      */
     public void showErrorPopup(String message) {
         errorPopupMessage.setText(message);
-        closeButtonPressed = false;
 
         synchronized (this) {
-            // Check if the popup is already shown to avoid displaying multiple popups simultaneously
+            // If any popup is already shown, immediately cancel the delay and close it
             if (popupShown) {
-                return;
+                if (activeDelay != null) {
+                    activeDelay.stop(); // Stop the active delay
+                }
+                hideErrorPopup(false); // Close without animation for seamless transition
+                hideInformationPopup(false);
             }
 
             popupShown = true;
 
             // Create the slide-in animation for the popup
             Timeline slideIn = new Timeline(
-                    new KeyFrame(Duration.ZERO, new KeyValue(errorPopup.translateYProperty(), 60)),
+                    new KeyFrame(Duration.ZERO, new KeyValue(errorPopup.translateYProperty(), 80)),
                     new KeyFrame(Duration.seconds(0.3), new KeyValue(errorPopup.translateYProperty(), 0))
             );
 
-            // Set a delay after the popup has fully appeared, then hide it after 5 seconds
+            // Set a delay after the popup has fully appeared, then hide it after 3 seconds
             slideIn.setOnFinished(event -> {
-                    PauseTransition delay = new PauseTransition(Duration.seconds(5));
-                    delay.setOnFinished(e -> hideErrorPopup());
-                    delay.play();
+                activeDelay = new PauseTransition(Duration.seconds(3)); // Assign the new delay
+                activeDelay.setOnFinished(e -> {
+                    if (!closeButtonPressed) {
+                        hideErrorPopup(true); // Hide with animation
+                    }
+                });
+                activeDelay.play();
             });
 
             slideIn.play();
@@ -239,41 +254,55 @@ public class NotesCtrl {
     }
 
     /**
-     * Hides the popup by sliding it out of view.
+     * Hides the error popup by sliding it out of view.
      *
-     * This method creates a `Timeline` animation to slide the popup out of view by changing the `translateY`
-     * property from 0 to 60. This gives the effect of the popup disappearing by moving downward, and resets
-     * the `popupShown` flag to allow for future popups to be shown.
+     * This method uses a `Timeline` animation to slide the popup out of view by changing the `translateY` property from
+     * 0 to 80. It optionally skips the animation for an immediate close. Once the popup is hidden, the `popupShown` flag
+     * is reset, allowing subsequent popups to be displayed.
+     *
+     * @param withAnimation A boolean indicating whether to hide the popup with a slide-out animation. If `false`, the popup
+     *                      will close immediately without any animation.
      */
-    public void hideErrorPopup() {
-        // Create the slide-out animation for the popup
-        Timeline slideOut = new Timeline(
-                new KeyFrame(Duration.ZERO, new KeyValue(errorPopup.translateYProperty(), 0)),
-                new KeyFrame(Duration.seconds(0.3), new KeyValue(errorPopup.translateYProperty(), 100))
-        );
+    public void hideErrorPopup(Boolean withAnimation) {
+        if (withAnimation) {
+            // Create the slide-out animation for the popup
+            Timeline slideOut = new Timeline(
+                    new KeyFrame(Duration.ZERO, new KeyValue(errorPopup.translateYProperty(), 0)),
+                    new KeyFrame(Duration.seconds(0.3), new KeyValue(errorPopup.translateYProperty(), 80))
+            );
 
-        slideOut.play();
-        popupShown = false;
+            slideOut.setOnFinished(event -> popupShown = false); // Reset the popupShown state when animation finishes
+            slideOut.play();
+        } else {
+            // Immediately reset the popup position and state without animation
+            errorPopup.setTranslateY(80);
+            popupShown = false;
+        }
     }
 
     /**
-     * Displays a popup message that slides into the view from the bottom of the screen.
+     * Displays an informational popup message that slides into view from the bottom of the screen.
      *
-     * This method sets the message to be displayed in the popup and uses a `Timeline` animation to slide the popup into
-     * view from below the screen (starting at a `translateY` of 60). The popup will stay visible for 5 seconds and
-     * then automatically close by sliding out of view. This ensures that only one popup is shown at a time, as it
-     * checks the `popupShown` flag to prevent multiple popups from being displayed simultaneously.
+     * This method sets the message to be displayed in the informational popup and uses a `Timeline` animation to slide the
+     * popup into view from below the screen (starting at a `translateY` of 80). If another popup is already being displayed,
+     * it will cancel the ongoing delay and immediately close the existing popup for seamless transitions.
      *
-     * @param message The message to be displayed in the popup.
+     * The popup will remain visible for 3 seconds by default and then automatically slide out of view unless manually
+     * closed by the user.
+     *
+     * @param message The message to be displayed in the informational popup.
      */
     public void showInformationPopup(String message) {
         informationalPopupMessage.setText(message);
-        closeButtonPressed = false;
 
         synchronized (this) {
-            // Check if the popup is already shown to avoid displaying multiple popups simultaneously
+            // If any popup is already shown, immediately cancel the delay and close it
             if (popupShown) {
-                return;
+                if (activeDelay != null) {
+                    activeDelay.stop(); // Stop the active delay
+                }
+                hideInformationPopup(false); // Close without animation for seamless transition
+                hideErrorPopup(false);
             }
 
             popupShown = true;
@@ -284,11 +313,15 @@ public class NotesCtrl {
                     new KeyFrame(Duration.seconds(0.3), new KeyValue(informationalPopup.translateYProperty(), 0))
             );
 
-            // Set a delay after the popup has fully appeared, then hide it after 5 seconds
+            // Set a delay after the popup has fully appeared, then hide it after 3 seconds
             slideIn.setOnFinished(event -> {
-                    PauseTransition delay = new PauseTransition(Duration.seconds(5));
-                    delay.setOnFinished(e -> hideInformationPopup());
-                    delay.play();
+                activeDelay = new PauseTransition(Duration.seconds(3)); // Assign the new delay
+                activeDelay.setOnFinished(e -> {
+                    if (!closeButtonPressed) {
+                        hideInformationPopup(true); // Hide with animation
+                    }
+                });
+                activeDelay.play();
             });
 
             slideIn.play();
@@ -296,39 +329,60 @@ public class NotesCtrl {
     }
 
     /**
-     * Hides the popup by sliding it out of view.
+     * Hides the informational popup by sliding it out of view.
      *
-     * This method creates a `Timeline` animation to slide the popup out of view by changing the `translateY`
-     * property from 0 to 60. This gives the effect of the popup disappearing by moving downward, and resets
-     * the `popupShown` flag to allow for future popups to be shown.
+     * This method creates a `Timeline` animation to slide the informational popup out of view by changing the `translateY`
+     * property from 0 to 80. It can optionally close the popup immediately without animation. Once the popup is hidden, the
+     * `popupShown` flag is reset, enabling future popups to be displayed.
+     *
+     * @param withAnimation A boolean indicating whether to hide the popup with a slide-out animation. If `false`, the popup
+     *                      will close immediately without any animation.
      */
-    public void hideInformationPopup() {
-        // Create the slide-out animation for the popup
-        Timeline slideOut = new Timeline(
-                new KeyFrame(Duration.ZERO, new KeyValue(informationalPopup.translateYProperty(), 0)),
-                new KeyFrame(Duration.seconds(0.3), new KeyValue(informationalPopup.translateYProperty(), 100))
-        );
+    public void hideInformationPopup(boolean withAnimation) {
+        if (withAnimation) {
+            // Create the slide-out animation for the popup
+            Timeline slideOut = new Timeline(
+                    new KeyFrame(Duration.ZERO, new KeyValue(informationalPopup.translateYProperty(), 0)),
+                    new KeyFrame(Duration.seconds(0.3), new KeyValue(informationalPopup.translateYProperty(), 80))
+            );
 
-        slideOut.play();
-        popupShown = false;
-    }
-
-    // Method to manually close the popup when the close button is clicked
-    public void closeErrorPopup() {
-        closeButtonPressed = true;  // Mark the popup as manually closed by the user
-        hideErrorPopup();    // Hide the popup immediately
-    }
-    // Method to manually close the popup when the close button is clicked
-    public void closeInfoPopup() {
-        closeButtonPressed = true;  // Mark the popup as manually closed by the user
-        hideInformationPopup();    // Hide the popup immediately
+            slideOut.setOnFinished(event -> popupShown = false); // Reset the popupShown state when animation finishes
+            slideOut.play();
+        } else {
+            // Immediately reset the popup position and state without animation
+            informationalPopup.setTranslateY(80);
+            popupShown = false;
+        }
     }
 
     /**
+     * Manually closes the error popup when the close button is clicked.
+     *
+     * This method marks the popup as manually closed using the `closeButtonPressed` flag, which prevents the automatic
+     * closing animation from triggering. The popup is then hidden immediately without animation.
+     */
+    public void closeErrorPopup() {
+        closeButtonPressed = true;  // Mark the popup as manually closed by the user
+        hideErrorPopup(false);    // Hide the popup immediately
+    }
+
+    /**
+     * Manually closes the informational popup when the close button is clicked.
+     *
+     * This method marks the popup as manually closed using the `closeButtonPressed` flag, which prevents the automatic
+     * closing animation from triggering. The popup is then hidden immediately without animation.
+     */
+    public void closeInfoPopup() {
+        closeButtonPressed = true;  // Mark the popup as manually closed by the user
+        hideInformationPopup(false);    // Hide the popup immediately
+    }
+
+    /***
      * Initializes the controller by setting up a listener for the {@link TextArea} and rendering
      * an initial empty state in the {@link WebView}.
      */
     public void initialize() throws Exception {
+
         Platform.runLater(() -> {
             initializeLanguageSupport();
         });
@@ -405,6 +459,9 @@ public class NotesCtrl {
                 // Reset the field to the initial value if it's empty when focus is lost
                 if (titleField.getText() == null || titleField.getText().trim().isEmpty() || isDuplicate) {
                     titleField.setText(initialFocusValue[0]);
+                }else if (!titleField.getText().equals(initialFocusValue[0])) {
+                    // Show the popup if the value has changed
+                    showInformationPopup("Info: Note's title changed successfully!");
                 }
                 // Refresh the ListView after focus is lost
                 notesList.refresh();
@@ -431,6 +488,9 @@ public class NotesCtrl {
             if (event.getCode() == KeyCode.ENTER) {
                 // When "Enter" is pressed, lose focus from the titleField
                 titleField.getParent().requestFocus();
+                if(!titleField.getText().equals(initialFocusValue[0])){
+                    showInformationPopup("Info: Note's title changed successfully!");
+                }
             }
         });
 
@@ -649,7 +709,7 @@ public class NotesCtrl {
             if (!notesList.getItems().isEmpty()) {
                 notesList.getSelectionModel().selectFirst();
             }
-            showInformationPopup("Info: Tags cleared successfully");
+            showInformationPopup("Info: Tags cleared successfully!");
 
         } catch (Exception e) {
             // Log or handle the exception
@@ -741,7 +801,7 @@ public class NotesCtrl {
             }
             showErrorPopup("Error: The note '"+noteTitle+"' was not found");
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to load note: ");
+            showErrorPopup("Error: Failed to load note");
         }
 
     }
@@ -937,7 +997,7 @@ public class NotesCtrl {
 
                 showMedia(this.currentNote);
             }
-            showInformationPopup("info: Note title saved successfully");
+            showInformationPopup("info: Note title saved successfully!");
 
         } catch (IOException e) {
             e.printStackTrace();
@@ -1029,6 +1089,9 @@ public class NotesCtrl {
             List<BasicNote> results = noteService.searchNotes(query);
             notesList.getItems().clear();
             notesList.getItems().addAll(results); // Display search results
+            if(results.isEmpty()){
+                showErrorPopup("Error: No results found!");
+            }
         } catch (Exception e) {
             showErrorPopup("Error: Failed to search notes: ");
         }
@@ -1050,7 +1113,7 @@ public class NotesCtrl {
             // Optionally log or silently indicate success
             System.out.println("Note auto-saved: " + currentNote.getTitle());
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to auto-save note: " + e.getMessage());
+            showErrorPopup("Error: Failed to auto-save note ");
             e.printStackTrace();
         }
     }
@@ -1131,94 +1194,111 @@ public class NotesCtrl {
 
     @FXML
     public void addMedia() throws IOException{
-        // Create the FileChooser
-        FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Select an Image or Audio File");
+        if (currentNote != null) {
 
-        // Explicit filters
-        FileChooser.ExtensionFilter pngFilter = new FileChooser.ExtensionFilter("PNG Files (*.png)", "*.png");
-        FileChooser.ExtensionFilter jpgFilter = new FileChooser.ExtensionFilter("JPG Files (*.jpg, *.jpeg)", "*.jpg", "*.jpeg");
-        FileChooser.ExtensionFilter mp3Filter = new FileChooser.ExtensionFilter("MP3 Audio Files (*.mp3)", "*.mp3");
+            try{
 
-        // Combined filter for all supported files
-        FileChooser.ExtensionFilter allFilter = new FileChooser.ExtensionFilter(
-                "All Supported Files (*.png, *.jpg, *.jpeg, *.mp3)", "*.png", "*.jpg", "*.jpeg", "*.mp3");
+            // Create the FileChooser
+            FileChooser fileChooser = new FileChooser();
+            fileChooser.setTitle("Select an Image or Audio File");
 
-        // Add filters to FileChooser
-        fileChooser.getExtensionFilters().addAll(allFilter, pngFilter, jpgFilter, mp3Filter);
+            // Explicit filters
+            FileChooser.ExtensionFilter pngFilter = new FileChooser.ExtensionFilter("PNG Files (*.png)", "*.png");
+            FileChooser.ExtensionFilter jpgFilter = new FileChooser.ExtensionFilter("JPG Files (*.jpg, *.jpeg)", "*.jpg", "*.jpeg");
+            FileChooser.ExtensionFilter mp3Filter = new FileChooser.ExtensionFilter("MP3 Audio Files (*.mp3)", "*.mp3");
 
-        // Open the file chooser dialog
-        Stage stage = new Stage(); // Replace with your actual stage reference
-        File selectedFile = fileChooser.showOpenDialog(stage);
+            // Combined filter for all supported files
+            FileChooser.ExtensionFilter allFilter = new FileChooser.ExtensionFilter(
+                    "All Supported Files (*.png, *.jpg, *.jpeg, *.mp3)", "*.png", "*.jpg", "*.jpeg", "*.mp3");
 
-        // Handle file selection
-        if (selectedFile != null) {
-            FileEntity fileEntity = new FileEntity();
-            fileEntity.setContent(Files.readAllBytes(selectedFile.toPath()));
+            // Add filters to FileChooser
+            fileChooser.getExtensionFilters().addAll(allFilter, pngFilter, jpgFilter, mp3Filter);
 
-            String filePath = selectedFile.getAbsolutePath();
-            fileEntity.setName(fileNameTrimmer(filePath));
+            // Open the file chooser dialog
+            Stage stage = new Stage(); // Replace with your actual stage reference
+            File selectedFile = fileChooser.showOpenDialog(stage);
 
-            String fileType = Files.probeContentType(selectedFile.toPath());
-            fileEntity.setType(fileType);
+            // Handle file selection
+            if (selectedFile != null) {
+                FileEntity fileEntity = new FileEntity();
+                fileEntity.setContent(Files.readAllBytes(selectedFile.toPath()));
 
-            fileEntity.setNote(this.currentNote);
+                String filePath = selectedFile.getAbsolutePath();
+                fileEntity.setName(fileNameTrimmer(filePath));
 
-            System.out.println(fileEntity.getType());
+                String fileType = Files.probeContentType(selectedFile.toPath());
+                fileEntity.setType(fileType);
 
-            System.out.println("File added: " + fileEntity.getName() + " to note: " + this.currentNote.getTitle());
-            System.out.println(this.currentNote.fileNames());
+                fileEntity.setNote(this.currentNote);
 
-            fileEntity = fileEntityServerUtils.storeFileEntity(this.currentNote.getTitle(), fileEntity);
+                for(FileEntity file: fileEntityServerUtils.getFilesFromNote(currentNote)){
+                    if(Arrays.equals(file.getContent(), fileEntity.getContent())){
+                        showErrorPopup("Error: File already added to the note!");
+                        return;
+                    }
+                }
 
-            this.nosaving = true;
-            this.currentNote.addFileEntity(fileEntity);
-            showMedia(this.currentNote);
+                System.out.println(fileEntity.getType());
 
-            String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+                System.out.println("File added: " + fileEntity.getName() + " to note: " + this.currentNote.getTitle());
+                System.out.println(this.currentNote.fileNames());
 
-            String filePathThing = "";
+                fileEntity = fileEntityServerUtils.storeFileEntity(this.currentNote.getTitle(), fileEntity);
 
-            if(fileEntity.getType().contains("image")) {
-                filePathThing += "!";
+                this.nosaving = true;
+                this.currentNote.addFileEntity(fileEntity);
+                showMedia(this.currentNote);
+
+                String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+
+                String filePathThing = "";
+
+                if (fileEntity.getType().contains("image")) {
+                    filePathThing += "!";
+                }
+
+                filePathThing += "[" + fileEntity.getName() + "](" +
+                        fileEntityServerUtils.getServerAddress() +
+                        "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        trimmedName + ")\n";
+                System.out.println("File link thingy: " + filePathThing + fileEntity.getType());
+
+
+                int caretPosition = contentArea.getCaretPosition();
+                String fullText = contentArea.getText();
+
+                // Determine start and end of the current line
+                int lineStart = fullText.lastIndexOf('\n', caretPosition - 1);
+                lineStart = (lineStart == -1) ? 0 : lineStart + 1; // Handle start of text
+                int lineEnd = fullText.indexOf('\n', caretPosition);
+                lineEnd = (lineEnd == -1) ? fullText.length() : lineEnd;
+
+                String currentLine = fullText.substring(lineStart, lineEnd).trim();
+
+                if (!currentLine.isEmpty()) {
+                    // Add a newline before the text if the row is not empty
+                    contentArea.insertText(caretPosition, "\n" + filePathThing);
+                } else {
+                    // Just insert the text if the row is empty
+                    contentArea.insertText(caretPosition, filePathThing);
+                }
+
+                this.currentNote.setContent(contentArea.getText());
+
+                updatePreview(currentNote.getContent());
+                this.contentArea.setText(currentNote.getContent());
+                this.nosaving = false;
+                this.saveNote();
+
+                showInformationPopup("Info: File added successfully!");
+                }
+
+            }catch(OutOfMemoryError e){
+                showErrorPopup("Error: File to size too big!");
+
             }
-
-            filePathThing += "[" + fileEntity.getName() + "](" +
-                    fileEntityServerUtils.getServerAddress() +
-                    "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
-                    trimmedName + ")\n";
-            System.out.println("File link thingy: " + filePathThing + fileEntity.getType());
-
-
-            int caretPosition = contentArea.getCaretPosition();
-            String fullText = contentArea.getText();
-
-            // Determine start and end of the current line
-            int lineStart = fullText.lastIndexOf('\n', caretPosition - 1);
-            lineStart = (lineStart == -1) ? 0 : lineStart + 1; // Handle start of text
-            int lineEnd = fullText.indexOf('\n', caretPosition);
-            lineEnd = (lineEnd == -1) ? fullText.length() : lineEnd;
-
-            String currentLine = fullText.substring(lineStart, lineEnd).trim();
-
-            if (!currentLine.isEmpty()) {
-                // Add a newline before the text if the row is not empty
-                contentArea.insertText(caretPosition, "\n" + filePathThing);
-            } else {
-                // Just insert the text if the row is empty
-                contentArea.insertText(caretPosition, filePathThing);
-            }
-
-            this.currentNote.setContent(contentArea.getText());
-
-            updatePreview(currentNote.getContent());
-            this.contentArea.setText(currentNote.getContent());
-            this.nosaving = false;
-            this.saveNote();
-
-            showInformationPopup("Info: File added successfully!");
-
-
+        }else{
+            showErrorPopup("Error: Select or create a note to add files to it!");
         }
     }
 

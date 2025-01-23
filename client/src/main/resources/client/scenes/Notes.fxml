@@ -82,7 +82,7 @@
                </center>
                <bottom>
                   <AnchorPane prefHeight="70.0" prefWidth="306.0" style=" -fx-background-color: white" BorderPane.alignment="CENTER">
-                     <HBox fx:id="errorPopup" prefWidth="237.0" spacing="10" style="-fx-padding: 10; -fx-background-color: rgba(198, 8, 21, 0.5); -fx-border-color: #aaa; -fx-border-radius: 10; -fx-background-radius: 10; -fx-translate-y: 60;" AnchorPane.bottomAnchor="10" AnchorPane.rightAnchor="10">
+                     <HBox fx:id="errorPopup" prefWidth="237.0" spacing="10" style="-fx-padding: 10; -fx-background-color: rgba(198, 8, 21, 0.5); -fx-border-color: #aaa; -fx-border-radius: 10; -fx-background-radius: 10; -fx-translate-y: 80;" AnchorPane.bottomAnchor="10" AnchorPane.rightAnchor="10">
                         <Button maxHeight="20" maxWidth="20" minHeight="20" minWidth="20" onAction="#closeErrorPopup" style="-fx-background-color: #aa4444; -fx-text-fill: white; -fx-font-size: 10px; -fx-padding: 1; -fx-background-radius: 20; -fx-cursor: hand;" text="X" />
                         <Label fx:id="errorPopupMessage" />
                      </HBox>
