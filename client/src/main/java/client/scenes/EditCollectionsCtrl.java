@@ -1,11 +1,14 @@
 package client.scenes;
 
 import client.services.NoteService;
+import com.google.inject.Inject;
+import com.google.inject.Singleton;
 import commons.BasicNote;
 import commons.Collection;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import javafx.scene.input.KeyCode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +17,7 @@ import java.util.List;
  * The EditCollectionsCtrl class handles the functionality for the Edit Collections view.
  * This includes creating, deleting, and managing collections, as well as interacting with the main controller.
  */
+@Singleton
 public class EditCollectionsCtrl {
 
     @FXML
@@ -50,18 +54,18 @@ public class EditCollectionsCtrl {
      * Sets the reference to the main NotesCtrl controller.
      *
      * @param notesCtrl   the main controller
-     * @param noteService the note service
      */
-    public void setNotesCtrl(NotesCtrl notesCtrl, NoteService noteService) {
+    public void setNotesCtrl(NotesCtrl notesCtrl) {
         this.notesCtrl = notesCtrl;
-        this.noteService = noteService;
     }
 
     /**
      * Initializes the controller by setting up the collections list with an observable array list.
      */
+    @Inject
     @FXML
-    public void initialize() {
+    public void initialize(NoteService noteService) {
+        this.noteService = noteService;
 
         createCollection.setOnAction(event -> {
             try {
@@ -80,6 +84,19 @@ public class EditCollectionsCtrl {
         //Update the collection fields("collection) in real time as the user is making changes to the title
         updateCollectionFieldsInRealTime();
 
+        //Add listener for pressing the "Enter" key to lose focus
+        title.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                // When "Enter" is pressed, lose focus from the titleField
+                title.getParent().requestFocus();
+                try {
+                    createNewCollection();
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        });
+
     }
 
     @FXML
@@ -93,11 +110,16 @@ public class EditCollectionsCtrl {
         String newTitle = title.getText();
 
         if (newTitle.isEmpty()) {
-            notesCtrl.showErrorPopup("Save Error", "Title cannot be empty.");
+            notesCtrl.showErrorPopup("Error: Title cannot be empty");
             return;
         }
 
         if(newTitle.equals(selectedCollection.getTitle())){
+            return;
+        }
+
+        if (newTitle.equals("All") || newTitle.equals("Edit Collections")) {
+            notesCtrl.showErrorPopup("Error: Reserved collection name");
             return;
         }
 
@@ -122,10 +144,22 @@ public class EditCollectionsCtrl {
             status.setText("Collection saved successfully!");
             status.setVisible(true);
         } catch (Exception e) {
-            notesCtrl.showErrorPopup("Save Error", "Failed to save collection: " + e.getMessage());
+            notesCtrl.showErrorPopup("Error: Failed to save collection ");
         }
 
         collectionsList.refresh();
+    }
+
+    @FXML
+        public void makeCollectionDefault() throws Exception {
+        for (Collection c: collectionsList.getItems()) {
+            c.isDefault = false;
+        }
+        Collection c = collectionsList.getSelectionModel().getSelectedItem();
+        c.isDefault = true;
+        noteService.setDefaultCollection(c);
+        collectionsList.getItems().clear();
+        repopulateListViewWithExistingCollections();
     }
 
 
@@ -150,7 +184,12 @@ public class EditCollectionsCtrl {
 
         // Check for an empty title
         if (collectionTitle.isEmpty()) {
-            notesCtrl.showErrorPopup("Error", "Title can not be empty");
+            notesCtrl.showErrorPopup("Error: Title can not be empty");
+            return;
+        }
+
+        if (collectionTitle.equals("All") || collectionTitle.equals("Edit Collections")) {
+            notesCtrl.showErrorPopup("Error: Reserved collection name");
             return;
         }
 
@@ -160,7 +199,7 @@ public class EditCollectionsCtrl {
                 .anyMatch(coll -> coll.getTitle().equalsIgnoreCase(collectionTitle));
 
         if (isDuplicate) {
-            notesCtrl.showErrorPopup("Error", "Collection with this title already exists.");
+            notesCtrl.showErrorPopup("Error: Collection with this title already exists");
             return;
         }
 
@@ -180,9 +219,11 @@ public class EditCollectionsCtrl {
 
             // Add to the ListView in the pop-up
             collectionsList.getItems().add(newCollection);
+            collectionsList.getSelectionModel().select(newCollection);
 
             // Update status
             status.setText("Collection created: " + collectionTitle);
+            notesCtrl.showInformationPopup("Info: Collection '" + collectionTitle +"' created successfully");
 
             // Add the collection to the combo box in NotesCtrl
             notesCtrl.addCollectionToComboBox(newCollection);
@@ -215,6 +256,12 @@ public class EditCollectionsCtrl {
                 break;
             }
         }
+
+        if (selectedCollection.isDefault) {
+            status.setText("You can't delete the default collection");
+            return;
+        }
+
         if (selectedCollection != null && !collectionContainsNotes) {
             try {
                 // Call the service to delete the collection from the server
@@ -228,10 +275,11 @@ public class EditCollectionsCtrl {
                 notesCtrl.deleteCollectionFromComboBox(selectedCollection);
 
                 status.setText("Collection Deleted");
+                notesCtrl.showInformationPopup("Info: Collection '" + selectedCollection.getTitle() + "' deleted successfully! ");
 
             } catch (Exception e) {
                 // Handle any errors during deletion
-                notesCtrl.showErrorPopup("Delete Error", "Failed to delete the collection: " + e.getMessage());
+                notesCtrl.showErrorPopup("Error: Failed to delete the collection ");
             }
         } else{
             status.setText("Collection contains notes and can not be deleted");
@@ -265,7 +313,7 @@ public class EditCollectionsCtrl {
                     if (empty || collection == null) {
                         setText(null);
                     } else {
-                        setText(collection.getTitle()); // Display the title of the collection
+                        setText(collection.toString()); // Display the title of the collection
                     }
                 }
             });

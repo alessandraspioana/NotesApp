@@ -73,8 +73,6 @@
     -fx-background-color: white;
     -fx-background-radius: 10px;
     -fx-border-radius: 10px;
-    -fx-background-color: black;
-    -fx-padding: 5;
 }
 
 .language-button:hover {

@@ -5,13 +5,15 @@ import client.services.MarkdownService;
 import client.services.NoteService;
 import client.utils.FileEntityServerUtils;
 import client.utils.SynchronizationControl;
+import client.utils.ServerUtils;
 import commons.BasicNote;
 import commons.FileEntity;
 import jakarta.inject.Inject;
+import javafx.animation.KeyValue;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -23,10 +25,11 @@ import javafx.scene.image.Image;
 
 import javafx.scene.input.*;
 import javafx.scene.image.ImageView;
-//import javafx.scene.input.ClipboardContent;
-//import javafx.scene.input.Dragboard;
-//import javafx.scene.input.MouseButton;
-//import javafx.scene.input.TransferMode;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.Dragboard;
+import javafx.scene.input.TransferMode;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.web.WebView;
 
@@ -36,13 +39,15 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-import java.io.File;
-import java.io.IOException;
+import java.awt.event.ActionListener;
+import java.io.*;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.prefs.Preferences;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import commons.Collection;
@@ -158,6 +163,20 @@ public class NotesCtrl {
     @FXML
     private Button clearTagsButton;
 
+    @FXML
+    public Label informationalPopupMessage;
+
+    @FXML
+    public Pane informationalPopup;
+
+    @FXML
+    public Label errorPopupMessage;
+
+    @FXML
+    public Pane errorPopup;
+
+    public boolean closeButtonPressed = false;
+
     /**
      * the note service we'll use to communicate with our server
      */
@@ -187,28 +206,86 @@ public class NotesCtrl {
     @Inject
     FileEntityServerUtils fileEntityServerUtils;
 
+    @Inject
+    ServerUtils serverUtils;
+
+    // Add a field to track whether any popup is currently visible
+    private boolean popupShown = false;
+    private PauseTransition activeDelay;
+
     /**
-     * Display an error popup with the specified message.
+     * Displays an error popup message that slides into view from the bottom of the screen.
      *
-     * @param title the title of the popup window.
-     * @param message the error message to display.
+     * This method sets the message to be displayed in the error popup and uses a `Timeline` animation to slide the popup into
+     * view from below the screen (starting at a `translateY` of 80). If another popup is already being displayed, it will
+     * cancel the ongoing delay and immediately close the existing popup to ensure only one popup is visible at a time.
+     *
+     * The popup will remain visible for 3 seconds by default and then automatically slide out of view unless manually
+     * closed by the user.
+     *
+     * @param message The message to be displayed in the error popup.
      */
-    public void showErrorPopup(String title, String message) {
-        Platform.runLater(() -> {
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle(title);
-            alert.setHeaderText(null);
-            alert.setContentText(message);
-            alert.showAndWait();
-        });
+    public void showErrorPopup(String message) {
+        errorPopupMessage.setText(message);
+
+        synchronized (this) {
+            // If any popup is already shown, immediately cancel the delay and close it
+            if (popupShown) {
+                if (activeDelay != null) {
+                    activeDelay.stop(); // Stop the active delay
+                }
+                hideErrorPopup(false); // Close without animation for seamless transition
+                hideInformationPopup(false);
+            }
+
+            popupShown = true;
+
+            // Create the slide-in animation for the popup
+            Timeline slideIn = new Timeline(
+                    new KeyFrame(Duration.ZERO, new KeyValue(errorPopup.translateYProperty(), 80)),
+                    new KeyFrame(Duration.seconds(0.3), new KeyValue(errorPopup.translateYProperty(), 0))
+            );
+
+            // Set a delay after the popup has fully appeared, then hide it after 3 seconds
+            slideIn.setOnFinished(event -> {
+                activeDelay = new PauseTransition(Duration.seconds(3)); // Assign the new delay
+                activeDelay.setOnFinished(e -> {
+                    if (!closeButtonPressed) {
+                        hideErrorPopup(true); // Hide with animation
+                    }
+                });
+                activeDelay.play();
+            });
+
+            slideIn.play();
+        }
     }
 
-    private void showInfoPopup(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+    /**
+     * Hides the error popup by sliding it out of view.
+     *
+     * This method uses a `Timeline` animation to slide the popup out of view by changing the `translateY` property from
+     * 0 to 80. It optionally skips the animation for an immediate close. Once the popup is hidden, the `popupShown` flag
+     * is reset, allowing subsequent popups to be displayed.
+     *
+     * @param withAnimation A boolean indicating whether to hide the popup with a slide-out animation. If `false`, the popup
+     *                      will close immediately without any animation.
+     */
+    public void hideErrorPopup(Boolean withAnimation) {
+        if (withAnimation) {
+            // Create the slide-out animation for the popup
+            Timeline slideOut = new Timeline(
+                    new KeyFrame(Duration.ZERO, new KeyValue(errorPopup.translateYProperty(), 0)),
+                    new KeyFrame(Duration.seconds(0.3), new KeyValue(errorPopup.translateYProperty(), 80))
+            );
+
+            slideOut.setOnFinished(event -> popupShown = false); // Reset the popupShown state when animation finishes
+            slideOut.play();
+        } else {
+            // Immediately reset the popup position and state without animation
+            errorPopup.setTranslateY(80);
+            popupShown = false;
+        }
     }
 
     public void setTextArea(String noteContent) {
@@ -221,18 +298,123 @@ public class NotesCtrl {
     }
 
     /**
+     * Displays an informational popup message that slides into view from the bottom of the screen.
+     *
+     * This method sets the message to be displayed in the informational popup and uses a `Timeline` animation to slide the
+     * popup into view from below the screen (starting at a `translateY` of 80). If another popup is already being displayed,
+     * it will cancel the ongoing delay and immediately close the existing popup for seamless transitions.
+     *
+     * The popup will remain visible for 3 seconds by default and then automatically slide out of view unless manually
+     * closed by the user.
+     *
+     * @param message The message to be displayed in the informational popup.
+     */
+    public void showInformationPopup(String message) {
+        informationalPopupMessage.setText(message);
+
+        synchronized (this) {
+            // If any popup is already shown, immediately cancel the delay and close it
+            if (popupShown) {
+                if (activeDelay != null) {
+                    activeDelay.stop(); // Stop the active delay
+                }
+                hideInformationPopup(false); // Close without animation for seamless transition
+                hideErrorPopup(false);
+            }
+
+            popupShown = true;
+
+            // Create the slide-in animation for the popup
+            Timeline slideIn = new Timeline(
+                    new KeyFrame(Duration.ZERO, new KeyValue(informationalPopup.translateYProperty(), 80)),
+                    new KeyFrame(Duration.seconds(0.3), new KeyValue(informationalPopup.translateYProperty(), 0))
+            );
+
+            // Set a delay after the popup has fully appeared, then hide it after 3 seconds
+            slideIn.setOnFinished(event -> {
+                activeDelay = new PauseTransition(Duration.seconds(3)); // Assign the new delay
+                activeDelay.setOnFinished(e -> {
+                    if (!closeButtonPressed) {
+                        hideInformationPopup(true); // Hide with animation
+                    }
+                });
+                activeDelay.play();
+            });
+
+            slideIn.play();
+        }
+    }
+
+    /**
+     * Hides the informational popup by sliding it out of view.
+     *
+     * This method creates a `Timeline` animation to slide the informational popup out of view by changing the `translateY`
+     * property from 0 to 80. It can optionally close the popup immediately without animation. Once the popup is hidden, the
+     * `popupShown` flag is reset, enabling future popups to be displayed.
+     *
+     * @param withAnimation A boolean indicating whether to hide the popup with a slide-out animation. If `false`, the popup
+     *                      will close immediately without any animation.
+     */
+    public void hideInformationPopup(boolean withAnimation) {
+        if (withAnimation) {
+            // Create the slide-out animation for the popup
+            Timeline slideOut = new Timeline(
+                    new KeyFrame(Duration.ZERO, new KeyValue(informationalPopup.translateYProperty(), 0)),
+                    new KeyFrame(Duration.seconds(0.3), new KeyValue(informationalPopup.translateYProperty(), 80))
+            );
+
+            slideOut.setOnFinished(event -> popupShown = false); // Reset the popupShown state when animation finishes
+            slideOut.play();
+        } else {
+            // Immediately reset the popup position and state without animation
+            informationalPopup.setTranslateY(80);
+            popupShown = false;
+        }
+    }
+
+    /**
+     * Manually closes the error popup when the close button is clicked.
+     *
+     * This method marks the popup as manually closed using the `closeButtonPressed` flag, which prevents the automatic
+     * closing animation from triggering. The popup is then hidden immediately without animation.
+     */
+    public void closeErrorPopup() {
+        closeButtonPressed = true;  // Mark the popup as manually closed by the user
+        hideErrorPopup(false);    // Hide the popup immediately
+    }
+
+    /**
+     * Manually closes the informational popup when the close button is clicked.
+     *
+     * This method marks the popup as manually closed using the `closeButtonPressed` flag, which prevents the automatic
+     * closing animation from triggering. The popup is then hidden immediately without animation.
+     */
+    public void closeInfoPopup() {
+        closeButtonPressed = true;  // Mark the popup as manually closed by the user
+        hideInformationPopup(false);    // Hide the popup immediately
+    }
+
+    /***
      * Initializes the controller by setting up a listener for the {@link TextArea} and rendering
      * an initial empty state in the {@link WebView}.
      */
     public void initialize() throws Exception {
-        // Error box can't be edited
 
         Platform.runLater(() -> {
             initializeLanguageSupport();
         });
 
-        // Error box can't be edited this way
-        errorBox.setEditable(false);
+        if (noteService.getDefaultCollection() == null) {
+            Collection newCollection = new Collection();
+            newCollection.setTitle("collection");
+            newCollection.setNotes(new ArrayList<>());
+            newCollection = noteService.createCollection(newCollection);
+            newCollection = noteService.setDefaultCollection(newCollection);
+            this.addCollectionToComboBox(newCollection);
+        }
+
+//        // Error box can't be edited this way
+//        errorBox.setEditable(false);
 
         // Add a KeyEvent filter to capture global key presses
         fetchCollections();
@@ -281,12 +463,58 @@ public class NotesCtrl {
 
         contentArea.setOnKeyTyped(a -> synchronizationControl.sendNote(currentNote));
 
-        titleField.textProperty().addListener((observable, oldValue, newValue) -> {
-            if (currentNote != null) {
-                currentNote.setTitle(newValue);
-                debounceSave.playFromStart(); // Trigger auto-save
+        // Variable to store the initial value when the field is first selected
+        String[] initialFocusValue = {null};
+
+
+        // Listener to detect when the field is focused and store the initial value
+        titleField.focusedProperty().addListener((observable, oldValue, isFocused) -> {
+            if (isFocused) {
+                // Store the current value when the field gains focus
+                initialFocusValue[0] = titleField.getText();
+            } else {
+
+
+                boolean isDuplicate = notesList.getItems().stream()
+                        .anyMatch(note -> note != currentNote && note.getTitle().equalsIgnoreCase(titleField.getText().trim()));
+                // Reset the field to the initial value if it's empty when focus is lost
+                if (titleField.getText() == null || titleField.getText().trim().isEmpty() || isDuplicate) {
+                    titleField.setText(initialFocusValue[0]);
+                }else if (!titleField.getText().equals(initialFocusValue[0])) {
+                    // Show the popup if the value has changed
+                    showInformationPopup("Info: Note's title changed successfully!");
+                }
+                // Refresh the ListView after focus is lost
+                notesList.refresh();
             }
         });
+
+
+        // Listener for text changes to handle valid updates
+        titleField.textProperty().addListener((observable, oldValue, newValue) -> {
+            if (currentNote != null) {
+                boolean isDuplicate = notesList.getItems().stream()
+                        .anyMatch(note -> note != currentNote && note.getTitle().equalsIgnoreCase(newValue.trim()));
+                if (newValue != null && !newValue.trim().isEmpty() && !isDuplicate) {
+                    // Update the note's title and save
+                    currentNote.setTitle(newValue);
+                    saveNote(); // Save immediately
+                }
+            }
+        });
+
+
+        // Add listener for pressing the "Enter" key to lose focus
+        titleField.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                // When "Enter" is pressed, lose focus from the titleField
+                titleField.getParent().requestFocus();
+                if(!titleField.getText().equals(initialFocusValue[0])){
+                    showInformationPopup("Info: Note's title changed successfully!");
+                }
+            }
+        });
+
 
         // Set up event for clicking "Clear Tags"
         clearTagsButton.setOnAction(event -> clearTags());
@@ -303,8 +531,7 @@ public class NotesCtrl {
                 tagFilter.getItems().add(checkBox);
             }
         } catch (Exception e) {
-            showErrorPopup("Error", "Failed to load tags: "
-                    + e.getMessage());
+            showErrorPopup("Error: Failed to load tags ");
         }
 
         // Add a listener to the webview
@@ -414,7 +641,7 @@ public class NotesCtrl {
         /* Set initial combobox values*/
 
         //Populate the combobox with the existing collections
-         loadCollectionsToComboBox();
+        loadCollectionsToComboBox();
 
         // Load notes from the service
         loadNotesToList();
@@ -462,7 +689,7 @@ public class NotesCtrl {
             }
         } catch (Exception e) {
             // Display an error popup if notes cannot be loaded
-            showErrorPopup("Error loading notes", "Could not load notes from server: " + e.getMessage());
+            showErrorPopup("Error: Could not load notes from server: ");
         }
     }
 
@@ -471,19 +698,44 @@ public class NotesCtrl {
 
     // Method for clearing Tags
     void clearTags() {
+
+
         for (Object item : tagFilter.getItems()) {
             if (item instanceof CheckBox checkBox) {
                 checkBox.setSelected(false); // cancel all selected tags
             }
         }
 
-        // restore all notes
         try {
+            // Get the default collection initially
+            Collection currentCollection = noteService.getAllCollections().stream().filter(collection -> collection.getTitle().equals(collectionsComboBox.getValue())).findFirst().orElse(new Collection("All"));
+
+            // Find the selected collection from the ComboBox
+            // Exit loop once the matching collection is found
+
+            // Filter notes by the current collection's ID
+            List<BasicNote> filteredNotes = noteService.getAllNotes().stream()
+                    .filter(note -> note.getIdOfCollection() == currentCollection.getID()) // Ensure correct ID comparison
+                    .toList();
+
             notesList.getItems().clear();
-            notesList.getItems().addAll(noteService.getAllNotes());
+
+            if(currentCollection.getTitle().equals("All")){
+                notesList.getItems().addAll(noteService.getAllNotes());
+            } else{
+                notesList.getItems().addAll(filteredNotes);
+            }
+
+            // Automatically select the first note if the list is not empty
+            if (!notesList.getItems().isEmpty()) {
+                notesList.getSelectionModel().selectFirst();
+            }
+            showInformationPopup("Info: Tags cleared successfully!");
+
         } catch (Exception e) {
-            showErrorPopup("Error", "Failed to clear tags and reload notes: "
-                    + e.getMessage());
+            // Log or handle the exception
+            System.err.println("An error occurred: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
@@ -511,8 +763,7 @@ public class NotesCtrl {
             notesList.getItems().addAll(filteredNotes);
 
         } catch (Exception e) {
-            showErrorPopup("Error", "Failed to filter notes by tags: "
-                    + e.getMessage());
+            showErrorPopup("Error: Failed to filter notes by tags");
         }
     }
 
@@ -545,9 +796,9 @@ public class NotesCtrl {
                     return;
                 }
             }
-            showErrorPopup("Note Not Found", "No note with title: " + title);
+            showErrorPopup("Error: No note with title: " + title);
         } catch (Exception e) {
-            showErrorPopup("Error", "Failed to switch to note: " + e.getMessage());
+            showErrorPopup("Error: Failed to switch to note: ");
         }
     }
 
@@ -556,7 +807,7 @@ public class NotesCtrl {
             notesList.getItems().clear();
             notesList.getItems().addAll(noteService.searchNotes("#" + tag));
         } catch (Exception e) {
-            showErrorPopup("Search Error", "Failed to search notes:" + e.getMessage());
+            showErrorPopup("Error: Failed to search notes:" + e.getMessage());
         }
     }
 
@@ -569,9 +820,9 @@ public class NotesCtrl {
                     return;
                 }
             }
-            showErrorPopup("Note Not Found", "The note '"+noteTitle+"' was not found");
+            showErrorPopup("Error: The note '"+noteTitle+"' was not found");
         } catch (Exception e) {
-            showErrorPopup("Load Note Error", "Failed to load note:" + e.getMessage());
+            showErrorPopup("Error: Failed to load note");
         }
 
     }
@@ -663,7 +914,6 @@ public class NotesCtrl {
         searchButton.setText(bundle.getString("button.search"));
         searchBar.setPromptText(bundle.getString("search.placeholder"));
         showErrorsButton.setText(bundle.getString("button.showErrors"));
-        showErrors();
 
         Button searchButton = (Button) searchBar.getScene().lookup("#searchButton");
         if(searchButton != null) {
@@ -692,6 +942,8 @@ public class NotesCtrl {
     @FXML
     private void renameSelectedNote() {
         try {
+            String oldTitle = currentNote.getTitle();
+
             // Load the FXML
             FXMLLoader loader = new FXMLLoader(getClass().getResource("RenameNote.fxml"));
             Parent root = loader.load();
@@ -701,6 +953,7 @@ public class NotesCtrl {
                 return;
 
             // Set up the stage
+            this.nosaving = true;
             Stage stage = new Stage();
             stage.setTitle("Rename Note");
             stage.setScene(new Scene(root));
@@ -710,17 +963,62 @@ public class NotesCtrl {
             RenameNote controller = loader.getController();
             controller.initialize(currentNote, stage, notesList.getItems());
 
-            stage.showAndWait();
 
-            // Update the header titleField to reflect the renamed note
-            titleField.setText(currentNote.getTitle());
+            // Show the stage
+            stage.showAndWait();
 
             // Refresh the list to reflect the updated name
             notesList.refresh();
             currentNote.setTitle(currentNote.getTitle());
+            titleField.setText(currentNote.getTitle());
 
-            // Save changes to the backend to persist the renamed title
-            noteService.updateNote(currentNote);
+            String newTitle = currentNote.getTitle();
+
+            currentNote.setTitle(oldTitle);
+            List<FileEntity> files = fileEntityServerUtils.getFilesFromNote(currentNote);
+            currentNote.setTitle(newTitle);
+            for(FileEntity fileEntity : files) {
+                String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+
+                String filePathThing = "";
+
+                if(fileEntity.getType().contains("image")) {
+                    filePathThing += "!";
+                }
+
+                filePathThing += "[" + fileEntity.getName() + "](" +
+                        fileEntityServerUtils.getServerAddress() +
+                        "api/files/" + URLEncoder.encode(oldTitle, StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        trimmedName + ")\n";
+
+                String newFilePathThing = "";
+
+                if(fileEntity.getType().contains("image")) {
+                    newFilePathThing += "!";
+                }
+
+                newFilePathThing += "[" + fileEntity.getName() + "](" +
+                        fileEntityServerUtils.getServerAddress() +
+                        "api/files/" + URLEncoder.encode(newTitle, StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        trimmedName + ")\n";
+
+                String editorResult = this.currentNote.getContent().replace(filePathThing, newFilePathThing);
+
+                contentArea.setText(editorResult);
+
+                this.currentNote.setContent(contentArea.getText());
+
+                updatePreview(currentNote.getContent());
+                this.contentArea.setText(currentNote.getContent());
+
+                // Update the header titleField to reflect the renamed note
+                titleField.setText(currentNote.getTitle());
+                this.nosaving = false;
+                this.saveNote();
+
+                showMedia(this.currentNote);
+            }
+            showInformationPopup("info: Note title saved successfully!");
 
         } catch (IOException e) {
             e.printStackTrace();
@@ -755,6 +1053,17 @@ public class NotesCtrl {
         }
 
         try {
+            Pattern pattern = Pattern.compile("!\\[(.+)]\\[(.+)]");
+            Matcher matcher = pattern.matcher(markdownText);
+            String encodedTitle = URLEncoder.encode(currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+            while (matcher.find()) {
+                String encodedFilename = URLEncoder.encode(matcher.group(2), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+                String replacementStr = "!["+matcher.group(1)+"]("+
+                        this.fileEntityServerUtils.getServerAddress()+"api/files/"+encodedTitle+"/"+encodedFilename+")";
+                markdownText = markdownText.substring(0, matcher.start())+replacementStr+markdownText.substring(matcher.end(), markdownText.length());
+                matcher = pattern.matcher(markdownText);
+            }
+
             String renderedHtml = markdownService.renderMarkdown(markdownText);
 
             // Enhance the rendered HTML with tags and references as hyperlinks
@@ -801,7 +1110,7 @@ public class NotesCtrl {
             }
         } catch (Exception e) {
             // Show an error popup in case of failure
-            showErrorPopup("Error", "Failed to refresh notes list: " + e.getMessage());
+            showErrorPopup("Error: Failed to refresh notes list: ");
         }
     }
 
@@ -812,8 +1121,11 @@ public class NotesCtrl {
             List<BasicNote> results = noteService.searchNotes(query);
             notesList.getItems().clear();
             notesList.getItems().addAll(results); // Display search results
+            if(results.isEmpty()){
+                showErrorPopup("Error: No results found!");
+            }
         } catch (Exception e) {
-            showErrorPopup("Error", "Failed to search notes: " + e.getMessage());
+            showErrorPopup("Error: Failed to search notes: ");
         }
     }
 
@@ -834,7 +1146,7 @@ public class NotesCtrl {
             // Optionally log or silently indicate success
             System.out.println("Note auto-saved: " + currentNote.getTitle());
         } catch (Exception e) {
-            showErrorPopup("Error", "Failed to auto-save note: " + e.getMessage());
+            showErrorPopup("Error: Failed to auto-save note ");
             e.printStackTrace();
         }
     }
@@ -842,16 +1154,9 @@ public class NotesCtrl {
     @FXML
     public void deleteNotePopup() {
         if (currentNote == null) {
-            showErrorPopup("Error", "Please select a note to delete.");
+            showErrorPopup("Error: Please select a note to delete");
             return;
         }
-//        Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
-//        confirmAlert.setTitle("Deletion confirmation");
-//        confirmAlert.setContentText("Are you sure you want to delete the selected note (titled: "+currentNote.getTitle()+")?");
-//        Optional<ButtonType> confirmRes = confirmAlert.showAndWait();
-//        if (confirmRes.isEmpty() || confirmRes.get() != ButtonType.OK) {
-//            return;
-//        }
 
         Stage stage;
         Parent root = null;
@@ -871,11 +1176,11 @@ public class NotesCtrl {
 
         } catch (IOException e) {
             // Handle the case where the FXML file could not be loaded
-            showErrorPopup("Loading Error", "Error Loading FXML file: " + e.getMessage());
+            showErrorPopup("Error: Error loading FXML file: ");
             return;
         } catch (NullPointerException e) {
             // Handle the case where the FXML file could not be found (null resource)
-            showErrorPopup("File not found", "FXML file not found:" + e.getMessage());
+            showErrorPopup("Error: FXML file not found:");
             return;
         }
 
@@ -885,7 +1190,7 @@ public class NotesCtrl {
         try {
             stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
         } catch (NullPointerException e) {
-            showErrorPopup("Icon Error", "App icon not found:" + e.getMessage());
+            showErrorPopup("Error: App icon not found:");
         }
         stage.setTitle("Delete Note"); // title of the pop-up scene
         stage.setResizable(false); // makes the pop-up window to not change size
@@ -907,88 +1212,126 @@ public class NotesCtrl {
             notesList.getItems().remove(currentNote); // Remove from ListView
             notesList.getItems().clear();
             notesList.getItems().addAll(noteService.getAllNotes());
+            showInformationPopup("Info: Note deleted successfully");
             if (!notesList.getItems().isEmpty()) {
                 notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
             }
             //showInfoPopup("Success", "Note deleted successfully.");
         } catch (Exception e) {
-            showErrorPopup("Error", "Failed to delete note: " + e.getMessage());
+            showErrorPopup("Error: Failed to delete note: ");
         }
     }
 
     @FXML
     public void addMedia() throws IOException{
-        // Create the FileChooser
-        FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Select an Image or Audio File");
+        if (currentNote != null) {
 
-        // Explicit filters
-        FileChooser.ExtensionFilter pngFilter = new FileChooser.ExtensionFilter("PNG Files (*.png)", "*.png");
-        FileChooser.ExtensionFilter jpgFilter = new FileChooser.ExtensionFilter("JPG Files (*.jpg, *.jpeg)", "*.jpg", "*.jpeg");
-        FileChooser.ExtensionFilter mp3Filter = new FileChooser.ExtensionFilter("MP3 Audio Files (*.mp3)", "*.mp3");
+            try{
 
-        // Combined filter for all supported files
-        FileChooser.ExtensionFilter allFilter = new FileChooser.ExtensionFilter(
-                "All Supported Files (*.png, *.jpg, *.jpeg, *.mp3)", "*.png", "*.jpg", "*.jpeg", "*.mp3");
+            // Create the FileChooser
+            FileChooser fileChooser = new FileChooser();
+            fileChooser.setTitle("Select an Image or Audio File");
 
-        // Add filters to FileChooser
-        fileChooser.getExtensionFilters().addAll(allFilter, pngFilter, jpgFilter, mp3Filter);
+            // Explicit filters
+            FileChooser.ExtensionFilter pngFilter = new FileChooser.ExtensionFilter("PNG Files (*.png)", "*.png");
+            FileChooser.ExtensionFilter jpgFilter = new FileChooser.ExtensionFilter("JPG Files (*.jpg, *.jpeg)", "*.jpg", "*.jpeg");
+            FileChooser.ExtensionFilter mp3Filter = new FileChooser.ExtensionFilter("MP3 Audio Files (*.mp3)", "*.mp3");
 
-        // Open the file chooser dialog
-        Stage stage = new Stage(); // Replace with your actual stage reference
-        File selectedFile = fileChooser.showOpenDialog(stage);
+            // Combined filter for all supported files
+            FileChooser.ExtensionFilter allFilter = new FileChooser.ExtensionFilter(
+                    "All Supported Files (*.png, *.jpg, *.jpeg, *.mp3)", "*.png", "*.jpg", "*.jpeg", "*.mp3");
 
-        // Handle file selection
-        if (selectedFile != null) {
-            FileEntity fileEntity = new FileEntity();
-            fileEntity.setContent(Files.readAllBytes(selectedFile.toPath()));
+            // Add filters to FileChooser
+            fileChooser.getExtensionFilters().addAll(allFilter, pngFilter, jpgFilter, mp3Filter);
 
-            String filePath = selectedFile.getAbsolutePath();
-            fileEntity.setName(fileNameTrimmer(filePath));
+            // Open the file chooser dialog
+            Stage stage = new Stage(); // Replace with your actual stage reference
+            File selectedFile = fileChooser.showOpenDialog(stage);
 
-            String fileType = Files.probeContentType(selectedFile.toPath());
-            fileEntity.setType(fileType);
+            // Handle file selection
+            if (selectedFile != null) {
+                FileEntity fileEntity = new FileEntity();
+                fileEntity.setContent(Files.readAllBytes(selectedFile.toPath()));
 
-            fileEntity.setNote(this.currentNote);
+                String filePath = selectedFile.getAbsolutePath();
+                fileEntity.setName(fileNameTrimmer(filePath));
 
-            System.out.println(fileEntity.getType());
+                String fileType = Files.probeContentType(selectedFile.toPath());
+                fileEntity.setType(fileType);
 
-            System.out.println("File added: " + fileEntity.getName() + " to note: " + this.currentNote.getTitle());
-            System.out.println(this.currentNote.fileNames());
+                fileEntity.setNote(this.currentNote);
 
-            fileEntity = fileEntityServerUtils.storeFileEntity(this.currentNote.getTitle(), fileEntity);
+                for(FileEntity file: fileEntityServerUtils.getFilesFromNote(currentNote)){
+                    if(Arrays.equals(file.getContent(), fileEntity.getContent())){
+                        showErrorPopup("Error: File already added to the note!");
+                        return;
+                    }
+                }
 
-            this.nosaving = true;
-            this.currentNote.addFileEntity(fileEntity);
-            showMedia(this.currentNote);
+                System.out.println(fileEntity.getType());
 
-            String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+                System.out.println("File added: " + fileEntity.getName() + " to note: " + this.currentNote.getTitle());
+                System.out.println(this.currentNote.fileNames());
 
-            String filePathThing = "![" + fileEntity.getName() + "](" +
-                    fileEntityServerUtils.getServerAddress() +
-                    "api/files/" + this.currentNote.getTitle() + "/data/" +
-                    trimmedName + ")";
-            System.out.println("File link thingy: " + filePathThing);
+                fileEntity = fileEntityServerUtils.storeFileEntity(this.currentNote.getTitle(), fileEntity);
+
+                this.nosaving = true;
+                this.currentNote.addFileEntity(fileEntity);
+                showMedia(this.currentNote);
+
+                String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+
+                String filePathThing = "";
+
+                if (fileEntity.getType().contains("image")) {
+                    filePathThing += "!";
+                }
+
+                filePathThing += "[" + fileEntity.getName() + "](" +
+                        fileEntityServerUtils.getServerAddress() +
+                        "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        trimmedName + ")\n";
+                System.out.println("File link thingy: " + filePathThing + fileEntity.getType());
 
 
-            contentArea.appendText(filePathThing);
+                int caretPosition = contentArea.getCaretPosition();
+                String fullText = contentArea.getText();
 
-            this.currentNote.setContent(contentArea.getText());
+                // Determine start and end of the current line
+                int lineStart = fullText.lastIndexOf('\n', caretPosition - 1);
+                lineStart = (lineStart == -1) ? 0 : lineStart + 1; // Handle start of text
+                int lineEnd = fullText.indexOf('\n', caretPosition);
+                lineEnd = (lineEnd == -1) ? fullText.length() : lineEnd;
 
-            updatePreview(currentNote.getContent());
-            this.contentArea.setText(currentNote.getContent());
-            this.nosaving = false;
-            this.saveNote();
+                String currentLine = fullText.substring(lineStart, lineEnd).trim();
 
+                if (!currentLine.isEmpty()) {
+                    // Add a newline before the text if the row is not empty
+                    contentArea.insertText(caretPosition, "\n" + filePathThing);
+                } else {
+                    // Just insert the text if the row is empty
+                    contentArea.insertText(caretPosition, filePathThing);
+                }
 
+                this.currentNote.setContent(contentArea.getText());
+
+                updatePreview(currentNote.getContent());
+                this.contentArea.setText(currentNote.getContent());
+                this.nosaving = false;
+                this.saveNote();
+
+                showInformationPopup("Info: File added successfully!");
+                }
+
+            }catch(OutOfMemoryError e){
+                showErrorPopup("Error: File to size too big!");
+
+            }
+        }else{
+            showErrorPopup("Error: Select or create a note to add files to it!");
         }
     }
 
-    private List<String> mediaList = new ArrayList<>();
-
-    public List<String> getMedia() {
-        return this.mediaList;
-    }
 
     /**
      * Populates the mediaBox ListView with all media file entities associated with the given note.
@@ -996,7 +1339,12 @@ public class NotesCtrl {
      * @param note The note whose media file entities are to be displayed.
      */
     public void showMedia(BasicNote note) {
-        if (note == null || note.getFileEntityList() == null) {
+        if (note == null) {
+            showErrorPopup("Error: Select or create a note to add media");
+            mediaBox.setItems(FXCollections.observableArrayList()); // Clear the list if the note is null or has no media
+            return;
+        }
+        if(note.getFileEntityList() == null){
             mediaBox.setItems(FXCollections.observableArrayList()); // Clear the list if the note is null or has no media
             return;
         }
@@ -1010,6 +1358,8 @@ public class NotesCtrl {
         // Populate the ListView with the file names
         mediaBox.setItems(FXCollections.observableArrayList(mediaFileNames));
     }
+
+
 
     public String fileNameTrimmer(String name) {
         File file = new File(name);
@@ -1025,12 +1375,13 @@ public class NotesCtrl {
         ContextMenu contextMenu = new ContextMenu();
 
         // Create menu items for the context menu
+        MenuItem addLinkItem = new MenuItem("Add Link");
         MenuItem renameItem = new MenuItem("Rename");
         MenuItem deleteItem = new MenuItem("Delete");
         MenuItem downloadItem = new MenuItem("Download");
 
         // Add menu items to the context menu
-        contextMenu.getItems().addAll(renameItem, deleteItem, downloadItem);
+        contextMenu.getItems().addAll(addLinkItem, renameItem, deleteItem, downloadItem);
 
         // Set an event handler for right-clicks on the ListView
         mediaBox.setCellFactory(lv -> {
@@ -1057,6 +1408,14 @@ public class NotesCtrl {
             return cell;
         });
 
+        // Handle the "Add Link" action
+        addLinkItem.setOnAction(event -> {
+            String selectedFile = (String) mediaBox.getSelectionModel().getSelectedItem();
+            if(selectedFile != null) {
+                addLinkFile(selectedFile);
+            }
+        });
+
         // Handle the "Rename" action
         renameItem.setOnAction(event -> {
             String selectedFile = (String) mediaBox.getSelectionModel().getSelectedItem();
@@ -1077,36 +1436,275 @@ public class NotesCtrl {
         downloadItem.setOnAction(event -> {
             String selectedFile = (String) mediaBox.getSelectionModel().getSelectedItem();
             if (selectedFile != null) {
-                downloadFile(selectedFile);
+                try {
+                    downloadFile(selectedFile);
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
             }
         });
 
     }
 
-    private void showAddLinkDialog() {
+    private void showAddLinkDialog() { }
+
+    private void addLinkFile(String selectedFile) {
+        List<FileEntity> allFiles = fileEntityServerUtils.getFilesFromNote(this.currentNote);
+        for (FileEntity fileEntity : allFiles) {
+            if (fileEntity.getName().equals(selectedFile)) {
+                String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+
+                String filePathThing = "";
+
+                if (fileEntity.getType().contains("image")) {
+                    filePathThing += "!";
+                }
+
+                filePathThing += "[" + fileEntity.getName() + "](" +
+                        fileEntityServerUtils.getServerAddress() +
+                        "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        trimmedName + ")\n";
+                System.out.println("File link thingy: " + filePathThing + fileEntity.getType());
+
+
+                int caretPosition = contentArea.getCaretPosition();
+                String fullText = contentArea.getText();
+
+                // Determine start and end of the current line
+                int lineStart = fullText.lastIndexOf('\n', caretPosition - 1);
+                lineStart = (lineStart == -1) ? 0 : lineStart + 1; // Handle start of text
+                int lineEnd = fullText.indexOf('\n', caretPosition);
+                lineEnd = (lineEnd == -1) ? fullText.length() : lineEnd;
+
+                String currentLine = fullText.substring(lineStart, lineEnd).trim();
+
+                if (!currentLine.isEmpty()) {
+                    // Add a newline before the text if the row is not empty
+                    contentArea.insertText(caretPosition, "\n" + filePathThing);
+                } else {
+                    // Just insert the text if the row is empty
+                    contentArea.insertText(caretPosition, filePathThing);
+                }
+
+
+                this.currentNote.setContent(contentArea.getText());
+                updatePreview(this.currentNote.getContent());
+                showMedia(this.currentNote);
+            }
+
+        }
     }
 
     private void deleteFile(String selectedFile) {
+        List<FileEntity> allFiles = fileEntityServerUtils.getFilesFromNote(this.currentNote);
+        for (FileEntity fileEntity : allFiles) {
+            if (fileEntity.getName().equals(selectedFile)) {
+                fileEntityServerUtils.deleteFileEntity(this.currentNote.getTitle(), fileEntity);
+                String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+
+                String filePathThing = "";
+
+                if(fileEntity.getType().contains("image")) {
+                    filePathThing += "!";
+                }
+
+                filePathThing += "[" + fileEntity.getName() + "](" +
+                        fileEntityServerUtils.getServerAddress() +
+                        "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        trimmedName + ")\n";
+
+                String editorResult = this.currentNote.getContent().replace(filePathThing, "");
+
+                this.nosaving = true;
+                currentNote.fileEntityList.remove(fileEntity);
+                this.currentNote.setContent(editorResult);
+
+                contentArea.setText(this.currentNote.getContent());
+                updatePreview(this.currentNote.getContent());
+                showMedia(this.currentNote);
+                this.nosaving = false;
+                this.saveNote();
+            }
+        }
     }
 
-    private void downloadFile(String selectedFile) {
+    private void downloadFile(String fileName) throws IOException {
+        FileEntity fileEntity = new FileEntity();
+        List<FileEntity> allFiles = fileEntityServerUtils.getFilesFromNote(this.currentNote);
+        for(FileEntity file : allFiles) {
+            if (file.getName().equals(fileName)) {
+                fileEntity = file;
+                break;
+            }
+        }
+        Stage stage = new Stage();
 
+        // Create and configure a FileChooser
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Choose Save Location");
+
+        // Set initial file name in the save dialog
+        fileChooser.setInitialFileName(fileEntity.getName());
+
+        // Show the save dialog and get the selected file
+        File selectedFile = fileChooser.showSaveDialog(stage);
+        if (selectedFile == null) {
+            System.out.println("File save operation was canceled.");
+            return; // Exit if the user cancels the operation
+        }
+
+        // Write the file content to the chosen location
+        try (FileOutputStream fileOutputStream = new FileOutputStream(selectedFile)) {
+            fileOutputStream.write(fileEntity.getContent());
+        }
+
+        System.out.println("File downloaded successfully to: " + selectedFile.getAbsolutePath());
     }
 
     private void renameFile(String selectedFile) {
+        Stage popupStage = new Stage();
+        popupStage.initModality(Modality.APPLICATION_MODAL);
+        popupStage.setTitle("Rename File");
+
+        // Input field for new file name
+        TextField inputField = new TextField();
+        inputField.setPromptText("Enter new file name");
+        inputField.setText(getNameBeforeDot(selectedFile));
+
+        // Label for error messages
+        Label errorLabel = new Label();
+        errorLabel.setStyle("-fx-text-fill: red;");
+
+        // Buttons
+        Button confirmButton = new Button("Confirm");
+        Button cancelButton = new Button("Cancel");
+
+        // Store the new file name
+        final String[] newFileName = {null};
+
+        // Confirm button action
+        confirmButton.setOnAction(e -> {
+            String ogInput = inputField.getText().trim();
+            String input = ogInput + "." + getFileExtension(selectedFile);
+
+            List<FileEntity> allFiles = fileEntityServerUtils.getFilesFromNote(this.currentNote);
+            boolean fileNameExists = false;
+            // Validate input
+            if (ogInput.isEmpty()) {
+                errorLabel.setText("File name cannot be empty.");
+                return;
+            } else if (ogInput.equals(getNameBeforeDot(selectedFile))) {
+                errorLabel.setText("New file name cannot be the same as the current file name.");
+                return;
+            } else
+                for (FileEntity fileEntity : allFiles) {
+                    if (getNameBeforeDot(fileEntity.getName()).equals(ogInput)) {
+                        fileNameExists = true;
+                        break;
+                    }
+                }
+                if (fileNameExists) {
+                errorLabel.setText("A file with this name already exists.");
+                return;
+            }
+            newFileName[0] = input; // Save the new file name
+            if(newFileName[0] != null) {
+                System.out.println("New file name: " + newFileName[0]);
+                fileEntityServerUtils.renameFileEntity(this.currentNote.getTitle(), selectedFile, newFileName[0]);
+                List<FileEntity> files = this.currentNote.getFileEntityList();
+                for(FileEntity fileEntity : files) {
+                    if(fileEntity.getName().equals(selectedFile)) {
+
+                        String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+
+                        String filePathThing = "";
+
+                        if(fileEntity.getType().contains("image")) {
+                            filePathThing += "!";
+                        }
+
+                        filePathThing += "[" + fileEntity.getName() + "](" +
+                                fileEntityServerUtils.getServerAddress() +
+                                "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                                trimmedName + ")\n";
+
+                        fileEntity.setName(newFileName[0]);
+                        String newTrimmedName = URLEncoder.encode(newFileName[0], StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+
+
+                        String newFilePathThing = "";
+
+                        if(fileEntity.getType().contains("image")) {
+                            newFilePathThing += "!";
+                        }
+
+                        newFilePathThing += "[" + newFileName[0] + "](" +
+                                fileEntityServerUtils.getServerAddress() +
+                                "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                                newTrimmedName + ")\n";
+
+                        String editorResult = this.currentNote.getContent().replace(filePathThing, newFilePathThing);
+
+                        contentArea.setText(editorResult);
+
+                        this.currentNote.setContent(contentArea.getText());
+
+                        updatePreview(currentNote.getContent());
+                        this.contentArea.setText(currentNote.getContent());
+                        this.nosaving = false;
+                        this.saveNote();
+
+                        showMedia(this.currentNote);
+
+                    }
+                }
+                popupStage.close();
+            }
+        });
+
+        // Cancel button action
+        cancelButton.setOnAction(e -> popupStage.close());
+
+        // Layout
+        VBox layout = new VBox(10);
+        layout.getChildren().addAll(new Label("Rename File:"), inputField, errorLabel, confirmButton, cancelButton);
+        layout.setStyle("-fx-padding: 15;");
+
+        // Scene setup
+        Scene scene = new Scene(layout, 300, 200);
+        popupStage.setScene(scene);
+        popupStage.showAndWait();
+
     }
 
-    /**
-     * this method shows the list of errors in the error box
-     * as well as tweaking the editability of the text area
-     */
-    public void showErrors() {
-        String listOfErrors = "";
-        for(String error: getErrors()) {
-            listOfErrors += error + "\n";
+    public static String getFileExtension(String fileName) {
+        int dotIndex = fileName.lastIndexOf('.');
+        if (dotIndex != -1 && dotIndex < fileName.length() - 1) {
+            return fileName.substring(dotIndex + 1); // Extract everything after the dot
         }
-        errorBox.setText(listOfErrors);
+        return ""; // No extension found
     }
+
+    // Method to get the name before the dot
+    public static String getNameBeforeDot(String fileName) {
+        int dotIndex = fileName.lastIndexOf('.');
+        if (dotIndex != -1) {
+            return fileName.substring(0, dotIndex); // Extract everything before the dot
+        }
+        return fileName; // Return the whole name if no dot is found
+    }
+
+//    /**
+//     * this method shows the list of errors in the error box
+//     * as well as tweaking the editability of the text area
+//     */
+//    public void showErrors() {
+//        String listOfErrors = "";
+//        for(String error: getErrors()) {
+//            listOfErrors += error + "\n";
+//        }
+//        errorBox.setText(listOfErrors);
+//    }
 
     /**
      * this method checks each row that is written in the text area
@@ -1396,11 +1994,11 @@ public class NotesCtrl {
 
         } catch (IOException e) {
             // Handle the case where the FXML file could not be loaded
-            showErrorPopup("Loading Error", "Error Loading FXML file: " + e.getMessage());
+            showErrorPopup("Error: Error Loading FXML file: ");
             return;
         } catch (NullPointerException e) {
             // Handle the case where the FXML file could not be found (null resource)
-            showErrorPopup("File not found", "FXML file not found:" + e.getMessage());
+            showErrorPopup("Error: FXML file not found:");
             return;
         }
 
@@ -1410,7 +2008,7 @@ public class NotesCtrl {
         try {
             stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
         } catch (NullPointerException e) {
-            showErrorPopup("Icon Error", "App icon not found:" + e.getMessage());
+            showErrorPopup("Error: App icon not found:");
         }
         stage.setTitle("Create Note"); // title of the pop-up scene
         stage.setResizable(false); // makes the pop-up window to not change size
@@ -1428,11 +2026,12 @@ public class NotesCtrl {
      */
     public void addNoteToList(BasicNote note) {
         try {
+            showInformationPopup("Info: Note added successfully!");
             notesList.getItems().add(noteService.createNote(note));
             notesList.getSelectionModel().select(note); //Selects the note that was just created
 
         } catch (Exception e) {
-            showErrorPopup("Adding error","Failed to add note to list" + e.getMessage());
+            showErrorPopup("Error: Failed to add note to list");
         }
     }
 
@@ -1498,15 +2097,16 @@ public class NotesCtrl {
                 EditCollectionsCtrl editCollectionsCtrl = loader.getController();
 
                 // Pass a reference to this controller
-                editCollectionsCtrl.setNotesCtrl(this, this.noteService);
+                editCollectionsCtrl.setNotesCtrl(this);
+                editCollectionsCtrl.initialize(noteService);
 
             } catch (IOException e) {
                 // Handle the case where the FXML file could not be loaded
-                showErrorPopup("Loading Error", "Error Loading FXML file: " + e.getMessage());
+                showErrorPopup("Error: Error Loading FXML file: ");
                 return;
             } catch (NullPointerException e) {
                 // Handle the case where the FXML file could not be found (null resource)
-                showErrorPopup("File not found", "FXML file not found:" + e.getMessage());
+                showErrorPopup("Error: FXML file not found:");
                 return;
             }
 
@@ -1516,7 +2116,7 @@ public class NotesCtrl {
             try {
                 stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
             } catch (NullPointerException e) {
-                showErrorPopup("Icon Error", "App icon not found:" + e.getMessage());
+                showErrorPopup("Error: App icon not found:");
             }
 
             stage.setTitle("Edit Collections"); // Set the title of the pop-up window
@@ -1595,6 +2195,11 @@ public class NotesCtrl {
         String lastSelectedCollection = prefs.get("lastSelectedCollection", null); // Get the saved value
 
         if (lastSelectedCollection != null) {
+            if (!collectionsComboBox.getItems().contains(lastSelectedCollection)) {
+                collectionsComboBox.setValue("All");
+                reloadNotesFromServer();
+                return;
+            }
             collectionsComboBox.setValue(lastSelectedCollection);  // Restore the last selected value
         }
     }
@@ -1610,6 +2215,11 @@ public class NotesCtrl {
 
         // If there is a valid second-to-last selected item, set it
         if (secondToLastSelectedCollection != null) {
+            if (!collectionsComboBox.getItems().contains(secondToLastSelectedCollection)) {
+                collectionsComboBox.setValue("All");
+                reloadNotesFromServer();
+                return;
+            }
             collectionsComboBox.setValue(secondToLastSelectedCollection);  // Restore the second-to-last selected value
         }
     }
@@ -1627,7 +2237,7 @@ public class NotesCtrl {
         try {
             String selectedValue = collectionsComboBox.getValue();
 
-            if (selectedValue == null || selectedValue.isEmpty()) {
+            if (selectedValue == null || selectedValue.isEmpty() || selectedValue.equals("All")) {
                 return null; // Return null if the combobox value is null or empty
             }
 
@@ -1645,6 +2255,14 @@ public class NotesCtrl {
         }
 
         return null; // Return null if no match is found or if an exception occurs
+    }
+
+    /**
+     * returns the default collection
+     * @return the default collection
+     */
+    public Collection getDefaultCollection() throws Exception {
+        return noteService.getDefaultCollection();
     }
 
     /**
@@ -1682,7 +2300,7 @@ public class NotesCtrl {
         try {
             noteService.deleteCollection(collection);
         } catch (Exception e) {
-            showErrorPopup("Deletion error", "Failed to delete collection from list: " + e.getMessage());
+            showErrorPopup("Error: Failed to delete collection from list ");
         }
     }
 
@@ -1759,7 +2377,7 @@ public class NotesCtrl {
 
         dialog.showAndWait().ifPresent(noteName -> {
             if (noteName.trim().isEmpty()) {
-                showErrorPopup("Invalid Input", "Note name cannot be empty.");
+                showErrorPopup("Error: Note name cannot be empty");
                 return;
             }
 
@@ -1783,7 +2401,7 @@ public class NotesCtrl {
                 Platform.runLater(() -> contentArea.requestFocus());
                 System.out.println("Created a new note: " + savedNote.getTitle());
             } catch (Exception e) {
-                showErrorPopup("Error", "Failed to create note: " + e.getMessage());
+                showErrorPopup("Error: Failed to create note ");
             }
         });
     }
@@ -1917,7 +2535,7 @@ public class NotesCtrl {
 
         dialog.showAndWait().ifPresent(collectionName -> {
             if (collectionName.trim().isEmpty()) {
-                showErrorPopup("Invalid Input", "Collection name cannot be empty.");
+                showErrorPopup("Error: Collection name cannot be empty");
                 return;
             }
 
@@ -1935,7 +2553,7 @@ public class NotesCtrl {
 
                 System.out.println("Created and saved new collection: " + savedCollection.getTitle());
             } catch (Exception e) {
-                showErrorPopup("Error", "Failed to save the collection: " + e.getMessage());
+                showErrorPopup("Error: Failed to save the collection: ");
             }
         });
     }
@@ -2070,7 +2688,7 @@ public class NotesCtrl {
 
             System.out.println("Opened collection: " + collectionName + ", with " + notes.size() + " notes.");
         } catch (Exception e) {
-            showErrorPopup("Error", "Failed to load collection: " + e.getMessage());
+            showErrorPopup("Error: Failed to load collection: " );
         }
     }
 
@@ -2088,7 +2706,7 @@ public class NotesCtrl {
                 notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
             }
         } catch (Exception e) {
-            showErrorPopup("Error refreshing notes", "An error occurred while reloading the notes\n"+e.getMessage());
+            showErrorPopup("Error: An error occurred while reloading the notes");
             e.printStackTrace();
         }
     }
