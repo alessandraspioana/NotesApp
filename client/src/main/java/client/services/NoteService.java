@@ -161,6 +161,7 @@ public class NoteService {
         if (query.isEmpty()) {
             return this.getAllNotes();
         }
+        query = query.replaceAll(" ", "%20");
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(Base_URL + "/search?query=" + query))
