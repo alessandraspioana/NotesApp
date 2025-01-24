@@ -12,7 +12,6 @@ import commons.FileEntity;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.ws.rs.ProcessingException;
-
 import java.net.ConnectException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -27,16 +26,28 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import jakarta.persistence.Basic;
+import jakarta.websocket.*;
+import javafx.application.Platform;
+import javafx.beans.value.ObservableNumberValue;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import org.springframework.web.socket.WebSocketSession;
+
 @Singleton
+@ClientEndpoint
 public class NoteService {
 
     private static final String Base_URL = "http://localhost:8080/api/notes";
     private static final String Collection_URL = "http://localhost:8080/api/collection";
 
-    private final HttpClient httpClient;
+    private HttpClient httpClient = HttpClient.newHttpClient();
+    private Session webSocketSession;
+    private final ObservableList<BasicNote> observableNotes = FXCollections.observableArrayList();
+    private static final String WEBSOCKET_URL = "ws://localhost:8080/notes";
 
     // for parsing json data
-    private final ObjectMapper objectMapper;
+    private ObjectMapper objectMapper;
 
     @Inject
     public NoteService(HttpClient httpClient, ObjectMapper objectMapper) {
@@ -92,7 +103,8 @@ public class NoteService {
 
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if(response.statusCode() == 200){
-            return objectMapper.readValue(response.body(), BasicNote.class);
+            BasicNote createdNote = objectMapper.readValue(response.body(), BasicNote.class);
+            return createdNote;
         }else{
             throw new RuntimeException("failed to fetch notes: " + response.statusCode());
         }
@@ -130,7 +142,8 @@ public class NoteService {
 
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() == 200){
-            return objectMapper.readValue(response.body(), BasicNote.class);
+            BasicNote updatedNote = objectMapper.readValue(response.body(), BasicNote.class);
+            return updatedNote;
         }else if(response.statusCode() == 404){
             throw new RuntimeException("note not found with ID:" + updateNote.getID());
         }else {
@@ -342,6 +355,15 @@ public class NoteService {
         HttpResponse<Void> response = httpClient.send(request, HttpResponse.BodyHandlers.discarding());
         if (response.statusCode() != 204){
             throw new RuntimeException("failed to delete collection: " + response.statusCode());
+        }
+    }
+
+    private void initializeWebSocket() {
+        try {
+            WebSocketContainer container = ContainerProvider.getWebSocketContainer();
+            container.connectToServer(this, new URI(Collection_URL));
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 

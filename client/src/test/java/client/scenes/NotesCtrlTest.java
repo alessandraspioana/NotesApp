@@ -23,7 +23,7 @@ public class NotesCtrlTest {
     void setUp() {
         markdownService = new MarkdownService();
         mockNoteService = mock(NoteService.class);
-        errorMarkdown = new NotesCtrl(markdownService, mockNoteService);
+        errorMarkdown = new NotesCtrl(markdownService, mockNoteService, null);
     }
 
     // Test for the spaceAfterHashtag method

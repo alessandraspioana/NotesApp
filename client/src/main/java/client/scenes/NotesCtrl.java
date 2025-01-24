@@ -4,6 +4,7 @@ package client.scenes;
 import client.services.MarkdownService;
 import client.services.NoteService;
 import client.utils.FileEntityServerUtils;
+import client.utils.SynchronizationControl;
 import client.utils.ServerUtils;
 import commons.BasicNote;
 import commons.FileEntity;
@@ -50,6 +51,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import commons.Collection;
+import org.springframework.data.jpa.repository.query.JSqlParserUtils;
+
 
 /**
  * Controller class for the notes interface that manages text input, Markdown rendering,
@@ -66,6 +69,7 @@ import commons.Collection;
 public class NotesCtrl {
 
     private final Map<String, String> supportedLanguages = new HashMap<>();
+    private final SynchronizationControl synchronizationControl;
     private Preferences prefs = Preferences.userNodeForPackage(NotesCtrl.class);
     private static final String LANGUAGE_KEY = "app_language";
     private ResourceBundle bundle;
@@ -179,6 +183,7 @@ public class NotesCtrl {
      */
     private final NoteService noteService;
 
+
     /**
      * Constructs a new {@code NotesCtrl} with the given {@link MarkdownService}.
      * Initializes the Markdown rendering service.
@@ -189,9 +194,10 @@ public class NotesCtrl {
      * @param noteService the service for communicating with our server
      */
     @Inject
-    public NotesCtrl(MarkdownService markdownService, NoteService noteService) {
+    public NotesCtrl(MarkdownService markdownService, NoteService noteService, SynchronizationControl synchronizationControl) {
         this.markdownService = markdownService;
         this.noteService = noteService;
+        this.synchronizationControl = synchronizationControl;
         supportedLanguages.put("en", "English");
         supportedLanguages.put("nl", "Nederlands");
         supportedLanguages.put("de", "Deutsch");
@@ -281,6 +287,15 @@ public class NotesCtrl {
             errorPopup.setTranslateY(250);
             popupShown = false;
         }
+    }
+
+    public void setTextArea(String noteContent) {
+        contentArea.setText(noteContent);
+        Platform.runLater(() -> updatePreview(noteContent));
+    }
+
+    public BasicNote getCurrentNote() {
+        return currentNote;
     }
 
     /**
@@ -442,11 +457,15 @@ public class NotesCtrl {
         // Add listeners for auto-save
         contentArea.textProperty().addListener((observable, oldValue, newValue) -> {
             if (currentNote != null) {
-                currentNote.setContent(newValue);
+            currentNote.setContent(newValue);
                 updatePreview(newValue); // Update Markdown preview
                 debounceSave.playFromStart(); // Trigger auto-save
             }
         });
+
+
+
+        contentArea.setOnKeyTyped(a -> synchronizationControl.sendNote(currentNote));
 
         // Variable to store the initial value when the field is first selected
         String[] initialFocusValue = {null};
@@ -1138,8 +1157,9 @@ public class NotesCtrl {
             return;
 
         try {
+
             // Update the current note on the server
-            noteService.updateNote(currentNote);
+            BasicNote updatedNote = noteService.updateNote(currentNote);
 
             // Update the Markdown preview
             updatePreview(currentNote.getContent());
@@ -1221,9 +1241,6 @@ public class NotesCtrl {
             showErrorPopup("Error: Failed to delete note: ");
         }
     }
-
-
-
 
     @FXML
     public void addMedia() throws IOException{

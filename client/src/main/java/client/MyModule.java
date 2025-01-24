@@ -15,7 +15,9 @@
  */
 package client;
 
+import client.scenes.NotesCtrl;
 import client.services.MarkdownService;
+import client.utils.SynchronizationControl;
 import com.google.inject.Binder;
 import com.google.inject.Module;
 import com.google.inject.Provides;
@@ -39,12 +41,15 @@ public class MyModule implements Module {
     public void configure(Binder binder) {
         binder.bind(MainCtrl.class).in(Scopes.SINGLETON);
         binder.bind(MarkdownService.class).in(Scopes.SINGLETON); // Register MarkdownService
-
+        binder.bind(SynchronizationControl.class).in(Scopes.SINGLETON);
+        binder.bind(NotesCtrl.class).in(Scopes.SINGLETON);
     }
 
     @Provides
     HttpClient getClient() {
         return HttpClient.newHttpClient();
     }
+
+
 
 }
