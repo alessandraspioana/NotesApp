@@ -153,6 +153,12 @@ public class NotesCtrl {
     private ComboBox tagFilter;
 
     /**
+     * The label for filtering by tags.
+     */
+    @FXML
+    private Label tagFilterLabel;
+
+    /**
      * The button used to clear tags./
      */
     @FXML
@@ -654,6 +660,9 @@ public class NotesCtrl {
     private void updateUILanguage() {
         searchButton.setText(bundle.getString("button.search"));
         searchBar.setPromptText(bundle.getString("search.placeholder"));
+        tagFilter.setPromptText(bundle.getString("tagFilter.placeholder"));
+        clearTagsButton.setText(bundle.getString("button.clearTags"));
+        tagFilterLabel.setText(bundle.getString("label.filterTags"));
         showErrorsButton.setText(bundle.getString("button.showErrors"));
         showErrors();
 

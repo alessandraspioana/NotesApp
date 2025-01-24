@@ -106,7 +106,7 @@
             </HBox>
             <HBox alignment="CENTER_LEFT" prefHeight="29.0" prefWidth="800.0" spacing="10.0">
                <children>
-                  <Label text="Filter By Tag: ">
+                  <Label fx:id="tagFilterLabel" text="Filter By Tag: ">
                      <HBox.margin>
                         <Insets left="5.0" />
                      </HBox.margin></Label>
