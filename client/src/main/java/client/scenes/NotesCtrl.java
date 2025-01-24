@@ -106,7 +106,8 @@ public class NotesCtrl {
     @FXML
     private MenuButton languageButton;
 
-
+    @FXML
+    private ComboBox<String> changeCollectionCombobox;
 
 
 
@@ -270,14 +271,14 @@ public class NotesCtrl {
             // Create the slide-out animation for the popup
             Timeline slideOut = new Timeline(
                     new KeyFrame(Duration.ZERO, new KeyValue(errorPopup.translateYProperty(), 0)),
-                    new KeyFrame(Duration.seconds(0.3), new KeyValue(errorPopup.translateYProperty(), 80))
+                    new KeyFrame(Duration.seconds(0.3), new KeyValue(errorPopup.translateYProperty(), 250))
             );
 
             slideOut.setOnFinished(event -> popupShown = false); // Reset the popupShown state when animation finishes
             slideOut.play();
         } else {
             // Immediately reset the popup position and state without animation
-            errorPopup.setTranslateY(80);
+            errorPopup.setTranslateY(250);
             popupShown = false;
         }
     }
@@ -345,14 +346,14 @@ public class NotesCtrl {
             // Create the slide-out animation for the popup
             Timeline slideOut = new Timeline(
                     new KeyFrame(Duration.ZERO, new KeyValue(informationalPopup.translateYProperty(), 0)),
-                    new KeyFrame(Duration.seconds(0.3), new KeyValue(informationalPopup.translateYProperty(), 80))
+                    new KeyFrame(Duration.seconds(0.3), new KeyValue(informationalPopup.translateYProperty(), 250))
             );
 
             slideOut.setOnFinished(event -> popupShown = false); // Reset the popupShown state when animation finishes
             slideOut.play();
         } else {
             // Immediately reset the popup position and state without animation
-            informationalPopup.setTranslateY(80);
+            informationalPopup.setTranslateY(250);
             popupShown = false;
         }
     }
@@ -366,6 +367,8 @@ public class NotesCtrl {
     public void closeErrorPopup() {
         closeButtonPressed = true;  // Mark the popup as manually closed by the user
         hideErrorPopup(false);    // Hide the popup immediately
+        hideInformationPopup(false);
+
     }
 
     /**
@@ -377,6 +380,7 @@ public class NotesCtrl {
     public void closeInfoPopup() {
         closeButtonPressed = true;  // Mark the popup as manually closed by the user
         hideInformationPopup(false);    // Hide the popup immediately
+        hideErrorPopup(false);
     }
 
     /***
@@ -540,11 +544,15 @@ public class NotesCtrl {
 
                 // Update the Markdown preview
                 updatePreview(currentNote.getContent());
+
+                changeCollectionCombobox.setValue(null);
+                loadNotesCollectionChangeCombobox();
             } else {
                 titleField.clear();
                 contentArea.clear();
                 contentArea.setEditable(false);
                 titleField.setEditable(false);
+                changeCollectionCombobox.setValue(null);
                 webView.getEngine().loadContent("");
             }
 
@@ -556,6 +564,7 @@ public class NotesCtrl {
             contentArea.setText("Select or add a note to get started");
             contentArea.setEditable(false);
             titleField.setEditable(false);
+            changeCollectionCombobox.setValue(null);
             webView.getEngine().loadContent("");
         }
 
@@ -632,6 +641,12 @@ public class NotesCtrl {
             if (newValue != null) {
                 saveSelectedCollection(newValue);  // Save selected collection
                 loadNotesToList();
+            }
+        });
+
+        changeCollectionCombobox.valueProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue != null && oldValue != null && !newValue.equals(oldValue)) {
+                changeSelectedNotesCollection(newValue);
             }
         });
 
@@ -892,17 +907,19 @@ public class NotesCtrl {
      * the current language bundle.
      */
     private void updateUILanguage() {
-        searchButton.setText(bundle.getString("button.search"));
-        searchBar.setPromptText(bundle.getString("search.placeholder"));
-        showErrorsButton.setText(bundle.getString("button.showErrors"));
-
-        Button searchButton = (Button) searchBar.getScene().lookup("#searchButton");
-        if(searchButton != null) {
+        if(searchBar.getScene() != null) {
             searchButton.setText(bundle.getString("button.search"));
-        }
+            searchBar.setPromptText(bundle.getString("search.placeholder"));
+            showErrorsButton.setText(bundle.getString("button.showErrors"));
 
-        if(currentNote == null) {
-            contentArea.setText(bundle.getString("textArea.placeholder"));
+            Button searchButton = (Button) searchBar.getScene().lookup("#searchButton");
+            if (searchButton != null) {
+                searchButton.setText(bundle.getString("button.search"));
+            }
+
+            if (currentNote == null) {
+                contentArea.setText(bundle.getString("textArea.placeholder"));
+            }
         }
     }
 
@@ -1087,6 +1104,7 @@ public class NotesCtrl {
                 contentArea.clear();
                 contentArea.setEditable(false);
                 titleField.setEditable(false);
+                changeCollectionCombobox.setValue(null);
                 webView.getEngine().loadContent("");
             }
         } catch (Exception e) {
@@ -1098,6 +1116,9 @@ public class NotesCtrl {
     @FXML
     void search(ActionEvent event) {
         String query = searchBar.getText();
+        if(query.equals(" ")){
+            query = "";
+        }
         try {
             List<BasicNote> results = noteService.searchNotes(query);
             notesList.getItems().clear();
@@ -1190,8 +1211,7 @@ public class NotesCtrl {
             contentArea.setEditable(false);
             currentNote = null; // Reset the current note
             notesList.getItems().remove(currentNote); // Remove from ListView
-            notesList.getItems().clear();
-            notesList.getItems().addAll(noteService.getAllNotes());
+            loadNotesToList();
             showInformationPopup("Info: Note deleted successfully");
             if (!notesList.getItems().isEmpty()) {
                 notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
@@ -1473,6 +1493,7 @@ public class NotesCtrl {
                 this.currentNote.setContent(contentArea.getText());
                 updatePreview(this.currentNote.getContent());
                 showMedia(this.currentNote);
+                showInformationPopup("Info: File link added!");
             }
 
         }
@@ -1507,6 +1528,7 @@ public class NotesCtrl {
                 showMedia(this.currentNote);
                 this.nosaving = false;
                 this.saveNote();
+                showInformationPopup("Info: File deleted successfully!");
             }
         }
     }
@@ -1542,6 +1564,7 @@ public class NotesCtrl {
         }
 
         System.out.println("File downloaded successfully to: " + selectedFile.getAbsolutePath());
+        showInformationPopup("Info: File downloaded successfully!");
     }
 
     private void renameFile(String selectedFile) {
@@ -1638,6 +1661,7 @@ public class NotesCtrl {
                         this.saveNote();
 
                         showMedia(this.currentNote);
+                        showInformationPopup("Info: File renamed successfully");
 
                     }
                 }
@@ -2694,4 +2718,74 @@ public class NotesCtrl {
         }
     }
 
+    public void loadNotesCollectionChangeCombobox() {
+        try {
+            // Fetch the list of collections from the backend
+            List<Collection> collections = noteService.getAllCollections();
+
+            // Convert the list of collections to a list of collection titles
+            List<String> collectionTitles = collections.stream()
+                    .map(Collection::getTitle) // Extract the title from each collection
+                    .collect(Collectors.toList());
+
+            // Set the items in the ComboBox
+            changeCollectionCombobox.setItems(FXCollections.observableList(collectionTitles));
+
+            Optional<Collection> c = noteService.getAllCollections().stream()
+                            .filter(x -> Objects.equals(x.getID(), this.currentNote.getIdOfCollection()))
+                            .findFirst();
+
+            if (c.isEmpty()) {
+                showErrorPopup("Note has no matching collection");
+                return;
+            }
+
+            changeCollectionCombobox.setValue(c.get().getName());
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void  changeSelectedNotesCollection(String newCollName) {
+        if (currentNote == null)
+            return;
+
+        Optional<Collection> oldColl = null;
+        try {
+            oldColl = noteService.getAllCollections().stream()
+                    .filter(c -> c.getName().equals(newCollName))
+                    .findFirst();
+        } catch (Exception e) {
+            showErrorPopup("Can't find current collection ("+e.getMessage()+")");
+        }
+
+        if (oldColl == null || oldColl.isEmpty()) {
+            this.showErrorPopup("The selected collection doesn't exist");
+        }
+
+        Optional<Collection> newColl = null;
+        try {
+            newColl = noteService.getAllCollections().stream()
+                    .filter(c -> c.getName().equals(newCollName))
+                    .findFirst();
+        } catch (Exception e) {
+            showErrorPopup("Failed to load collections ("+e.getMessage()+")");
+        }
+
+        if (newColl == null || newColl.isEmpty()) {
+            this.showErrorPopup("The selected collection doesn't exist");
+        }
+
+        this.nosaving = true;
+        this.currentNote.setIdOfCollection(newColl.get().getID());
+        this.nosaving = false;
+        this.saveNote();
+
+        this.showInformationPopup("Note's collection set successfully");
+    }
+
+    public void setServerUtils(ServerUtils serverUtils) {
+        this.serverUtils = serverUtils;
+    }
 }
