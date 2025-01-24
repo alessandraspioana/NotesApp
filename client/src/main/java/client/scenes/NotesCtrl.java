@@ -1040,7 +1040,7 @@ public class NotesCtrl {
             while (matcher.find()) {
                 String encodedFilename = URLEncoder.encode(matcher.group(2), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
                 String replacementStr = "!["+matcher.group(1)+"]("+
-                        this.fileEntityServerUtils.getServerAddress()+"api/files/"+encodedTitle+"/"+encodedFilename+")";
+                        this.fileEntityServerUtils.getServerAddress()+"api/files/"+encodedTitle+"/data/"+encodedFilename+")";
                 markdownText = markdownText.substring(0, matcher.start())+replacementStr+markdownText.substring(matcher.end(), markdownText.length());
                 matcher = pattern.matcher(markdownText);
             }
