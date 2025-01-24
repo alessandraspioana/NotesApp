@@ -45,7 +45,11 @@ public class NoteController {
      */
     @GetMapping(path = { "", "/" })
     public List<BasicNote> getAll() {
-        return repo.findAll();
+        List<BasicNote> notes = repo.findAll();
+        for (BasicNote i : notes) {
+            i.filterFileContent();
+        }
+        return notes;
     }
 
     /**
@@ -70,7 +74,9 @@ public class NoteController {
         if (id < 0 || !repo.existsById(id)) {
             return ResponseEntity.badRequest().build();
         }
-        return ResponseEntity.ok(repo.findById(id).get());
+        BasicNote note = repo.findById(id).get();
+        note.filterFileContent();
+        return ResponseEntity.ok(note);
     }
 
     /**
@@ -85,6 +91,7 @@ public class NoteController {
             return ResponseEntity.badRequest().build();
         }
         BasicNote saved = repo.save(note);
+        saved.filterFileContent();
         return ResponseEntity.ok(saved);
     }
 
@@ -138,13 +145,9 @@ public class NoteController {
     @PutMapping("/{id}")
     public ResponseEntity<BasicNote> updateNote(@PathVariable("id") long id, @RequestBody BasicNote updatedNote) {
         if (repo.findById(id).isPresent()) {
-            for (FileEntity i : updatedNote.getFileEntityList()) {
-                if (fileRepo.findById(i.getId()).isPresent()) {
-                    i.noteID = updatedNote.id;
-                    fileRepo.save(i);
-                }
-            }
+            List<FileEntity> fl = fileRepo.findByNoteID(id);
             BasicNote saved = repo.save(updatedNote);
+            saved.filterFileContent();
             return ResponseEntity.ok(saved);
         } else {
             return ResponseEntity.notFound().build();
@@ -165,6 +168,7 @@ public class NoteController {
         List<BasicNote> result = repo.findAll().stream()
                 .filter(note -> note.getTitle().toLowerCase().contains(query.toLowerCase()) ||
                         note.getContent().toLowerCase().contains(query.toLowerCase()))
+                .map( note -> {note.filterFileContent(); return note;})
                 .collect(Collectors.toList());
         return ResponseEntity.ok(result);
     }
@@ -184,6 +188,7 @@ public class NoteController {
         return repo.findById(id).map(note -> {
             note.setTitle(newTitle);
             BasicNote saved = repo.save(note);
+            saved.filterFileContent();
             return ResponseEntity.ok(saved);
         }).orElseGet(() -> ResponseEntity.notFound().build());
     }
