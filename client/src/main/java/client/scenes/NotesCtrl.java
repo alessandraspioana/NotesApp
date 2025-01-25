@@ -563,11 +563,15 @@ public class NotesCtrl {
 
                 // Update the Markdown preview
                 updatePreview(currentNote.getContent());
+
+                changeCollectionCombobox.setValue(null);
+                loadNotesCollectionChangeCombobox();
             } else {
                 titleField.clear();
                 contentArea.clear();
                 contentArea.setEditable(false);
                 titleField.setEditable(false);
+                changeCollectionCombobox.setValue(null);
                 webView.getEngine().loadContent("");
             }
 
@@ -655,6 +659,12 @@ public class NotesCtrl {
             if (newValue != null) {
                 saveSelectedCollection(newValue);  // Save selected collection
                 loadNotesToList();
+            }
+        });
+
+        changeCollectionCombobox.valueProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue != null && oldValue != null && !newValue.equals(oldValue)) {
+                changeSelectedNotesCollection(newValue);
             }
         });
 
