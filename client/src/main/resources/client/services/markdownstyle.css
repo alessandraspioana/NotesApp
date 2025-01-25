@@ -770,6 +770,11 @@
   white-space: nowrap;
 }
 
+#newNote {
+  font-size: 7px;
+  font-family: "Comic Sans MS";
+}
+
 .markdown-body .csv-data .blob-num {
   padding: 10px 0.5rem 9px;
   text-align: right;

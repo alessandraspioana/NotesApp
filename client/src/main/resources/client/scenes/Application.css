@@ -1,29 +1,52 @@
-* {
+/* Apply font styles to all buttons globally */
+.all {
     -fx-font-family: "Comic Sans MS";
     -fx-font-size: 14px;
     -fx-font-weight: 700;
 }
 
-.text-field-search-bar{
+.button {
+    -fx-font-family: "Comic Sans MS";
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-border-color: black;
+}
+
+#newNote.button {
+    -fx-font-family: "Comic Sans MS"; /* Default or any other font */
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+}
+
+#deleteNote.button {
+    -fx-font-family: "Comic Sans MS"; /* Default or any other font */
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+}
+
+
+#text-field-search-bar{
     -fx-background-color: white;
     -fx-background-radius: 20px;
     -fx-border-radius: 20px;
     -fx-border-color: black;
 }
+
+
 .button{
-    -fx-background-color: #b4b4b4;
-    -fx-background-radius: 10px;
-    -fx-border-radius: 10px;
-    -fx-border-color: black;
+
 }
-.top-tab-button{
+#top-tab-button{
     -fx-background-color: white;
 }
 
 .text-area{
 
 }
-.top-HBox{
+#top-HBox{
     -fx-background-color: #b4b4b4;
     -fx-border-color: black;
     -fx-padding: 7;
@@ -43,17 +66,17 @@
     -fx-wrap-text: true;
 }
 
-.bottom-HBox{
+#bottom-HBox{
     -fx-border-color: black;
     -fx-background-color: #b4b4b4;
 
 }
 
-.embedded-pane {
+#embedded-pane {
     -fx-background-color: #e6e6e6;
     -fx-border-color: black;
 }
-.web-view-wrap{
+#web-view-wrap{
 
 }
 
@@ -69,21 +92,21 @@
     -fx-background-color: #e6e6e6;
 }
 
-.language-button {
+#language-button {
     -fx-background-color: white;
     -fx-background-radius: 10px;
     -fx-border-radius: 10px;
 }
 
-.language-button:hover {
+#language-button:hover {
     -fx-background-color: #e6e6e6;
 }
 
-.language-button .arrow-button {
+#language-button .arrow-button {
     -fx-padding: 0;
 }
 
-.language-button .arrow-button .arrow {
+#language-button .arrow-button .arrow {
     -fx-padding: 0;
 }
 
@@ -103,6 +126,6 @@
 
 }
 
-.note-title-section {
+#note-title-section {
 
 }
