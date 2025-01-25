@@ -2893,23 +2893,34 @@ public void loadNotesCollectionChangeCombobox() {
 
     private final TagService tagService;
 
-public void populateSelectTagsMenu() {
-    // Clear existing tags
-    tagFilterMenu.getItems().clear();
+    public void populateSelectTagsMenu() {
+        // Clear existing tags
+        //tagFilterMenu.getItems().clear();
 
-    // Fetch all unique tags from the TagService
-    Set<String> tags = tagService.getAllTags();
+        // Fetch all unique tags from the TagService
+        Set<String> tags = tagService.getAllTags();
 
-    // Add each tag as a CheckBox wrapped in a CustomMenuItem
-    for (String tag : tags) {
-        CheckBox checkBox = new CheckBox(tag);
-        checkBox.setOnAction(event -> onTagSelected()); // Trigger filtering when a tag is selected
-        CustomMenuItem menuItem = new CustomMenuItem(checkBox);
-        menuItem.setHideOnClick(false); // Keep the menu open while selecting tags
-        tagFilterMenu.getItems().add(menuItem);
+        // Add each tag as a CheckBox wrapped in a CustomMenuItem
+        for (String tag : tags) {
+            if (tagFilterMenu.getItems().stream().anyMatch(m -> (m instanceof CustomMenuItem cmi && cmi.getContent() instanceof CheckBox c && c.getText().equals(tag))))
+                continue;
+            CheckBox checkBox = new CheckBox(tag);
+            checkBox.indeterminateProperty().set(false);
+            checkBox.setAllowIndeterminate(false);
+            checkBox.setSelected(false);
+            checkBox.setOnAction(event -> {
+                Platform.runLater(() -> {
+                    if (!(event.getSource() instanceof CheckBox)) {
+                        return;
+                    }
+                    onTagSelected();
+                });
+            });
+            CustomMenuItem menuItem = new CustomMenuItem(checkBox);
+            menuItem.setHideOnClick(false); // Keep the menu open while selecting tags
+            tagFilterMenu.getItems().add(menuItem);
+        }
     }
-}
-
 
     @FXML
     public void onTagSelected() {
@@ -2919,23 +2930,27 @@ public void populateSelectTagsMenu() {
             for (MenuItem item : tagFilterMenu.getItems()) {
                 if (item instanceof CustomMenuItem menuItem) {
                     Node content = menuItem.getContent();
-                    if (content instanceof CheckBox checkBox && checkBox.isSelected()) {
-                        selectedTags.add(checkBox.getText());
+                    if (content instanceof CheckBox checkBox) {
+                        if (checkBox.isSelected()) {
+                            selectedTags.add(checkBox.getText());
+                        }
                     }
                 }
             }
 
+            loadNotesToList();
+
             // If no tags are selected, show all notes
             if (selectedTags.isEmpty()) {
-                loadNotesToList();
                 return;
             }
 
+            List<BasicNote> loadedNotes = notesList.getItems();
+
             // Filter notes by selected tags
-            List<BasicNote> filteredNotes = noteService.getAllNotes().stream()
+            List<BasicNote> filteredNotes = loadedNotes.stream()
                     .filter(note -> {tagService.updateTagsForNoteContent(note); return true;})
                     .filter(note -> {
-                        System.out.println(note.getTags());
                         return note.getTags().containsAll(selectedTags);
                     })
                     .toList();
@@ -2943,11 +2958,17 @@ public void populateSelectTagsMenu() {
             System.out.println(filteredNotes);
 
             // Update notesList
-            notesList.getItems().clear();
-            notesList.getItems().addAll(filteredNotes);
+
+            notesList.getItems().setAll(filteredNotes);
+
+            // Automatically select the first note if the list is not empty
+            if (!notesList.getItems().isEmpty()) {
+                notesList.getSelectionModel().selectFirst();
+            }
 
         } catch (Exception e) {
             showErrorPopup("Failed to filter notes by tags: " + e.getMessage());
+            throw new RuntimeException(e);
         }
     }
 
