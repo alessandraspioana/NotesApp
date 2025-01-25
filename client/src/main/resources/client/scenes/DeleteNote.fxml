@@ -15,19 +15,19 @@
          <children>
       
                                 <!-- Confirmation Message -->
-              <Label fx:id="confirmationLabel" alignment="CENTER" contentDisplay="CENTER" prefHeight="60.0" prefWidth="250.0" text="Are you sure you want to delete the selected note?" wrapText="true" />
+              <Label styleClass="all" fx:id="confirmationLabel" alignment="CENTER" contentDisplay="CENTER" prefHeight="60.0" prefWidth="250.0" text="Are you sure you want to delete the selected note?" wrapText="true" />
          </children>
       </VBox>
    </top>
    <left>
-          <Button fx:id="cancelButton" onAction="#onCancel" prefHeight="20.0" prefWidth="80.0" styleClass="delete-buttons" text="Cancel" BorderPane.alignment="CENTER">
+          <Button  styleClass="all" fx:id="cancelButton" onAction="#onCancel" prefHeight="20.0" prefWidth="80.0" id="delete-buttons" text="Cancel" BorderPane.alignment="CENTER">
          <BorderPane.margin>
             <Insets left="45.0" />
          </BorderPane.margin>
       </Button>
    </left>
    <right>
-          <Button fx:id="deleteButton" onAction="#onDelete" prefHeight="20.0" prefWidth="80.0" styleClass="delete-buttons" text="Delete" BorderPane.alignment="CENTER">
+          <Button styleClass="all" fx:id="deleteButton" onAction="#onDelete" prefHeight="20.0" prefWidth="80.0" id="delete-buttons" text="Delete" BorderPane.alignment="CENTER">
          <BorderPane.margin>
             <Insets right="45.0" />
          </BorderPane.margin>
