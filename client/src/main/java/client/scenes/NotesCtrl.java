@@ -822,6 +822,13 @@ public void clearTags() {
     try {
         notesList.getItems().clear();
         notesList.getItems().addAll(noteService.getAllNotes());
+
+        // Automatically select the first note if the list is not empty
+        if (!notesList.getItems().isEmpty()) {
+            notesList.getSelectionModel().selectFirst();
+        }
+
+        showInformationPopup("Info: Tags cleared successfully!");
     } catch (Exception e) {
         showErrorPopup("Failed to clear tags and reload notes: " + e.getMessage());
     }

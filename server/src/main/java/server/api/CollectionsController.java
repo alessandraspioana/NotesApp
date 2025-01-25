@@ -148,9 +148,9 @@ public class CollectionsController {
     @PostMapping("/collections/status")
     public ResponseEntity<String> checksStatus(@RequestBody String name) {
         if (collectionRepo.findByTitle(name) == null) {
-            return ResponseEntity.ok("Name available");
+            return ResponseEntity.ok("collection will be created");
         }
-        return ResponseEntity.ok("Name already used for another collection");
+        return ResponseEntity.ok("collection already exists");
     }
 
     /**
