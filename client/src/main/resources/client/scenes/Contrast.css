@@ -1,0 +1,151 @@
+/* Apply font styles to all buttons globally */
+.all {
+    -fx-font-family: "Comic Sans MS";
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
+}
+
+.boxy {
+    -fx-background-color: #777575;
+}
+#filtery {
+    -fx-text-fill: #ffffff;
+}
+
+.button {
+    -fx-font-family: "Comic Sans MS";
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-border-color: black;
+}
+
+#newNote.button {
+    -fx-font-family: "Comic Sans MS"; /* Default or any other font */
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+}
+
+#deleteNote.button {
+    -fx-font-family: "Comic Sans MS"; /* Default or any other font */
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+}
+
+
+#text-field-search-bar{
+    -fx-background-color: white;
+    -fx-background-radius: 20px;
+    -fx-border-radius: 20px;
+    -fx-border-color: black;
+}
+
+
+.button{
+
+}
+#top-tab-button{
+    -fx-background-color: white;
+}
+
+.text-area{
+
+}
+#top-HBox{
+    -fx-background-color: #676767;
+    -fx-border-color: black;
+    -fx-padding: 7;
+}
+
+.list-view-wrap{
+    -fx-background-color: #e6e6e6;
+    -fx-border-color: black;
+}
+
+.cell{
+    -fx-background-color: #e6e6e6;
+    -fx-horizontal-grid-lines-visible: none;
+}
+
+.label{
+    -fx-wrap-text: true;
+}
+
+#bottom-HBox{
+    -fx-border-color: black;
+    -fx-background-color: #b4b4b4;
+
+}
+
+#embedded-pane {
+    -fx-background-color: #e6e6e6;
+    -fx-border-color: black;
+}
+#web-view-wrap{
+
+}
+
+.error-box-text-area {
+    -fx-border-color: black;
+}
+
+.delete-buttons {
+    -fx-background-color: #e6e6e6;
+}
+
+#createNote.button {
+    -fx-font-family: "Comic Sans MS";
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
+    -fx-background-color: #3aac0d;
+    -fx-text-fill: #ffffff;
+
+}
+
+#cancelNote.button {
+    -fx-background-color: #ae1b1b;
+}
+
+#language-button {
+    -fx-background-color: white;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+}
+
+#language-button:hover {
+    -fx-background-color: #e6e6e6;
+}
+
+#language-button .arrow-button {
+    -fx-padding: 0;
+}
+
+#language-button .arrow-button .arrow {
+    -fx-padding: 0;
+}
+
+#languageLabel {
+    -fx-text-fill: #ffffff;
+}
+
+
+
+/* Multi-Collections style*/
+
+#buttons-HBox{
+    -fx-background-color: #676767;
+}
+
+.ComboBox-Collections {
+    -fx-background-color: white;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-border-color: black;
+
+}
+
+#note-title-section {
+
+}

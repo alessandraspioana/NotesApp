@@ -2,6 +2,7 @@ package server.api;
 
 import commons.BasicNote;
 import commons.FileEntity;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +14,7 @@ import server.database.NoteRepository;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/files")
@@ -46,7 +48,7 @@ public class FileEntityController {
                 .filter(x -> x.getName().equals(fileName))
                 .findFirst();
         if(file.isPresent()) {
-            return ResponseEntity.status(HttpStatus.OK).contentType(MediaType
+            return ResponseEntity.status(HttpStatus.OK).cacheControl(CacheControl.maxAge(60, TimeUnit.MINUTES)).contentType(MediaType
                     .parseMediaType(file.get().getType())).body(file.get().getContent());
         }
         return ResponseEntity.status(HttpStatus.NOT_FOUND).build();

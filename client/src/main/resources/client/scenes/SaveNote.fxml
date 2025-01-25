@@ -10,16 +10,16 @@
 
 <BorderPane prefHeight="400.0" prefWidth="300.0" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.CreateNote">
     <top>
-        <VBox spacing="10.0" alignment="CENTER" BorderPane.alignment="CENTER">
-            <Label text="Create Note" style="-fx-font-size: 16px;" />
-            <TextField fx:id="noteName" promptText="Enter Note Title" style="-fx-pref-width: 250px;" />
-            <TextArea fx:id="noteContent" promptText="Enter Note Content" style="-fx-pref-width: 250px; -fx-pref-height: 100px;" />
+        <VBox styleClass="all" spacing="10.0" alignment="CENTER" BorderPane.alignment="CENTER">
+            <Label styleClass="all" text="Create Note" style="-fx-font-size: 16px;" />
+            <TextField styleClass="all" fx:id="noteName" promptText="Enter Note Title" style="-fx-pref-width: 250px;" />
+            <TextArea styleClass="all" fx:id="noteContent" promptText="Enter Note Content" style="-fx-pref-width: 250px; -fx-pref-height: 100px;" />
         </VBox>
     </top>
     <bottom>
         <VBox spacing="10.0" alignment="CENTER" BorderPane.alignment="CENTER">
-            <Button fx:id="saveNoteButton" text="Save Note" onAction="#onSaveNote" style="-fx-pref-width: 100px;" />
-            <Label fx:id="errorMessage" textFill="RED" visible="false" />
+            <Button styleClass="all" fx:id="saveNoteButton" text="Save Note" onAction="#onSaveNote" style="-fx-pref-width: 100px;" />
+            <Label styleClass="all" fx:id="errorMessage" textFill="RED" visible="false" />
         </VBox>
     </bottom>
 </BorderPane>

@@ -12,19 +12,19 @@
 
 <BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="250.0" prefWidth="450.0" stylesheets="@Application.css" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.EditCollectionsCtrl">
    <center>
-      <SplitPane dividerPositions="0.29056603773584905" styleClass="splitpane-collections" BorderPane.alignment="CENTER">
+      <SplitPane dividerPositions="0.29056603773584905" styleClass="all" BorderPane.alignment="CENTER">
          <items>
-            <VBox maxWidth="150.0" minWidth="100.0" prefHeight="180.0" prefWidth="100.0" styleClass="collection-list-VBox">
+            <VBox maxWidth="150.0" minWidth="100.0" prefHeight="180.0" prefWidth="100.0" styleClass="all">
                <children>
-                  <ListView fx:id="collectionsList" prefHeight="153.0" prefWidth="117.0" styleClass="collection-listView" />
+                  <ListView fx:id="collectionsList" prefHeight="153.0" prefWidth="117.0" styleClass="all" />
                   <HBox alignment="TOP_CENTER" prefHeight="38.0" prefWidth="90.0">
                      <children>
-                        <Button fx:id="createCollection" mnemonicParsing="false" onAction="#createNewCollection" prefHeight="20.0" prefWidth="35.0" text="+">
+                        <Button fx:id="createCollection" mnemonicParsing="false" onAction="#createNewCollection" prefHeight="20.0" prefWidth="35.0" styleClass="all" text="+">
                            <HBox.margin>
                               <Insets right="5.0" top="2.0" />
                            </HBox.margin>
                         </Button>
-                        <Button fx:id="deleteCollection" mnemonicParsing="false" onAction="#deleteCollection" prefHeight="20.0" prefWidth="35.0" text="-">
+                        <Button fx:id="deleteCollection" mnemonicParsing="false" onAction="#deleteCollection" prefHeight="20.0" prefWidth="35.0" styleClass="all" text="-">
                            <HBox.margin>
                               <Insets left="5.0" top="2.0" />
                            </HBox.margin>
@@ -61,9 +61,9 @@
                                     <Insets left="10.0" top="10.0" />
                                  </HBox.margin>
                               </Label>
-                              <TextField fx:id="server" prefHeight="27.0" prefWidth="200.0">
+                              <TextField fx:id="server" prefHeight="27.0" prefWidth="200.0" styleClass="all">
                                  <HBox.margin>
-                                    <Insets left="30.0" top="10.0" />
+                                    <Insets left="26.0" top="10.0" />
                                  </HBox.margin>
                               </TextField>
                            </children>
@@ -75,9 +75,9 @@
                                     <Insets left="10.0" top="10.0" />
                                  </HBox.margin>
                               </Label>
-                              <TextField fx:id="collection" prefWidth="200.0">
+                              <TextField fx:id="collection" prefWidth="200.0" styleClass="all">
                                  <HBox.margin>
-                                    <Insets left="10.0" top="10.0" />
+                                    <Insets left="9.0" top="10.0" />
                                  </HBox.margin>
                               </TextField>
                            </children>
@@ -89,7 +89,7 @@
                                     <Insets left="10.0" top="10.0" />
                                  </HBox.margin>
                               </Label>
-                              <Label fx:id="status" prefHeight="40.0" prefWidth="200.0">
+                              <Label fx:id="status" prefHeight="40.0" prefWidth="200.0" styleClass="all">
                                  <HBox.margin>
                                     <Insets bottom="2.0" left="30.0" top="2.0" />
                                  </HBox.margin>
@@ -98,11 +98,11 @@
                         </HBox>
                         <HBox alignment="TOP_RIGHT" prefHeight="100.0" prefWidth="200.0">
                            <children>
-                              <Button fx:id="makeDefault" mnemonicParsing="false" onAction="#makeCollectionDefault" text="Make Default">
+                              <Button fx:id="makeDefault" mnemonicParsing="false" onAction="#makeCollectionDefault" styleClass="all" text="Make Default">
                                  <HBox.margin>
                                     <Insets bottom="2.0" />
                                  </HBox.margin></Button>
-                              <Button fx:id="save" mnemonicParsing="false" onAction="#saveCollectionChanges" text="Save">
+                              <Button fx:id="save" mnemonicParsing="false" onAction="#saveCollectionChanges" styleClass="all" text="Save">
                                  <HBox.margin>
                                     <Insets bottom="2.0" left="10.0" right="10.0" />
                                  </HBox.margin>

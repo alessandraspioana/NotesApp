@@ -38,6 +38,7 @@ import javafx.event.ActionEvent;
 import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.util.Duration;
 
 import java.awt.event.ActionListener;
@@ -45,6 +46,10 @@ import java.io.*;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.prefs.Preferences;
 import java.util.regex.Matcher;
@@ -112,7 +117,13 @@ public class NotesCtrl {
     private MenuButton languageButton;
 
     @FXML
+    private Button themeButton;
+
+    @FXML
     private ComboBox<String> changeCollectionCombobox;
+
+
+
 
     /**
      * The {@link MarkdownService} used to convert Markdown text to HTML.
@@ -267,6 +278,32 @@ public class NotesCtrl {
 
             slideIn.play();
         }
+    }
+
+    private static int themeParity = 1;
+
+    private Scene scene;
+
+    public void setScene(Scene scene) {
+        this.scene = scene;
+    }
+
+    @FXML
+    private void changeTheme() {
+        if(themeParity == 1) {
+            scene.getStylesheets().clear();
+            String css = this.getClass().getResource("Application.css").toExternalForm();
+            scene.getStylesheets().add(css);
+            System.out.println("Theme changed to original");
+
+        }
+        else {
+            scene.getStylesheets().clear();
+            String css = this.getClass().getResource("Contrast.css").toExternalForm();
+            scene.getStylesheets().add(css);
+            System.out.println("Theme changed to contrast");
+        }
+        themeParity *= -1;
     }
 
     /**
@@ -446,7 +483,7 @@ public class NotesCtrl {
 
         // Initialize vertical and horizontal navigation nodes
         verticalNavigationNodes = List.of(searchBar, collectionsComboBox
-        , showErrorsButton, notesList, newNote, deleteNote, addMedia, titleField, contentArea);
+        , notesList, newNote, deleteNote, addMedia, titleField, contentArea);
         horizontalNavigationNodes = List.of(newNote, deleteNote);
 
         // Add key event handler for navigation
@@ -594,7 +631,7 @@ public class NotesCtrl {
 
                     if (isSelected()) {
                         setTextFill(Color.WHITE); // White text for selected items
-                        setStyle("-fx-background-color: #b4b4b4;"); // Optional: set background color for selection
+                        setStyle("-fx-background-color: #606060;"); // Optional: set background color for selection
                     } else {
                         setTextFill(Color.BLACK); // Default text color
                         setStyle("-fx-background-color: transparent;"); // Reset background
@@ -984,7 +1021,7 @@ public void clearTags() {
         if(searchBar.getScene() != null) {
         searchButton.setText(bundle.getString("button.search"));
         searchBar.setPromptText(bundle.getString("search.placeholder"));
-        showErrorsButton.setText(bundle.getString("button.showErrors"));
+//        showErrorsButton.setText(bundle.getString("button.showErrors"));
 
         Button searchButton = (Button) searchBar.getScene().lookup("#searchButton");
             if (searchButton != null) {
@@ -1376,6 +1413,27 @@ public void clearTags() {
                 System.out.println("File added: " + fileEntity.getName() + " to note: " + this.currentNote.getTitle());
                 System.out.println(this.currentNote.fileNames());
 
+                LocalDate currentDate = LocalDate.now();
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+                String formattedDate = currentDate.format(formatter);
+
+
+                LocalTime currentTime = LocalTime.now();
+                formatter = DateTimeFormatter.ofPattern("HH:mm:ss");
+                String formattedTime = currentTime.format(formatter);
+
+                fileEntity.setDate(formattedDate);
+                fileEntity.setTime(formattedTime);
+
+                String formattedSize = getReadableFileSize(fileEntity.getContent().length);
+
+                fileEntity.setSize(formattedSize);
+
+
+//                System.out.println("File added on " + fileEntity.getDate() + " at " + fileEntity.getTime() + '\n'
+//                                        + "of file type " + fileType + '\n'
+//                                        + "of size " + fileEntity.getSize() + '\n');
+
                 fileEntity = fileEntityServerUtils.storeFileEntity(this.currentNote.getTitle(), fileEntity);
 
                 this.nosaving = true;
@@ -1439,6 +1497,27 @@ public void clearTags() {
 
 
     /**
+     * Converts the size in bytes to a human-readable format.
+     *
+     * @param size the size in bytes
+     * @return the formatted size as a string
+     */
+    public static String getReadableFileSize(long size) {
+        final String[] units = {"B", "KB", "MB", "GB", "TB"}; // Units
+        int unitIndex = 0;
+        double adjustedSize = size;
+
+        // Loop to determine appropriate unit
+        while (adjustedSize >= 1024 && unitIndex < units.length - 1) {
+            adjustedSize /= 1024;
+            unitIndex++;
+        }
+
+        // Format the result to 2 decimal places
+        return String.format("%.2f %s", adjustedSize, units[unitIndex]);
+    }
+
+    /**
      * Populates the mediaBox ListView with all media file entities associated with the given note.
      *
      * @param note The note whose media file entities are to be displayed.
@@ -1484,9 +1563,12 @@ public void clearTags() {
         MenuItem renameItem = new MenuItem("Rename");
         MenuItem deleteItem = new MenuItem("Delete");
         MenuItem downloadItem = new MenuItem("Download");
+        MenuItem propertiesItem = new MenuItem("Properties");
 
         // Add menu items to the context menu
-        contextMenu.getItems().addAll(addLinkItem, renameItem, deleteItem, downloadItem);
+        contextMenu.getItems().addAll(addLinkItem, renameItem, deleteItem, downloadItem, propertiesItem);
+
+        mediaBox.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
 
         // Set an event handler for right-clicks on the ListView
         mediaBox.setCellFactory(lv -> {
@@ -1495,6 +1577,13 @@ public void clearTags() {
                 protected void updateItem(String item, boolean empty) {
                     super.updateItem(item, empty);
                     setText(empty ? null : item);
+                    if (isSelected()) {
+                        setTextFill(Color.WHITE); // White text for selected items
+                        setStyle("-fx-background-color: #606060;"); // Optional: set background color for selection
+                    } else {
+                        setTextFill(Color.BLACK); // Default text color
+                        setStyle("-fx-background-color: transparent;"); // Reset background
+                    }
                 }
             };
 
@@ -1546,6 +1635,13 @@ public void clearTags() {
                 } catch (IOException e) {
                     e.printStackTrace();
                 }
+            }
+        });
+
+        propertiesItem.setOnAction(event -> {
+            String selectedFile = (String) mediaBox.getSelectionModel().getSelectedItem();
+            if (selectedFile != null) {
+                propertiesFile(selectedFile);
             }
         });
 
@@ -1782,8 +1878,77 @@ public void clearTags() {
         // Scene setup
         Scene scene = new Scene(layout, 300, 200);
         popupStage.setScene(scene);
+
+        // Explicitly set properties to prevent full-screen behavior
+        popupStage.setResizable(false);
+        popupStage.setFullScreen(false);
+        popupStage.setMaximized(false);
+
+        // macOS-specific: Set the pop-up as a utility window
+        popupStage.initStyle(StageStyle.UTILITY);
+
+        // Ensure it always opens at the center of the screen
+        popupStage.centerOnScreen();
+
+        // Make the pop-up modal (blocks interaction with other windows)
+        popupStage.initModality(Modality.APPLICATION_MODAL);
+
         popupStage.showAndWait();
 
+    }
+
+    public void propertiesFile(String selectedFile) {
+        List<FileEntity> files = fileEntityServerUtils.getFilesFromNote(this.currentNote);
+        FileEntity file = new FileEntity();
+        for(FileEntity fileEntity : files) {
+            if(fileEntity.getName().equals(selectedFile)) {
+                file = fileEntity;
+            }
+        }
+
+        String result = "File added on " + file.getDate() + " at " +file.getTime() + "\n\n"
+                + "File type: " + file.getType() + "\n\n"
+                + "File size: " + file.getSize() + "\n\n";
+
+        // Create a new Stage (pop-up window)
+        Stage popupStage = new Stage();
+
+        popupStage.setTitle(file.getName()); // Set the title to the file name
+
+        // Create a VBox to hold the description
+        VBox layout = new VBox(10); // 10px spacing between elements
+        layout.setStyle("-fx-padding: 15; -fx-alignment: center;");
+
+        // Create labels for the title and description
+        Label titleLabel = new Label("File Name: " + file.getName());
+        titleLabel.setStyle("-fx-font-size: 16; -fx-font-weight: 700; -fx-font-family: \"Comic Sans MS\"; ");
+
+        Label descriptionLabel = new Label(result);
+        descriptionLabel.setStyle("-fx-font-size: 14; -fx-font-family: \"Comic Sans MS\"");
+
+        // Add labels to the VBox
+        layout.getChildren().addAll(titleLabel, descriptionLabel);
+
+        // Create a Scene for the pop-up
+        Scene scene = new Scene(layout, 400, 200); // Width 300px, Height 150px
+        popupStage.setScene(scene);
+
+        // Explicitly set properties to prevent full-screen behavior
+        popupStage.setResizable(false);
+        popupStage.setFullScreen(false);
+        popupStage.setMaximized(false);
+
+        // macOS-specific: Set the pop-up as a utility window
+        popupStage.initStyle(StageStyle.UTILITY);
+
+        // Ensure it always opens at the center of the screen
+        popupStage.centerOnScreen();
+
+        // Make the pop-up modal (blocks interaction with other windows)
+        popupStage.initModality(Modality.APPLICATION_MODAL);
+
+        // Show the pop-up
+        popupStage.showAndWait();
     }
 
     public static String getFileExtension(String fileName) {
