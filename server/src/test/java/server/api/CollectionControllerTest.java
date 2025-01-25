@@ -92,7 +92,7 @@ public class CollectionControllerTest {
 
         ResponseEntity<String> response = collectionsController.checksStatus("A");
         assertEquals(200, response.getStatusCodeValue());
-        assertEquals("Name already used for another collection", response.getBody());
+        assertEquals("collection already exists", response.getBody());
     }
 
     @Test
@@ -102,7 +102,7 @@ public class CollectionControllerTest {
 
         ResponseEntity<String> response = collectionsController.checksStatus("B");
         assertEquals(200, response.getStatusCodeValue());
-        assertEquals("Name available", response.getBody());
+        assertEquals("collection will be created", response.getBody());
     }
 
     @Test
