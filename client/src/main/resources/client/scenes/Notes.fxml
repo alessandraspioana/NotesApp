@@ -69,7 +69,7 @@
                      </rowConstraints>
                      <children>
                         <TextField fx:id="titleField" prefHeight="30.0" promptText="Enter note title" styleClass="note-title-section" />
-                        <Button mnemonicParsing="false" onAction="#renameSelectedNote" text="Rename" GridPane.columnIndex="1" />
+                        <ComboBox fx:id="changeCollectionCombobox" prefWidth="150.0" GridPane.columnIndex="1" />
                      </children>
                   </GridPane>
                </top>
