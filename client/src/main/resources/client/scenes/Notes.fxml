@@ -77,6 +77,7 @@
                   <GridPane styleClass="all" BorderPane.alignment="CENTER">
                      <columnConstraints>
                         <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                        <ColumnConstraints hgrow="SOMETIMES" maxWidth="-Infinity" minWidth="-Infinity" />
                         <ColumnConstraints hgrow="SOMETIMES" maxWidth="-Infinity" />
                      </columnConstraints>
                      <rowConstraints>
@@ -97,11 +98,11 @@
                </center>
                <bottom>
                   <AnchorPane prefHeight="70.0" prefWidth="306.0" style=" -fx-background-color: white" BorderPane.alignment="CENTER">
-                     <HBox fx:id="errorPopup" prefWidth="237.0" spacing="10" style="-fx-padding: 10; -fx-background-color: rgba(198, 8, 21, 0.5); -fx-border-color: #aaa; -fx-border-radius: 10; -fx-background-radius: 10; -fx-translate-y: 80;" AnchorPane.bottomAnchor="10" AnchorPane.rightAnchor="10">
+                     <HBox fx:id="errorPopup" prefWidth="237.0" spacing="10" style="-fx-padding: 10; -fx-background-color: rgba(198, 8, 21, 0.2); -fx-border-color: grey; -fx-border-radius: 10; -fx-background-radius: 10; -fx-translate-y: 80;" AnchorPane.bottomAnchor="10" AnchorPane.rightAnchor="10">
                         <Button maxHeight="20" maxWidth="20" minHeight="20" minWidth="20" onAction="#closeErrorPopup" style="-fx-background-color: #aa4444; -fx-text-fill: white; -fx-font-size: 10px; -fx-padding: 1; -fx-background-radius: 20; -fx-cursor: hand;" text="X" />
                         <Label fx:id="errorPopupMessage" />
                      </HBox>
-                     <HBox fx:id="informationalPopup" prefWidth="237.0" spacing="10" style="-fx-padding: 10; -fx-background-color: rgba(9,71,255,0.5); -fx-border-color: #aaa; -fx-border-radius: 10; -fx-background-radius: 10; -fx-translate-y: 80;" AnchorPane.bottomAnchor="10" AnchorPane.rightAnchor="10">
+                     <HBox fx:id="informationalPopup" prefWidth="237.0" spacing="10" style="-fx-padding: 10; -fx-background-color: rgba(9,71,255, 0.2); -fx-border-color: grey; -fx-border-radius: 10; -fx-background-radius: 10; -fx-translate-y: 80;" AnchorPane.bottomAnchor="10" AnchorPane.rightAnchor="10">
                         <Button maxHeight="20" maxWidth="20" minHeight="20" minWidth="20" onAction="#closeInfoPopup" style="-fx-background-color: #4461aa; -fx-text-fill: white; -fx-font-size: 10px; -fx-padding: 1; -fx-background-radius: 20; -fx-cursor: hand;" text="_/" />
                         <Label fx:id="informationalPopupMessage" />
                      </HBox>
@@ -137,17 +138,20 @@
             </HBox>
             <HBox alignment="CENTER_LEFT" prefHeight="29.0" prefWidth="800.0" spacing="10.0" styleClass="boxy">
                <children>
-                  <Label id="filtery" styleClass="all" text="Filter By Tag: ">
-                     <HBox.margin>
-                        <Insets left="5.0" />
-                     </HBox.margin></Label>
-                  <ComboBox fx:id="tagFilter" prefWidth="150.0" promptText="Select Tag" styleClass="all" />
-                  <Button fx:id="clearTagsButton" mnemonicParsing="false" styleClass="all" text="Clear Tags" />
-                  <Button fx:id="themeButton" mnemonicParsing="false" onAction="#changeTheme" text="Switch Theme" />
+                  <MenuButton fx:id="tagFilterMenu" prefWidth="150.0" text="Filter by Tag">
+                     <items>
+                        <!-- Add menu items here dynamically from your controller -->
+                     </items>
+                  </MenuButton>
+                  <Button fx:id="clearTagsButton" mnemonicParsing="false" onAction="#clearTags" text="Clear Tags" />
+                  <MenuButton fx:id="languageButton" styleClass="language-button" />
                </children>
                <padding>
-                  <Insets bottom="5.0" top="5.0" />
+                  <Insets bottom="5.0" left="150.0" top="5.0" />
                </padding>
+               <opaqueInsets>
+                  <Insets right="5.0" />
+               </opaqueInsets>
             </HBox>
          </children>
       </VBox>
@@ -158,5 +162,5 @@
       <HBox id="bottom-HBox" prefHeight="15.0" />
 
    </bottom>
-   
+
 </BorderPane>

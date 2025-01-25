@@ -22,6 +22,7 @@ import java.net.URISyntaxException;
 
 import client.scenes.MainCtrl;
 import client.scenes.NotesCtrl;
+import client.utils.SynchronizationControl;
 import com.google.inject.Injector;
 
 import javafx.application.Application;
@@ -73,6 +74,9 @@ public class Main extends Application {
         }
 
         var nodes = FXML.load(NotesCtrl.class, "client", "scenes", "Notes.fxml");
+        var synchronization = INJECTOR.getInstance(SynchronizationControl.class);
+
+        synchronization.initialize(nodes.getKey());
 
         var mainCtrl = INJECTOR.getInstance(MainCtrl.class);
         mainCtrl.initialize(primaryStage, nodes);
