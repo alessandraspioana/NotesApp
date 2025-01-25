@@ -79,7 +79,7 @@ public class NotesCtrl {
     /**
      * A variable that can be used to (temporarily) disable saving
      */
-    private boolean nosaving = false;
+    public boolean nosaving = false;
 
     private List<String> collections ;
     private int currentCollectionIndex = 0;
@@ -114,8 +114,6 @@ public class NotesCtrl {
     @FXML
     private ComboBox<String> changeCollectionCombobox;
 
-
-
     /**
      * The {@link MarkdownService} used to convert Markdown text to HTML.
      */
@@ -127,10 +125,10 @@ public class NotesCtrl {
     @FXML
     TextArea errorBox;
 
-    BasicNote currentNote;
+    public BasicNote currentNote;
 
     @FXML
-    ListView<BasicNote> notesList;
+    public ListView<BasicNote> notesList;
 
     /**
      * The button used to trigger the 'Create Note' pop-up
@@ -471,8 +469,8 @@ public class NotesCtrl {
 
         // Add listeners for auto-save
         contentArea.textProperty().addListener((observable, oldValue, newValue) -> {
-            if (currentNote != null) {
-                currentNote.setContent(newValue);
+            if (currentNote != null && !nosaving) {
+            currentNote.setContent(newValue);
                 updatePreview(newValue); // Update Markdown preview
                 debounceSave.playFromStart(); // Trigger auto-save
             }
@@ -480,7 +478,7 @@ public class NotesCtrl {
 
 
 
-        contentArea.setOnKeyTyped(a -> synchronizationControl.sendNote(currentNote));
+        contentArea.setOnKeyTyped(a -> {if (contentArea.isEditable()) {synchronizationControl.sendNote(currentNote);}});
 
         // Variable to store the initial value when the field is first selected
         String[] initialFocusValue = {null};
@@ -747,6 +745,12 @@ public class NotesCtrl {
                     : allNotes.stream()
                     .filter(note -> note.getIdOfCollection().equals(getCollectionFromCombobox().getID()))
                     .collect(Collectors.toList());
+
+            if (getCollectionFromCombobox() == null) {
+                synchronizationControl.subscribeToEverything();
+            } else {
+                synchronizationControl.subscribeToNotesCollection(new BasicNote("", getCollectionFromCombobox().getID()));
+            }
 
             // Populate the list view
             notesList.getItems().setAll(filteredNotes);
@@ -1211,7 +1215,7 @@ public void clearTags() {
 
             // Update the current note on the server
             BasicNote updatedNote = noteService.updateNote(currentNote);
-
+            synchronizationControl.sendNote(currentNote);
             // Update the Markdown preview
             updatePreview(currentNote.getContent());
 
@@ -1287,15 +1291,10 @@ public void clearTags() {
         }
 
         try {
-            // Delete the note from the backend
-            noteService.deleteNote(currentNote);
-
-            // Remove the current note from the ListView
-            notesList.getItems().remove(currentNote);
-
-            // Clear the note details in the UI
-            contentArea.clear();
-            titleField.clear();
+            noteService.deleteNote(currentNote); // Delete from backend
+            synchronizationControl.broadcastDelete(currentNote);
+            contentArea.clear(); // Clear the content
+            titleField.clear(); // Clear the title field (if added)
             contentArea.setEditable(false);
             currentNote = null; // Reset the current note
             notesList.getItems().remove(currentNote); // Remove from ListView
@@ -1365,12 +1364,12 @@ public void clearTags() {
 
                 fileEntity.setNote(this.currentNote);
 
-                for(FileEntity file: fileEntityServerUtils.getFilesFromNote(currentNote)){
+                /*for(FileEntity file: fileEntityServerUtils.getFilesFromNote(currentNote)){
                     if(Arrays.equals(file.getContent(), fileEntity.getContent())){
                         showErrorPopup("Error: File already added to the note!");
                         return;
                     }
-                }
+                }*/
 
                 System.out.println(fileEntity.getType());
 
@@ -1380,7 +1379,9 @@ public void clearTags() {
                 fileEntity = fileEntityServerUtils.storeFileEntity(this.currentNote.getTitle(), fileEntity);
 
                 this.nosaving = true;
-                this.currentNote.addFileEntity(fileEntity);
+                FileEntity f2 = new FileEntity();
+                f2.setToNoContent(fileEntity);
+                this.currentNote.addFileEntity(f2);
                 showMedia(this.currentNote);
 
                 String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
@@ -2134,8 +2135,10 @@ public void clearTags() {
      */
     public void addNoteToList(BasicNote note) {
         try {
+            BasicNote created = noteService.createNote(note);
             showInformationPopup("Info: Note added successfully!");
-            notesList.getItems().add(noteService.createNote(note));
+            notesList.getItems().add(created);
+            synchronizationControl.broadcastCreate(created);
             notesList.getSelectionModel().select(note); //Selects the note that was just created
 
         } catch (Exception e) {
@@ -2819,7 +2822,29 @@ public void clearTags() {
         }
     }
 
-public void loadNotesCollectionChangeCombobox() {
+    public void rerender() {
+        currentNote =  notesList.getSelectionModel().getSelectedItem();
+        if (currentNote != null) {
+            titleField.setText(currentNote.getTitle()); // Populate the title
+            contentArea.setText(currentNote.getContent()); // Populate the content
+            contentArea.setEditable(true);
+            titleField.setEditable(true);
+
+            //
+            showMedia(currentNote);
+
+            // Update the Markdown preview
+            updatePreview(currentNote.getContent());
+        } else {
+            titleField.clear();
+            contentArea.clear();
+            contentArea.setEditable(false);
+            titleField.setEditable(false);
+            webView.getEngine().loadContent("");
+        }
+    }
+
+    public void loadNotesCollectionChangeCombobox() {
         try {
             // Fetch the list of collections from the backend
             List<Collection> collections = noteService.getAllCollections();

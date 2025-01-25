@@ -144,7 +144,7 @@ public class FileEntity {
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         FileEntity that = (FileEntity) o;
-        return id == that.id && noteID == that.noteID && Objects.equals(name, that.name) && Objects.equals(type, that.type) && Objects.deepEquals(content, that.content);
+        return id == that.id && noteID == that.noteID && Objects.equals(name, that.name) && Objects.equals(type, that.type);
     }
 
     /**
@@ -154,6 +154,15 @@ public class FileEntity {
     @Override
     public int hashCode() {
         return Objects.hash(id, name, type, Arrays.hashCode(content), note);
+    }
+
+    public void setToNoContent(FileEntity f) {
+        this.id = f.id;
+        this.name = f.name;
+        this.type = f.type;
+        this.content = null;
+        this.note = f.note;
+        this.noteID = f.noteID;
     }
 }
 

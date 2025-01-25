@@ -19,7 +19,6 @@ public class WebSocketClient {
     public void onOpen(Session session) {
         this.session = session;
         System.out.println("Connected to server");
-        sendMessage("Hi");
     }
 
     @OnMessage
