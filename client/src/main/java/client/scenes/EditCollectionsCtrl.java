@@ -5,10 +5,15 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import commons.BasicNote;
 import commons.Collection;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.stage.Stage;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +54,7 @@ public class EditCollectionsCtrl {
 
     private NotesCtrl notesCtrl; // Reference to main controller
     private NoteService noteService;
+    private List<Node> horizontalNavigationNodes;
 
     /**
      * Sets the reference to the main NotesCtrl controller.
@@ -94,6 +100,36 @@ public class EditCollectionsCtrl {
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
+            }
+        });
+
+        // Ensure the ESC key closes the popup
+        Platform.runLater(() -> {
+            Stage stage = (Stage) createCollection.getScene().getWindow();
+            stage.getScene().addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+                if (event.getCode() == KeyCode.ESCAPE) {
+                    stage.close(); // Close the stage when ESC is pressed
+                }
+            });
+        });
+
+        horizontalNavigationNodes = List.of(collectionsList, title);
+
+        Platform.runLater(() -> {
+            Scene scene = collectionsList.getScene();
+            if (scene != null) {
+                scene.addEventFilter(KeyEvent.KEY_PRESSED, this::handleKeyboardNavigation);
+            } else {
+                System.err.println("Scene is not attached to the collectionList.");
+            }
+        });
+
+        Platform.runLater(() -> {
+            Scene scene = collectionsList.getScene();
+            if (scene != null) {
+                scene.addEventFilter(KeyEvent.KEY_PRESSED, this::handleKeyboardShortcuts);
+            } else {
+                System.err.println("Scene is not attached to collectionsComboBox.");
             }
         });
 
@@ -371,5 +407,52 @@ public class EditCollectionsCtrl {
 
             }
         });
+    }
+
+    /**
+     * this method is for keyboard navigation in Edit Collection PopUp
+     */
+    private void moveFocusHorizontally(int direction) {
+        Node focusedNode = getFocusedNode();
+        int currentIndex = horizontalNavigationNodes.indexOf(focusedNode);
+        if (currentIndex != -1) {
+            int nextIndex = (currentIndex + direction + horizontalNavigationNodes.size()) % horizontalNavigationNodes.size();
+            horizontalNavigationNodes.get(nextIndex).requestFocus();
+        }
+    }
+
+    private Node getFocusedNode() {
+        return horizontalNavigationNodes.stream()
+                .filter(Node::isFocused)
+                .findFirst()
+                .orElse(null);
+    }
+
+    // Navigation handler for keyboard
+    private void handleKeyboardNavigation(KeyEvent event) {
+        Node focusedNode = getFocusedNode();
+
+        if (event.getCode() == KeyCode.LEFT) {
+            moveFocusHorizontally(-1);
+            event.consume();
+        } else if (event.getCode() == KeyCode.RIGHT) {
+            moveFocusHorizontally(1);
+            event.consume();
+        }
+    }
+
+    /**
+     * this method is for deleting collection
+     * @param keyEvent keyboard shortcuts
+     */
+    private void handleKeyboardShortcuts(KeyEvent keyEvent) {
+        if(keyEvent.getCode() == KeyCode.D && keyEvent.isControlDown()){
+            try {
+                deleteCollection.fire();
+            }
+            catch(Exception e){
+                System.err.println("Failed to delete collection: " + e.getMessage());
+            }
+        }
     }
 }

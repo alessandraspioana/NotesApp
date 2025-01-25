@@ -1,9 +1,12 @@
 package client.scenes;
 
 import commons.BasicNote;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 
 public class CreateNote {
@@ -129,6 +132,17 @@ public class CreateNote {
     public void initialize() {
         // Pressing 'Enter' in the TextField triggers the Create button
         noteName.setOnAction(event -> create.fire());
+
+        // Ensure the ESC key closes the popup
+        Platform.runLater(() -> {
+            Stage stage = (Stage) noteName.getScene().getWindow();
+            stage.getScene().addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+                if (event.getCode() == KeyCode.ESCAPE) {
+                    stage.close(); // Close the stage when ESC is pressed
+                }
+            });
+        });
+
     }
 
     public void onSaveNote(ActionEvent actionEvent) {

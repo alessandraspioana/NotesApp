@@ -1,10 +1,13 @@
 package client.scenes;
 
 import client.services.NoteService;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 
 public class DeleteNote {
@@ -54,6 +57,16 @@ public class DeleteNote {
     @FXML
     private void initialize(){
         confirmationLabel.setWrapText(true);
+
+        // Ensure the ESC key closes the popup
+        Platform.runLater(() -> {
+            Stage stage = (Stage) confirmationLabel.getScene().getWindow();
+            stage.getScene().addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+                if (event.getCode() == KeyCode.ESCAPE) {
+                    stage.close(); // Close the stage when ESC is pressed
+                }
+            });
+        });
 
     }
 
