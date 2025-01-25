@@ -77,6 +77,7 @@
                   <GridPane styleClass="all" BorderPane.alignment="CENTER">
                      <columnConstraints>
                         <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                        <ColumnConstraints hgrow="SOMETIMES" maxWidth="-Infinity" />
                         <ColumnConstraints hgrow="SOMETIMES" maxWidth="-Infinity" minWidth="-Infinity" />
                         <ColumnConstraints hgrow="SOMETIMES" maxWidth="-Infinity" />
                      </columnConstraints>
@@ -85,7 +86,7 @@
                      </rowConstraints>
                      <children>
                         <TextField id="note-title-section" fx:id="titleField" prefHeight="30.0" promptText="Enter note title" />
-                        <Button mnemonicParsing="false" onAction="#renameSelectedNote" styleClass="all" text="Rename" GridPane.columnIndex="1" />
+                        <ComboBox fx:id="changeCollectionCombobox" prefWidth="150.0" GridPane.columnIndex="1" />
                      </children>
                   </GridPane>
                </top>
@@ -131,7 +132,7 @@
                         <InnerShadow />
                      </effect>
                   </TextField>
-                  <Label styleClass="all" text="Languages" id = "languageLabel" />
+                  <Label id="languageLabel" styleClass="all" text="Languages" />
                   <MenuButton id="language-button" fx:id="languageButton" styleClass="all" />
                   <ComboBox fx:id="collectionsComboBox" onAction="#editCollections" prefWidth="150.0" promptText="Collections" styleClass="all" />
                </children>
@@ -144,7 +145,7 @@
                      </items>
                   </MenuButton>
                   <Button fx:id="clearTagsButton" mnemonicParsing="false" onAction="#clearTags" text="Clear Tags" />
-                  <MenuButton fx:id="languageButton" styleClass="language-button" />
+                  <Button fx:id="themeButton" mnemonicParsing="false" onAction="#changeTheme" text="Switch Theme" />
                </children>
                <padding>
                   <Insets bottom="5.0" left="150.0" top="5.0" />
