@@ -247,5 +247,10 @@ public class BasicNote implements Note {
         this.references = references;
     }
 
+    public void filterFileContent() {
+        for (FileEntity i : getFileEntityList()) {
+            i.setContent(null);
+        }
+    }
 }
 

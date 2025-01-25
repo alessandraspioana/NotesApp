@@ -3,6 +3,7 @@ package client.scenes;
 
 import client.services.MarkdownService;
 import client.services.NoteService;
+import client.services.TagService;
 import client.utils.FileEntityServerUtils;
 import client.utils.SynchronizationControl;
 import client.utils.ServerUtils;
@@ -37,6 +38,7 @@ import javafx.event.ActionEvent;
 import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.util.Duration;
 
 import java.awt.event.ActionListener;
@@ -44,6 +46,10 @@ import java.io.*;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.prefs.Preferences;
 import java.util.regex.Matcher;
@@ -73,19 +79,14 @@ public class NotesCtrl {
     private Preferences prefs = Preferences.userNodeForPackage(NotesCtrl.class);
     private static final String LANGUAGE_KEY = "app_language";
     private ResourceBundle bundle;
-
-
-    /**
-     * A variable that can be used to (temporarily) disable saving
-     */
-    private boolean nosaving = false;
-
-    private List<String> collections ;
+    private final TagService tagService;
+    public boolean nosaving = false;
+    private List<String> collections;
     private int currentCollectionIndex = 0;
-
     private List<Node> verticalNavigationNodes;
     private List<Node> horizontalNavigationNodes;
-    private int highlightedIndex = -1; // Tracks the currently highlighted index
+    private int highlightedIndex = -1;
+
 
     @FXML
     private TextField titleField;
@@ -110,6 +111,11 @@ public class NotesCtrl {
     @FXML
     private MenuButton languageButton;
 
+    @FXML
+    private Button themeButton;
+
+    @FXML
+    private ComboBox<String> changeCollectionCombobox;
 
 
 
@@ -128,10 +134,10 @@ public class NotesCtrl {
     @FXML
     TextArea errorBox;
 
-    BasicNote currentNote;
+    public BasicNote currentNote;
 
     @FXML
-    ListView<BasicNote> notesList;
+    public ListView<BasicNote> notesList;
 
     /**
      * The button used to trigger the 'Create Note' pop-up
@@ -186,6 +192,10 @@ public class NotesCtrl {
 
     public boolean closeButtonPressed = false;
 
+    @FXML
+    private MenuButton tagFilterMenu; // Replace ComboBox with MenuButton
+
+
     /**
      * the note service we'll use to communicate with our server
      */
@@ -200,12 +210,15 @@ public class NotesCtrl {
      *
      * @param markdownService the service responsible for converting Markdown text to HTML (found in client/services folder).
      * @param noteService the service for communicating with our server
+     * @param tagService the service responsible for handling note tags
+     * @param synchronizationControl real-time synchronization
      */
     @Inject
-    public NotesCtrl(MarkdownService markdownService, NoteService noteService, SynchronizationControl synchronizationControl) {
+    public NotesCtrl(MarkdownService markdownService, NoteService noteService, TagService tagService, SynchronizationControl synchronizationControl) {
         this.markdownService = markdownService;
         this.noteService = noteService;
-        this.synchronizationControl = new SynchronizationControl();
+        this.tagService = tagService;
+        this.synchronizationControl = synchronizationControl;
         supportedLanguages.put("en", "English");
         supportedLanguages.put("nl", "Nederlands");
         supportedLanguages.put("de", "Deutsch");
@@ -270,6 +283,32 @@ public class NotesCtrl {
         }
     }
 
+    private static int themeParity = 1;
+
+    private Scene scene;
+
+    public void setScene(Scene scene) {
+        this.scene = scene;
+    }
+
+    @FXML
+    private void changeTheme() {
+        if(themeParity == 1) {
+            scene.getStylesheets().clear();
+            String css = this.getClass().getResource("Application.css").toExternalForm();
+            scene.getStylesheets().add(css);
+            System.out.println("Theme changed to original");
+
+        }
+        else {
+            scene.getStylesheets().clear();
+            String css = this.getClass().getResource("Contrast.css").toExternalForm();
+            scene.getStylesheets().add(css);
+            System.out.println("Theme changed to contrast");
+        }
+        themeParity *= -1;
+    }
+
     /**
      * Hides the error popup by sliding it out of view.
      *
@@ -285,20 +324,25 @@ public class NotesCtrl {
             // Create the slide-out animation for the popup
             Timeline slideOut = new Timeline(
                     new KeyFrame(Duration.ZERO, new KeyValue(errorPopup.translateYProperty(), 0)),
-                    new KeyFrame(Duration.seconds(0.3), new KeyValue(errorPopup.translateYProperty(), 80))
+                    new KeyFrame(Duration.seconds(0.3), new KeyValue(errorPopup.translateYProperty(), 250))
             );
 
             slideOut.setOnFinished(event -> popupShown = false); // Reset the popupShown state when animation finishes
             slideOut.play();
         } else {
             // Immediately reset the popup position and state without animation
-            errorPopup.setTranslateY(80);
+            errorPopup.setTranslateY(250);
             popupShown = false;
         }
     }
 
     public void setTextArea(String noteContent) {
         contentArea.setText(noteContent);
+        Platform.runLater(() -> updatePreview(noteContent));
+    }
+
+    public BasicNote getCurrentNote() {
+        return currentNote;
     }
 
     /**
@@ -364,14 +408,14 @@ public class NotesCtrl {
             // Create the slide-out animation for the popup
             Timeline slideOut = new Timeline(
                     new KeyFrame(Duration.ZERO, new KeyValue(informationalPopup.translateYProperty(), 0)),
-                    new KeyFrame(Duration.seconds(0.3), new KeyValue(informationalPopup.translateYProperty(), 80))
+                    new KeyFrame(Duration.seconds(0.3), new KeyValue(informationalPopup.translateYProperty(), 250))
             );
 
             slideOut.setOnFinished(event -> popupShown = false); // Reset the popupShown state when animation finishes
             slideOut.play();
         } else {
             // Immediately reset the popup position and state without animation
-            informationalPopup.setTranslateY(80);
+            informationalPopup.setTranslateY(250);
             popupShown = false;
         }
     }
@@ -385,6 +429,8 @@ public class NotesCtrl {
     public void closeErrorPopup() {
         closeButtonPressed = true;  // Mark the popup as manually closed by the user
         hideErrorPopup(false);    // Hide the popup immediately
+        hideInformationPopup(false);
+
     }
 
     /**
@@ -396,6 +442,7 @@ public class NotesCtrl {
     public void closeInfoPopup() {
         closeButtonPressed = true;  // Mark the popup as manually closed by the user
         hideInformationPopup(false);    // Hide the popup immediately
+        hideErrorPopup(false);
     }
 
     /***
@@ -403,6 +450,12 @@ public class NotesCtrl {
      * an initial empty state in the {@link WebView}.
      */
     public void initialize() throws Exception {
+
+        populateSelectTagsMenu();
+
+        // Add a listener for tag selection
+        tagFilterMenu.setOnAction(event -> onTagSelected());
+        // Error box can't be edited
 
         Platform.runLater(() -> {
             initializeLanguageSupport();
@@ -433,7 +486,7 @@ public class NotesCtrl {
 
         // Initialize vertical and horizontal navigation nodes
         verticalNavigationNodes = List.of(searchBar, collectionsComboBox
-        , showErrorsButton, notesList, newNote, deleteNote, addMedia, titleField, contentArea);
+        , notesList, newNote, deleteNote, addMedia, titleField, contentArea);
         horizontalNavigationNodes = List.of(newNote, deleteNote);
 
         // Add key event handler for navigation
@@ -459,10 +512,25 @@ public class NotesCtrl {
             if (currentNote != null) {
             currentNote.setContent(newValue);
                 synchronizationControl.sendNote(currentNote);
+            if (currentNote != null && !nosaving) {
+            currentNote.setContent(newValue);
                 updatePreview(newValue); // Update Markdown preview
                 debounceSave.playFromStart(); // Trigger auto-save
             }
+        }
         });
+
+
+
+
+        contentArea.setOnKeyTyped(a -> {
+            if (contentArea.isEditable()) {
+                synchronizationControl.sendNote(currentNote);
+
+
+            }});
+
+
 
         // Variable to store the initial value when the field is first selected
         String[] initialFocusValue = {null};
@@ -560,11 +628,15 @@ public class NotesCtrl {
 
                 // Update the Markdown preview
                 updatePreview(currentNote.getContent());
+
+                changeCollectionCombobox.setValue(null);
+                loadNotesCollectionChangeCombobox();
             } else {
                 titleField.clear();
                 contentArea.clear();
                 contentArea.setEditable(false);
                 titleField.setEditable(false);
+                changeCollectionCombobox.setValue(null);
                 webView.getEngine().loadContent("");
             }
 
@@ -589,7 +661,7 @@ public class NotesCtrl {
 
                     if (isSelected()) {
                         setTextFill(Color.WHITE); // White text for selected items
-                        setStyle("-fx-background-color: #b4b4b4;"); // Optional: set background color for selection
+                        setStyle("-fx-background-color: #606060;"); // Optional: set background color for selection
                     } else {
                         setTextFill(Color.BLACK); // Default text color
                         setStyle("-fx-background-color: transparent;"); // Reset background
@@ -655,6 +727,12 @@ public class NotesCtrl {
             }
         });
 
+        changeCollectionCombobox.valueProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue != null && oldValue != null && !newValue.equals(oldValue)) {
+                changeSelectedNotesCollection(newValue);
+            }
+        });
+
         for(BasicNote note : noteService.getAllNotes() ){
             System.out.println(note.getIdOfCollection());
         }
@@ -662,7 +740,46 @@ public class NotesCtrl {
         //FileEntity show options on right click.
         setupMediaContextMenu();
 
+        tagService.updateGlobalTags(noteService.getAllNotes());
+
+        // Populate the tags menu
+        populateSelectTagsMenu();
+
+        tagFilterMenu.setOnAction(event -> onTagSelected());
+
+
+        // Initialize Tags filter
+        try {
+            List<String> allTags = new ArrayList<>(noteService.getAllTags());
+            Collections.sort(allTags);
+
+            // Set up event when choosing a tag
+            for (String tag : allTags) {
+                CheckBox checkBox = new CheckBox(tag);
+                checkBox.setOnAction(event -> filterNotesByTags());
+
+                // Wrap the CheckBox in a CustomMenuItem
+                CustomMenuItem menuItem = new CustomMenuItem(checkBox);
+                menuItem.setHideOnClick(false); // Prevent menu from closing on click
+                tagFilterMenu.getItems().add(menuItem); // Add the CustomMenuItem to the MenuButton
+            }
+        } catch (Exception e) {
+            showErrorPopup("Failed to load tags: " + e.getMessage());
+        }
+
+        try {
+            List<BasicNote> allNotes = noteService.getAllNotes();
+            for (BasicNote note : allNotes) {
+                tagService.updateTagsForNoteContent(note); // Ensures all notes have up-to-date tags
+            }
+        } catch (Exception e) {
+            showErrorPopup("Failed to initialize tags for notes: " + e.getMessage());
+        }
+
+        loadNotesToList();
+
     }
+
 
     /**
      * Loads notes into the list view based on the selected collection from the ComboBox.
@@ -670,6 +787,21 @@ public class NotesCtrl {
      * to the selected collection are shown. Automatically selects the first note if available.
      */
     public void loadNotesToList() {
+
+        try {
+            List<BasicNote> allNotes = noteService.getAllNotes();
+
+            // Ensure tags are updated for each note
+            for (BasicNote note : allNotes) {
+                tagService.updateTagsForNoteContent(note);
+            }
+
+            // Populate notes list
+            notesList.getItems().setAll(allNotes);
+        } catch (Exception e) {
+            showErrorPopup("Failed to load notes: " + e.getMessage());
+        }
+
         try {
             // Fetch all notes
             List<BasicNote> allNotes = noteService.getAllNotes();
@@ -680,6 +812,12 @@ public class NotesCtrl {
                     : allNotes.stream()
                     .filter(note -> note.getIdOfCollection().equals(getCollectionFromCombobox().getID()))
                     .collect(Collectors.toList());
+
+            if (getCollectionFromCombobox() == null) {
+                synchronizationControl.subscribeToEverything();
+            } else {
+                synchronizationControl.subscribeToNotesCollection(new BasicNote("", getCollectionFromCombobox().getID()));
+            }
 
             // Populate the list view
             notesList.getItems().setAll(filteredNotes);
@@ -696,82 +834,85 @@ public class NotesCtrl {
 
 
 
-
     // Method for clearing Tags
-    void clearTags() {
-
-
-        for (Object item : tagFilter.getItems()) {
-            if (item instanceof CheckBox checkBox) {
-                checkBox.setSelected(false); // cancel all selected tags
+@FXML
+public void clearTags() {
+    // Uncheck all CheckBoxes in the tagFilterMenu
+    for (MenuItem item : tagFilterMenu.getItems()) {
+        if (item instanceof CustomMenuItem menuItem) {
+            Node content = menuItem.getContent();
+            if (content instanceof CheckBox checkBox) {
+                checkBox.setSelected(false);
             }
-        }
-
-        try {
-            // Get the default collection initially
-            Collection currentCollection = noteService.getAllCollections().stream().filter(collection -> collection.getTitle().equals(collectionsComboBox.getValue())).findFirst().orElse(new Collection("All"));
-
-            // Find the selected collection from the ComboBox
-            // Exit loop once the matching collection is found
-
-            // Filter notes by the current collection's ID
-            List<BasicNote> filteredNotes = noteService.getAllNotes().stream()
-                    .filter(note -> note.getIdOfCollection() == currentCollection.getID()) // Ensure correct ID comparison
-                    .toList();
-
-            notesList.getItems().clear();
-
-            if(currentCollection.getTitle().equals("All")){
-                notesList.getItems().addAll(noteService.getAllNotes());
-            } else{
-                notesList.getItems().addAll(filteredNotes);
-            }
-
-            // Automatically select the first note if the list is not empty
-            if (!notesList.getItems().isEmpty()) {
-                notesList.getSelectionModel().selectFirst();
-            }
-            showInformationPopup("Info: Tags cleared successfully!");
-
-        } catch (Exception e) {
-            // Log or handle the exception
-            System.err.println("An error occurred: " + e.getMessage());
-            e.printStackTrace();
         }
     }
 
-    void filterNotesByTags() {
-        try{
-            // collect selected tags
+    // Show all notes
+    try {
+        notesList.getItems().clear();
+        notesList.getItems().addAll(noteService.getAllNotes());
+
+        // Automatically select the first note if the list is not empty
+        if (!notesList.getItems().isEmpty()) {
+            notesList.getSelectionModel().selectFirst();
+        }
+
+        showInformationPopup("Info: Tags cleared successfully!");
+    } catch (Exception e) {
+        showErrorPopup("Failed to clear tags and reload notes: " + e.getMessage());
+    }
+}
+
+
+
+    public void filterNotesByTags() {
+        try {
+            // Collect selected tags
             List<String> selectedTags = new ArrayList<>();
-            for (Object item : tagFilter.getItems()) {
-                if (item instanceof CheckBox checkBox && checkBox.isSelected()) {
-                    selectedTags.add(checkBox.getText());
+            for (MenuItem item : tagFilterMenu.getItems()) {
+                if (item instanceof CustomMenuItem menuItem) {
+                    Node content = menuItem.getContent();
+                    if (content instanceof CheckBox checkBox && checkBox.isSelected()) {
+                        selectedTags.add(checkBox.getText());
+                    }
                 }
             }
 
-            //filter notes: notes must contain all selected tags
-            List<BasicNote> allNotes = noteService.getAllNotes();
-            List<BasicNote> filteredNotes = new ArrayList<>();
-            for (BasicNote note : allNotes) {
-                if (note.getTags().containsAll(selectedTags)) {
-                    filteredNotes.add(note);
-                }
+            System.out.println("Selected tags: " + selectedTags);
+
+            // If no tags are selected, show all notes
+            if (selectedTags.isEmpty()) {
+                notesList.getItems().clear();
+                notesList.getItems().addAll(noteService.getAllNotes());
+                return;
             }
 
-            //update list of notes
+            // Filter notes containing all selected tags
+            List<BasicNote> filteredNotes = noteService.getAllNotes().stream()
+                    .filter(note -> {
+                        System.out.println("Note: " + note.getTitle() + ", Tags: " + note.getTags());
+                        return note.getTags().containsAll(selectedTags);
+                    })
+                    .collect(Collectors.toList());
+
+            System.out.println("Filtered notes: " + filteredNotes);
+
+            // Update the notesList with the filtered notes
             notesList.getItems().clear();
             notesList.getItems().addAll(filteredNotes);
 
         } catch (Exception e) {
-            showErrorPopup(bundle.getString("popup.errorFilterNotesByTags"));
+            showErrorPopup("Failed to filter notes by tags: " + e.getMessage());
         }
     }
+
+
+
 
     void handleLinkClick(String data) {
         if (data.startsWith("tag:")){
             String tag = data.substring(4); // extract tag name
-            for (Object item : tagFilter.getItems()) {
+            for (Object item : tagFilterMenu.getItems()) {
                 if (item instanceof CheckBox checkBox && checkBox.getText().equals(tag)) {
                     checkBox.setSelected(true); // select the tag
                     break;
@@ -912,6 +1053,7 @@ public class NotesCtrl {
      * the current language bundle.
      */
     private void updateUILanguage() {
+        if(searchBar.getScene() != null) {
         searchButton.setText(bundle.getString("button.search"));
         searchBar.setPromptText(bundle.getString("search.placeholder"));
         tagFilter.setPromptText(bundle.getString("tagFilter.placeholder"));
@@ -923,14 +1065,16 @@ public class NotesCtrl {
 
 //        errorPopupMessage.setText(bundle.getString("label.errorPopup"));
 //        informationalPopupMessage.setText(bundle.getString("label.infoPopup"));
+//        showErrorsButton.setText(bundle.getString("button.showErrors"));
 
         Button searchButton = (Button) searchBar.getScene().lookup("#searchButton");
-        if(searchButton != null) {
+            if (searchButton != null) {
             searchButton.setText(bundle.getString("button.search"));
         }
 
-        if(currentNote == null) {
+            if (currentNote == null) {
             contentArea.setText(bundle.getString("textArea.placeholder"));
+            }
         }
     }
 
@@ -1068,7 +1212,7 @@ public class NotesCtrl {
             while (matcher.find()) {
                 String encodedFilename = URLEncoder.encode(matcher.group(2), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
                 String replacementStr = "!["+matcher.group(1)+"]("+
-                        this.fileEntityServerUtils.getServerAddress()+"api/files/"+encodedTitle+"/"+encodedFilename+")";
+                        this.fileEntityServerUtils.getServerAddress()+"api/files/"+encodedTitle+"/data/"+encodedFilename+")";
                 markdownText = markdownText.substring(0, matcher.start())+replacementStr+markdownText.substring(matcher.end(), markdownText.length());
                 matcher = pattern.matcher(markdownText);
             }
@@ -1115,6 +1259,7 @@ public class NotesCtrl {
                 contentArea.clear();
                 contentArea.setEditable(false);
                 titleField.setEditable(false);
+                changeCollectionCombobox.setValue(null);
                 webView.getEngine().loadContent("");
             }
         } catch (Exception e) {
@@ -1126,6 +1271,9 @@ public class NotesCtrl {
     @FXML
     void search(ActionEvent event) {
         String query = searchBar.getText();
+        if(query.equals(" ")){
+            query = "";
+        }
         try {
             List<BasicNote> results = noteService.searchNotes(query);
             notesList.getItems().clear();
@@ -1139,26 +1287,19 @@ public class NotesCtrl {
     }
 
     public void saveNote() {
-        if (this.nosaving)
-            return;
-        if (currentNote == null)
-            return;
+            if (this.nosaving || currentNote == null) return;
 
-        try {
-
-            // Update the current note on the server
-            BasicNote updatedNote = noteService.updateNote(currentNote);
-
-            // Update the Markdown preview
-            updatePreview(currentNote.getContent());
-
-            // Optionally log or silently indicate success
-            System.out.println("Note auto-saved: " + currentNote.getTitle());
-        } catch (Exception e) {
-            showErrorPopup(bundle.getString("popup.errorAutoSave"));
-            e.printStackTrace();
+            try {
+                BasicNote updatedNote = noteService.updateNote(currentNote);
+                synchronizationControl.sendNote(currentNote);
+                updatePreview(currentNote.getContent());
+                tagService.updateGlobalTags(noteService.getAllNotes());
+                populateSelectTagsMenu();
+            } catch (Exception e) {
+                showErrorPopup(bundle.getString("popup.errorAutoSave"));
+                e.printStackTrace();
+            }
         }
-    }
 
     @FXML
     public void deleteNotePopup() {
@@ -1211,25 +1352,39 @@ public class NotesCtrl {
     }
 
     @FXML
-    public void deleteNote(){
-        try {
-            noteService.deleteNote(currentNote); // Delete from backend
-            contentArea.clear(); // Clear the content
-            titleField.clear(); // Clear the title field (if added)
-            contentArea.setEditable(false);
-            currentNote = null; // Reset the current note
-            notesList.getItems().remove(currentNote); // Remove from ListView
-            notesList.getItems().clear();
-            notesList.getItems().addAll(noteService.getAllNotes());
-            showInformationPopup("Info: Note deleted successfully");
-            if (!notesList.getItems().isEmpty()) {
-                notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
+    public void deleteNote() {
+            if (currentNote == null) {
+                showErrorPopup("Please select a note to delete.");
+                return;
             }
-            //showInfoPopup("Success", "Note deleted successfully.");
-        } catch (Exception e) {
-            showErrorPopup(bundle.getString("popup.errorDeleteNote"));
+
+            try {
+                noteService.deleteNote(currentNote);
+                synchronizationControl.broadcastDelete(currentNote);
+                contentArea.clear();
+                titleField.clear();
+                contentArea.setEditable(false);
+                titleField.setEditable(false);
+                notesList.getItems().remove(currentNote);
+                notesList.getItems().clear();
+                notesList.getItems().addAll(noteService.getAllNotes());
+                showInformationPopup("Info: Note deleted successfully");
+
+                currentNote = null;
+                if (!notesList.getItems().isEmpty()) {
+                    notesList.getSelectionModel().selectFirst();
+                    currentNote = notesList.getSelectionModel().getSelectedItem();
+                    if (currentNote != null) {
+                        loadNoteDetails(currentNote);
+                    }
+                }
+            } catch (Exception e) {
+                showErrorPopup(bundle.getString("popup.errorDeleteNote"));
+            }
         }
-    }
+
+
+
 
     @FXML
     public void addMedia() throws IOException{
@@ -1270,22 +1425,45 @@ public class NotesCtrl {
 
                 fileEntity.setNote(this.currentNote);
 
-                for(FileEntity file: fileEntityServerUtils.getFilesFromNote(currentNote)){
+                /*for(FileEntity file: fileEntityServerUtils.getFilesFromNote(currentNote)){
                     if(Arrays.equals(file.getContent(), fileEntity.getContent())){
                         showErrorPopup(bundle.getString("popup.errorAlreadyAddedFile"));
                         return;
                     }
-                }
+                }*/
 
                 System.out.println(fileEntity.getType());
 
                 System.out.println("File added: " + fileEntity.getName() + " to note: " + this.currentNote.getTitle());
                 System.out.println(this.currentNote.fileNames());
 
+                LocalDate currentDate = LocalDate.now();
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+                String formattedDate = currentDate.format(formatter);
+
+
+                LocalTime currentTime = LocalTime.now();
+                formatter = DateTimeFormatter.ofPattern("HH:mm:ss");
+                String formattedTime = currentTime.format(formatter);
+
+                fileEntity.setDate(formattedDate);
+                fileEntity.setTime(formattedTime);
+
+                String formattedSize = getReadableFileSize(fileEntity.getContent().length);
+
+                fileEntity.setSize(formattedSize);
+
+
+//                System.out.println("File added on " + fileEntity.getDate() + " at " + fileEntity.getTime() + '\n'
+//                                        + "of file type " + fileType + '\n'
+//                                        + "of size " + fileEntity.getSize() + '\n');
+
                 fileEntity = fileEntityServerUtils.storeFileEntity(this.currentNote.getTitle(), fileEntity);
 
                 this.nosaving = true;
-                this.currentNote.addFileEntity(fileEntity);
+                FileEntity f2 = new FileEntity();
+                f2.setToNoContent(fileEntity);
+                this.currentNote.addFileEntity(f2);
                 showMedia(this.currentNote);
 
                 String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
@@ -1343,6 +1521,27 @@ public class NotesCtrl {
 
 
     /**
+     * Converts the size in bytes to a human-readable format.
+     *
+     * @param size the size in bytes
+     * @return the formatted size as a string
+     */
+    public static String getReadableFileSize(long size) {
+        final String[] units = {"B", "KB", "MB", "GB", "TB"}; // Units
+        int unitIndex = 0;
+        double adjustedSize = size;
+
+        // Loop to determine appropriate unit
+        while (adjustedSize >= 1024 && unitIndex < units.length - 1) {
+            adjustedSize /= 1024;
+            unitIndex++;
+        }
+
+        // Format the result to 2 decimal places
+        return String.format("%.2f %s", adjustedSize, units[unitIndex]);
+    }
+
+    /**
      * Populates the mediaBox ListView with all media file entities associated with the given note.
      *
      * @param note The note whose media file entities are to be displayed.
@@ -1388,9 +1587,12 @@ public class NotesCtrl {
         MenuItem renameItem = new MenuItem("Rename");
         MenuItem deleteItem = new MenuItem("Delete");
         MenuItem downloadItem = new MenuItem("Download");
+        MenuItem propertiesItem = new MenuItem("Properties");
 
         // Add menu items to the context menu
-        contextMenu.getItems().addAll(addLinkItem, renameItem, deleteItem, downloadItem);
+        contextMenu.getItems().addAll(addLinkItem, renameItem, deleteItem, downloadItem, propertiesItem);
+
+        mediaBox.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
 
         // Set an event handler for right-clicks on the ListView
         mediaBox.setCellFactory(lv -> {
@@ -1399,6 +1601,13 @@ public class NotesCtrl {
                 protected void updateItem(String item, boolean empty) {
                     super.updateItem(item, empty);
                     setText(empty ? null : item);
+                    if (isSelected()) {
+                        setTextFill(Color.WHITE); // White text for selected items
+                        setStyle("-fx-background-color: #606060;"); // Optional: set background color for selection
+                    } else {
+                        setTextFill(Color.BLACK); // Default text color
+                        setStyle("-fx-background-color: transparent;"); // Reset background
+                    }
                 }
             };
 
@@ -1453,6 +1662,13 @@ public class NotesCtrl {
             }
         });
 
+        propertiesItem.setOnAction(event -> {
+            String selectedFile = (String) mediaBox.getSelectionModel().getSelectedItem();
+            if (selectedFile != null) {
+                propertiesFile(selectedFile);
+            }
+        });
+
     }
 
     private void showAddLinkDialog() { }
@@ -1499,6 +1715,7 @@ public class NotesCtrl {
                 this.currentNote.setContent(contentArea.getText());
                 updatePreview(this.currentNote.getContent());
                 showMedia(this.currentNote);
+                showInformationPopup("Info: File link added!");
             }
 
         }
@@ -1533,6 +1750,7 @@ public class NotesCtrl {
                 showMedia(this.currentNote);
                 this.nosaving = false;
                 this.saveNote();
+                showInformationPopup("Info: File deleted successfully!");
             }
         }
     }
@@ -1568,6 +1786,7 @@ public class NotesCtrl {
         }
 
         System.out.println("File downloaded successfully to: " + selectedFile.getAbsolutePath());
+        showInformationPopup("Info: File downloaded successfully!");
     }
 
     private void renameFile(String selectedFile) {
@@ -1664,6 +1883,7 @@ public class NotesCtrl {
                         this.saveNote();
 
                         showMedia(this.currentNote);
+                        showInformationPopup("Info: File renamed successfully");
 
                     }
                 }
@@ -1682,6 +1902,76 @@ public class NotesCtrl {
         // Scene setup
         Scene scene = new Scene(layout, 300, 200);
         popupStage.setScene(scene);
+
+        // Explicitly set properties to prevent full-screen behavior
+        popupStage.setResizable(false);
+        popupStage.setFullScreen(false);
+        popupStage.setMaximized(false);
+
+        // macOS-specific: Set the pop-up as a utility window
+        popupStage.initStyle(StageStyle.UTILITY);
+
+        // Ensure it always opens at the center of the screen
+        popupStage.centerOnScreen();
+
+        // Make the pop-up modal (blocks interaction with other windows)
+        popupStage.initModality(Modality.APPLICATION_MODAL);
+
+        popupStage.showAndWait();
+
+    }
+
+    public void propertiesFile(String selectedFile) {
+        List<FileEntity> files = fileEntityServerUtils.getFilesFromNote(this.currentNote);
+        FileEntity file = new FileEntity();
+        for(FileEntity fileEntity : files) {
+            if(fileEntity.getName().equals(selectedFile)) {
+                file = fileEntity;
+            }
+        }
+
+        String result = "File added on " + file.getDate() + " at " +file.getTime() + "\n\n"
+                + "File type: " + file.getType() + "\n\n"
+                + "File size: " + file.getSize() + "\n\n";
+
+        // Create a new Stage (pop-up window)
+        Stage popupStage = new Stage();
+
+        popupStage.setTitle(file.getName()); // Set the title to the file name
+
+        // Create a VBox to hold the description
+        VBox layout = new VBox(10); // 10px spacing between elements
+        layout.setStyle("-fx-padding: 15; -fx-alignment: center;");
+
+        // Create labels for the title and description
+        Label titleLabel = new Label("File Name: " + file.getName());
+        titleLabel.setStyle("-fx-font-size: 16; -fx-font-weight: 700; -fx-font-family: \"Comic Sans MS\"; ");
+
+        Label descriptionLabel = new Label(result);
+        descriptionLabel.setStyle("-fx-font-size: 14; -fx-font-family: \"Comic Sans MS\"");
+
+        // Add labels to the VBox
+        layout.getChildren().addAll(titleLabel, descriptionLabel);
+
+        // Create a Scene for the pop-up
+        Scene scene = new Scene(layout, 400, 200); // Width 300px, Height 150px
+        popupStage.setScene(scene);
+
+        // Explicitly set properties to prevent full-screen behavior
+        popupStage.setResizable(false);
+        popupStage.setFullScreen(false);
+        popupStage.setMaximized(false);
+
+        // macOS-specific: Set the pop-up as a utility window
+        popupStage.initStyle(StageStyle.UTILITY);
+
+        // Ensure it always opens at the center of the screen
+        popupStage.centerOnScreen();
+
+        // Make the pop-up modal (blocks interaction with other windows)
+        popupStage.initModality(Modality.APPLICATION_MODAL);
+
+        // Show the pop-up
         popupStage.showAndWait();
 
     }
@@ -2037,6 +2327,10 @@ public class NotesCtrl {
         try {
             showInformationPopup(bundle.getString("popup.infoNoteAddedSuccess"));
             notesList.getItems().add(noteService.createNote(note));
+            BasicNote created = noteService.createNote(note);
+            showInformationPopup("Info: Note added successfully!");
+            notesList.getItems().add(created);
+            synchronizationControl.broadcastCreate(created);
             notesList.getSelectionModel().select(note); //Selects the note that was just created
 
         } catch (Exception e) {
@@ -2720,5 +3014,251 @@ public class NotesCtrl {
             e.printStackTrace();
         }
     }
+
+    public void rerender() {
+        currentNote =  notesList.getSelectionModel().getSelectedItem();
+        if (currentNote != null) {
+            titleField.setText(currentNote.getTitle()); // Populate the title
+            contentArea.setText(currentNote.getContent()); // Populate the content
+            contentArea.setEditable(true);
+            titleField.setEditable(true);
+
+            //
+            showMedia(currentNote);
+
+            // Update the Markdown preview
+            updatePreview(currentNote.getContent());
+        } else {
+            titleField.clear();
+            contentArea.clear();
+            contentArea.setEditable(false);
+            titleField.setEditable(false);
+            webView.getEngine().loadContent("");
+        }
+    }
+
+    public void loadNotesCollectionChangeCombobox() {
+        try {
+            // Fetch the list of collections from the backend
+            List<Collection> collections = noteService.getAllCollections();
+
+            // Convert the list of collections to a list of collection titles
+            List<String> collectionTitles = collections.stream()
+                    .map(Collection::getTitle) // Extract the title from each collection
+                    .collect(Collectors.toList());
+
+            // Set the items in the ComboBox
+            changeCollectionCombobox.setItems(FXCollections.observableList(collectionTitles));
+
+            Optional<Collection> c = noteService.getAllCollections().stream()
+                            .filter(x -> Objects.equals(x.getID(), this.currentNote.getIdOfCollection()))
+                            .findFirst();
+
+            if (c.isEmpty()) {
+                showErrorPopup("Note has no matching collection");
+                return;
+            }
+
+            changeCollectionCombobox.setValue(c.get().getName());
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void  changeSelectedNotesCollection(String newCollName) {
+        if (currentNote == null)
+            return;
+
+        Optional<Collection> oldColl = null;
+        try {
+            oldColl = noteService.getAllCollections().stream()
+                    .filter(c -> c.getName().equals(newCollName))
+                    .findFirst();
+        } catch (Exception e) {
+            showErrorPopup("Can't find current collection ("+e.getMessage()+")");
+        }
+
+        if (oldColl == null || oldColl.isEmpty()) {
+            this.showErrorPopup("The selected collection doesn't exist");
+        }
+
+        Optional<Collection> newColl = null;
+        try {
+            newColl = noteService.getAllCollections().stream()
+                    .filter(c -> c.getName().equals(newCollName))
+                    .findFirst();
+        } catch (Exception e) {
+            showErrorPopup("Failed to load collections ("+e.getMessage()+")");
+        }
+
+        if (newColl == null || newColl.isEmpty()) {
+            this.showErrorPopup("The selected collection doesn't exist");
+        }
+
+        this.nosaving = true;
+        this.currentNote.setIdOfCollection(newColl.get().getID());
+        this.nosaving = false;
+        this.saveNote();
+
+        this.showInformationPopup("Note's collection set successfully");
+    }
+
+    public void setServerUtils(ServerUtils serverUtils) {
+        this.serverUtils = serverUtils;
+    }
+
+    public void populateSelectTagsMenu() {
+        // Clear existing tags
+        //tagFilterMenu.getItems().clear();
+
+        // Fetch all unique tags from the TagService
+        Set<String> tags = tagService.getAllTags();
+
+        // Add each tag as a CheckBox wrapped in a CustomMenuItem
+        for (String tag : tags) {
+            if (tagFilterMenu.getItems().stream().anyMatch(m -> (m instanceof CustomMenuItem cmi && cmi.getContent() instanceof CheckBox c && c.getText().equals(tag))))
+                continue;
+            CheckBox checkBox = new CheckBox(tag);
+            checkBox.indeterminateProperty().set(false);
+            checkBox.setAllowIndeterminate(false);
+            checkBox.setSelected(false);
+            checkBox.setOnAction(event -> {
+                Platform.runLater(() -> {
+                    if (!(event.getSource() instanceof CheckBox)) {
+                        return;
+                    }
+                    onTagSelected();
+                });
+            });
+            CustomMenuItem menuItem = new CustomMenuItem(checkBox);
+            menuItem.setHideOnClick(false); // Keep the menu open while selecting tags
+            tagFilterMenu.getItems().add(menuItem);
+        }
+    }
+
+    @FXML
+    public void onTagSelected() {
+        try {
+            // Collect selected tags
+            List<String> selectedTags = new ArrayList<>();
+            for (MenuItem item : tagFilterMenu.getItems()) {
+                if (item instanceof CustomMenuItem menuItem) {
+                    Node content = menuItem.getContent();
+                    if (content instanceof CheckBox checkBox) {
+                        if (checkBox.isSelected()) {
+                            selectedTags.add(checkBox.getText());
+                        }
+                    }
+                }
+            }
+
+            loadNotesToList();
+
+            // If no tags are selected, show all notes
+            if (selectedTags.isEmpty()) {
+                return;
+            }
+
+            List<BasicNote> loadedNotes = notesList.getItems();
+
+            // Filter notes by selected tags
+            List<BasicNote> filteredNotes = loadedNotes.stream()
+                    .filter(note -> {tagService.updateTagsForNoteContent(note); return true;})
+                    .filter(note -> {
+                        return note.getTags().containsAll(selectedTags);
+                    })
+                    .toList();
+
+            System.out.println(filteredNotes);
+
+            // Update notesList
+
+            notesList.getItems().setAll(filteredNotes);
+
+            // Automatically select the first note if the list is not empty
+            if (!notesList.getItems().isEmpty()) {
+                notesList.getSelectionModel().selectFirst();
+            }
+
+        } catch (Exception e) {
+            showErrorPopup("Failed to filter notes by tags: " + e.getMessage());
+            throw new RuntimeException(e);
+        }
+    }
+
+
+
+    private void loadNoteDetails(BasicNote note) throws Exception {
+        if (note != null) {
+            // Populate title and content fields with the note's data
+            titleField.setText(note.getTitle());
+            contentArea.setText(note.getContent());
+            contentArea.setEditable(true);
+            titleField.setEditable(true);
+
+            // Update the Markdown preview
+            updatePreview(note.getContent());
+
+            // Optionally load additional details like media files
+            showMedia(note);
+        }
+    }
+
+
+    private void selectFirstNoteIfAvailable() throws Exception {
+        if (!notesList.getItems().isEmpty()) {
+            notesList.getSelectionModel().selectFirst();
+            currentNote = notesList.getSelectionModel().getSelectedItem();
+            if (currentNote != null) {
+                loadNoteDetails(currentNote);
+            }
+        } else {
+            clearNoteDetails();
+        }
+    }
+
+    private void clearNoteDetails() {
+        currentNote = null;
+        titleField.clear();
+        contentArea.clear();
+        contentArea.setEditable(false);
+        titleField.setEditable(false);
+        webView.getEngine().loadContent("");
+    }
+
+    public void filterNotesBySelectedTags() {
+        try {
+            // Collect selected tags
+            List<String> selectedTags = new ArrayList<>();
+            for (MenuItem item : tagFilterMenu.getItems()) {
+                if (item instanceof CustomMenuItem menuItem) {
+                    Node content = menuItem.getContent();
+                    if (content instanceof CheckBox checkBox && checkBox.isSelected()) {
+                        selectedTags.add(checkBox.getText());
+                    }
+                }
+            }
+
+            // If no tags are selected, show all notes
+            if (selectedTags.isEmpty()) {
+                notesList.getItems().clear();
+                notesList.getItems().addAll(noteService.getAllNotes());
+                return;
+            }
+
+            // Filter notes to include only those with all selected tags
+            List<BasicNote> filteredNotes = noteService.getAllNotes().stream()
+                    .filter(note -> note.getTags().containsAll(selectedTags))
+                    .collect(Collectors.toList());
+
+            // Update notesList
+            notesList.getItems().clear();
+            notesList.getItems().addAll(filteredNotes);
+        } catch (Exception e) {
+            showErrorPopup("Failed to filter notes by tags: " + e.getMessage());
+        }
+    }
+
 
 }

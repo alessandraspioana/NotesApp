@@ -8,9 +8,14 @@ import commons.Collection;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.Dragboard;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.TransferMode;
+import javafx.scene.paint.Color;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -61,6 +66,7 @@ public class EditCollectionsCtrl {
 
     /**
      * Initializes the controller by setting up the collections list with an observable array list.
+     * @param noteService note service instance
      */
     @Inject
     @FXML
@@ -76,7 +82,7 @@ public class EditCollectionsCtrl {
         });
 
         //Populate the listview with the existing collections
-        repopulateListViewWithExistingCollections();
+        repopulateListViewWithExistingCollections(null);
 
         // Set the fields(title, server, collection) with the selected collection's details
         populateFieldsWithCollectionDetails();
@@ -96,6 +102,13 @@ public class EditCollectionsCtrl {
                 }
             }
         });
+
+        // Automatically select the first note if the list is not empty
+        if (!collectionsList.getItems().isEmpty()) {
+            collectionsList.getSelectionModel().selectFirst();
+        }
+
+
 
     }
 
@@ -151,15 +164,17 @@ public class EditCollectionsCtrl {
     }
 
     @FXML
-        public void makeCollectionDefault() throws Exception {
+    public void makeCollectionDefault() throws Exception {
         for (Collection c: collectionsList.getItems()) {
             c.isDefault = false;
         }
         Collection c = collectionsList.getSelectionModel().getSelectedItem();
-        c.isDefault = true;
-        noteService.setDefaultCollection(c);
-        collectionsList.getItems().clear();
-        repopulateListViewWithExistingCollections();
+        if (c != null) {
+            c.isDefault = true;
+            noteService.setDefaultCollection(c);
+            collectionsList.getItems().clear();
+            repopulateListViewWithExistingCollections(c);
+        }
     }
 
 
@@ -193,6 +208,11 @@ public class EditCollectionsCtrl {
             return;
         }
 
+        if(!server.getText().equals("http://localhost:8080")){
+            notesCtrl.showErrorPopup("Error: Server not reachable!");
+            return;
+        }
+
         // Check for duplicate titles using noteService
         List<Collection> existingCollections = noteService.getAllCollections(); // Fetch all collections
         boolean isDuplicate = existingCollections.stream()
@@ -200,13 +220,9 @@ public class EditCollectionsCtrl {
 
         if (isDuplicate) {
             notesCtrl.showErrorPopup("Error: Collection with this title already exists");
+            status.setText("collection already exists");
             return;
         }
-
-        String statusStr = noteService.getCollectionStatus(collection.getText());
-        status.setText(statusStr);
-        status.setVisible(true);
-        status.setWrapText(true);
 
         // Create a new Collection object
         Collection newCollection = new Collection();
@@ -222,16 +238,13 @@ public class EditCollectionsCtrl {
             collectionsList.getSelectionModel().select(newCollection);
 
             // Update status
-            status.setText("Collection created: " + collectionTitle);
             notesCtrl.showInformationPopup("Info: Collection '" + collectionTitle +"' created successfully");
 
             // Add the collection to the combo box in NotesCtrl
             notesCtrl.addCollectionToComboBox(newCollection);
 
         } catch (Exception e) {
-            status.setText("Failed to create collection: " + e.getMessage());
-            status.setVisible(true);
-            status.setWrapText(true);
+            notesCtrl.showErrorPopup("Failed to create collection");
         }
     }
 
@@ -246,19 +259,24 @@ public class EditCollectionsCtrl {
      */
     @FXML
     private void deleteCollection() throws Exception {
+
         // Get the selected collection from the ListView
         Collection selectedCollection = collectionsList.getSelectionModel().getSelectedItem();
         boolean collectionContainsNotes = false;
 
-        for(BasicNote note : noteService.getAllNotes()){
+        if(selectedCollection!= null) {
+            for (BasicNote note : noteService.getAllNotes()) {
             if (note.getIdOfCollection().equals(selectedCollection.getID())) {
                 collectionContainsNotes = true;
                 break;
             }
+            }
+        }else{
+            return;
         }
 
         if (selectedCollection.isDefault) {
-            status.setText("You can't delete the default collection");
+            notesCtrl.showErrorPopup("Error: You can't delete the collection while it is marked as default!");
             return;
         }
 
@@ -274,7 +292,6 @@ public class EditCollectionsCtrl {
                 // Remove the collection from the combo box
                 notesCtrl.deleteCollectionFromComboBox(selectedCollection);
 
-                status.setText("Collection Deleted");
                 notesCtrl.showInformationPopup("Info: Collection '" + selectedCollection.getTitle() + "' deleted successfully! ");
 
             } catch (Exception e) {
@@ -282,7 +299,7 @@ public class EditCollectionsCtrl {
                 notesCtrl.showErrorPopup("Error: Failed to delete the collection ");
             }
         } else{
-            status.setText("Collection contains notes and can not be deleted");
+            notesCtrl.showErrorPopup("Error: Collection contains notes and can not be deleted!");
         }
     }
 
@@ -295,7 +312,7 @@ public class EditCollectionsCtrl {
      * fetching, it is logged to the console.
      * </p>
      */
-    private void repopulateListViewWithExistingCollections(){
+    private void repopulateListViewWithExistingCollections(Collection selectedCollection){
 
         //Populate the listview with the existing collections
         try {
@@ -305,18 +322,74 @@ public class EditCollectionsCtrl {
             // Add the collections to the ListView
             collectionsList.getItems().addAll(existingCollections);
 
-            // Set a custom cell factory to display collection titles in the ListView
-            collectionsList.setCellFactory(param -> new ListCell<>() {
+            collectionsList.setCellFactory(param -> {
+                ListCell<Collection> cell = new ListCell<Collection>() {
                 @Override
-                protected void updateItem(Collection collection, boolean empty) {
-                    super.updateItem(collection, empty);
-                    if (empty || collection == null) {
-                        setText(null);
+                    protected void updateItem(Collection item, boolean empty) {
+                        super.updateItem(item, empty);
+                        setText(empty ? null : item.toString());
+
+                        if (isSelected()) {
+                            setTextFill(Color.WHITE); // White text for selected items
+                            setStyle("-fx-background-color: #b4b4b4;"); // Optional: set background color for selection
                     } else {
-                        setText(collection.toString()); // Display the title of the collection
+                            setTextFill(Color.BLACK); // Default text color
+                            setStyle("-fx-background-color: transparent;"); // Reset background
+                        }
+                    }
+                };
+
+                // Drag and drop logic (unchanged)
+                cell.setOnDragDetected(event -> {
+                    if (!cell.isEmpty()) {
+                        Dragboard db = cell.startDragAndDrop(TransferMode.MOVE);
+                        ClipboardContent content = new ClipboardContent();
+                        content.putString(cell.getItem().toString());
+                        db.setContent(content);
+                        event.consume();
+                    }
+                });
+
+                cell.setOnDragOver(event -> {
+                    if (event.getGestureSource() != cell && event.getDragboard().hasString()) {
+                        event.acceptTransferModes(TransferMode.MOVE);
+                    }
+                    event.consume();
+                });
+
+                cell.setOnDragDropped(event -> {
+                    Dragboard db = event.getDragboard();
+                    if (db.hasString()) {
+                        String draggedItem = db.getString();
+                        int draggedIndex = 0;
+                        for (int i = 0; i < collectionsList.getItems().size(); i++) {
+                            if (collectionsList.getItems().get(i).toString().equals(draggedItem)) {
+                                draggedIndex = i;
+                                break;
+                            }
+                        }
+                        int targetIndex = collectionsList.getItems().indexOf(cell.getItem());
+
+                        if (draggedIndex != targetIndex && targetIndex != -1) {
+                            Collections.swap(collectionsList.getItems(), draggedIndex, targetIndex);
                     }
                 }
+                    event.setDropCompleted(true);
+                    event.consume();
+                });
+
+                return cell;
             });
+
+
+            if (!collectionsList.getItems().isEmpty()) {
+                collectionsList.getSelectionModel().select(selectedCollection);
+            }
+            else{
+                if(selectedCollection == null){
+                    collectionsList.getSelectionModel().selectFirst();
+                }
+            }
 
 
         } catch (Exception e) {
@@ -340,9 +413,33 @@ public class EditCollectionsCtrl {
             // Convert the title to lowercase and replace spaces with hyphens
             collection.setText(newValue.toLowerCase().replace(" ", "-"));
             if (!newValue.isEmpty()) {
-                server.setText("http://localhost:8080/");
+                server.setText("http://localhost:8080");
+
+                try {
+                    // Check for duplicate titles using noteService
+                    List<Collection> existingCollections = noteService.getAllCollections(); // Fetch all collections
+                    boolean isDuplicate = existingCollections.stream()
+                            .anyMatch(coll -> coll.getTitle().equalsIgnoreCase(title.getText()));
+
+                    if (isDuplicate) {
+                        status.setText("collection already exists");
+                    }else{
+                        String statusStr = noteService.getCollectionStatus(collection.getText());
+                        status.setText(statusStr);
+                    }
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
             } else {
+                status.setText("");
                 server.setText("");
+            }
+
+        });
+
+        server.textProperty().addListener((observable, oldValue, newValue) -> {
+            if(!newValue.equals("http://localhost:8080")){
+                status.setText("server not reachable");
             }
         });
     }
@@ -366,7 +463,7 @@ public class EditCollectionsCtrl {
             if (newSelection != null) {
                 // Set the fields with the selected collection's details
                 title.setText(newSelection.getTitle());
-                server.setText("http://localhost:8080/");
+                server.setText("http://localhost:8080");
                 collection.setText(newSelection.getTitle().toLowerCase().replace(" ", "-"));
 
             }

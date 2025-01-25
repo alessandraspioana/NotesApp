@@ -1,0 +1,110 @@
+* {
+    -fx-font-family: "Comic Sans MS";
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
+}
+
+.text-field-search-bar{
+    -fx-background-color: white;
+    -fx-background-radius: 20px;
+    -fx-border-radius: 20px;
+    -fx-border-color: black;
+}
+
+
+.button{
+    -fx-background-color: #b4b4b4;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-border-color: black;
+}
+.top-tab-button{
+    -fx-background-color: white;
+}
+
+.text-area{
+
+}
+.top-HBox{
+    -fx-background-color: #b4b4b4;
+    -fx-border-color: black;
+    -fx-padding: 7;
+}
+
+.list-view-wrap{
+    -fx-background-color: #e6e6e6;
+    -fx-border-color: black;
+}
+
+.cell{
+    -fx-background-color: #e6e6e6;
+    -fx-horizontal-grid-lines-visible: none;
+}
+
+.label{
+    -fx-wrap-text: true;
+}
+
+.bottom-HBox{
+    -fx-border-color: black;
+    -fx-background-color: #b4b4b4;
+
+}
+
+.embedded-pane {
+    -fx-background-color: #e6e6e6;
+    -fx-border-color: black;
+}
+.web-view-wrap{
+
+}
+
+.error-box-text-area {
+    -fx-border-color: black;
+}
+
+#delete-buttons {
+    -fx-background-color: #e6e6e6;
+}
+
+#create-buttons {
+    -fx-background-color: #e6e6e6;
+}
+
+.language-button {
+    -fx-background-color: white;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+}
+
+.language-button:hover {
+    -fx-background-color: #e6e6e6;
+}
+
+.language-button .arrow-button {
+    -fx-padding: 0;
+}
+
+.language-button .arrow-button .arrow {
+    -fx-padding: 0;
+}
+
+
+
+/* Multi-Collections style*/
+
+.buttons-HBox{
+    -fx-background-color: #e6e6e6;
+}
+
+.ComboBox-Collections {
+    -fx-background-color: white;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-border-color: black;
+
+}
+
+.note-title-section {
+
+}

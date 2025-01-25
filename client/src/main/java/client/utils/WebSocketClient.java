@@ -4,6 +4,7 @@ import commons.Note;
 import jakarta.websocket.*;
 import org.springframework.web.socket.TextMessage;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -18,12 +19,12 @@ public class WebSocketClient {
     public void onOpen(Session session) {
         this.session = session;
         System.out.println("Connected to server");
-        sendMessage("Hi");
     }
 
     @OnMessage
     public void onMessage(String s) {
-
+        System.out.println("Messages are received: " + s);
+        listeners.forEach(listeners -> listeners.apply(s));
     }
 
     @OnClose
@@ -45,5 +46,7 @@ public class WebSocketClient {
         }
     }
 
-
+    public void addMessageHandler(Function<String, Void> messageHandler) {
+        listeners.add(messageHandler);
+    }
 }
