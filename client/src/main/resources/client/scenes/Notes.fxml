@@ -53,7 +53,7 @@
                         <ListView fx:id="mediaBox" prefHeight="200.0" prefWidth="200.0" BorderPane.alignment="CENTER" />
                      </center>
                      <top>
-                        <Label text="Added files:" BorderPane.alignment="CENTER" />
+                        <Label fx:id="addedFilesLabel" text="Added files:" BorderPane.alignment="CENTER" />
                      </top>
                   </BorderPane>
                </bottom>

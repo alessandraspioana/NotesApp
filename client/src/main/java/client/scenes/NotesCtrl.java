@@ -123,6 +123,9 @@ public class NotesCtrl {
     private Button showErrorsButton;
 
     @FXML
+    private Label addedFilesLabel;
+
+    @FXML
     TextArea errorBox;
 
     BasicNote currentNote;
@@ -529,7 +532,7 @@ public class NotesCtrl {
                 tagFilter.getItems().add(checkBox);
             }
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to load tags ");
+            showErrorPopup(bundle.getString("popup.errorLoadingTag"));
         }
 
         // Add a listener to the webview
@@ -687,7 +690,7 @@ public class NotesCtrl {
             }
         } catch (Exception e) {
             // Display an error popup if notes cannot be loaded
-            showErrorPopup("Error: Could not load notes from server: ");
+            showErrorPopup(bundle.getString("popup.errorLoadingNotesFromServer"));
         }
     }
 
@@ -761,7 +764,7 @@ public class NotesCtrl {
             notesList.getItems().addAll(filteredNotes);
 
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to filter notes by tags");
+            showErrorPopup(bundle.getString("popup.errorFilterNotesByTags"));
         }
     }
 
@@ -794,9 +797,9 @@ public class NotesCtrl {
                     return;
                 }
             }
-            showErrorPopup("Error: No note with title: " + title);
+            showErrorPopup(bundle.getString("popup.errorNoteByTitle") + title);
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to switch to note: ");
+            showErrorPopup(bundle.getString("popup.errorSwitchNote"));
         }
     }
 
@@ -805,7 +808,7 @@ public class NotesCtrl {
             notesList.getItems().clear();
             notesList.getItems().addAll(noteService.searchNotes("#" + tag));
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to search notes:" + e.getMessage());
+            showErrorPopup(bundle.getString("popup.errorSearchNotes") + e.getMessage());
         }
     }
 
@@ -818,9 +821,9 @@ public class NotesCtrl {
                     return;
                 }
             }
-            showErrorPopup("Error: The note '"+noteTitle+"' was not found");
+            showErrorPopup(bundle.getString("popup.errorTitleNotFound1") + noteTitle + bundle.getString("popup.errorTitleNotFound2"));
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to load note");
+            showErrorPopup(bundle.getString("popup.errorLoadingNote"));
         }
 
     }
@@ -915,6 +918,11 @@ public class NotesCtrl {
         clearTagsButton.setText(bundle.getString("button.clearTags"));
         tagFilterLabel.setText(bundle.getString("label.filterTags"));
         showErrorsButton.setText(bundle.getString("button.showErrors"));
+        addedFilesLabel.setText(bundle.getString("label.addedFiles"));
+
+
+//        errorPopupMessage.setText(bundle.getString("label.errorPopup"));
+//        informationalPopupMessage.setText(bundle.getString("label.infoPopup"));
 
         Button searchButton = (Button) searchBar.getScene().lookup("#searchButton");
         if(searchButton != null) {
@@ -1111,7 +1119,7 @@ public class NotesCtrl {
             }
         } catch (Exception e) {
             // Show an error popup in case of failure
-            showErrorPopup("Error: Failed to refresh notes list: ");
+            showErrorPopup(bundle.getString("popup.errorRefreshNotesList"));
         }
     }
 
@@ -1123,10 +1131,10 @@ public class NotesCtrl {
             notesList.getItems().clear();
             notesList.getItems().addAll(results); // Display search results
             if(results.isEmpty()){
-                showErrorPopup("Error: No results found!");
+                showErrorPopup(bundle.getString("popup.errorNoteEmpty"));
             }
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to search notes: ");
+            showErrorPopup(bundle.getString("popup.errorSearchNotes"));
         }
     }
 
@@ -1147,7 +1155,7 @@ public class NotesCtrl {
             // Optionally log or silently indicate success
             System.out.println("Note auto-saved: " + currentNote.getTitle());
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to auto-save note ");
+            showErrorPopup(bundle.getString("popup.errorAutoSave"));
             e.printStackTrace();
         }
     }
@@ -1155,7 +1163,7 @@ public class NotesCtrl {
     @FXML
     public void deleteNotePopup() {
         if (currentNote == null) {
-            showErrorPopup("Error: Please select a note to delete");
+            showErrorPopup(bundle.getString("popup.errorSelectDelete"));
             return;
         }
 
@@ -1177,11 +1185,11 @@ public class NotesCtrl {
 
         } catch (IOException e) {
             // Handle the case where the FXML file could not be loaded
-            showErrorPopup("Error: Error loading FXML file: ");
+            showErrorPopup(bundle.getString("popup.errorLoadingFXML"));
             return;
         } catch (NullPointerException e) {
             // Handle the case where the FXML file could not be found (null resource)
-            showErrorPopup("Error: FXML file not found:");
+            showErrorPopup(bundle.getString("popup.errorNotFound"));
             return;
         }
 
@@ -1191,7 +1199,7 @@ public class NotesCtrl {
         try {
             stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
         } catch (NullPointerException e) {
-            showErrorPopup("Error: App icon not found:");
+            showErrorPopup(bundle.getString("popup.iconNotFound"));
         }
         stage.setTitle("Delete Note"); // title of the pop-up scene
         stage.setResizable(false); // makes the pop-up window to not change size
@@ -1219,7 +1227,7 @@ public class NotesCtrl {
             }
             //showInfoPopup("Success", "Note deleted successfully.");
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to delete note: ");
+            showErrorPopup(bundle.getString("popup.errorDeleteNote"));
         }
     }
 
@@ -1264,7 +1272,7 @@ public class NotesCtrl {
 
                 for(FileEntity file: fileEntityServerUtils.getFilesFromNote(currentNote)){
                     if(Arrays.equals(file.getContent(), fileEntity.getContent())){
-                        showErrorPopup("Error: File already added to the note!");
+                        showErrorPopup(bundle.getString("popup.errorAlreadyAddedFile"));
                         return;
                     }
                 }
@@ -1325,11 +1333,11 @@ public class NotesCtrl {
                 }
 
             }catch(OutOfMemoryError e){
-                showErrorPopup("Error: File to size too big!");
-
+                showErrorPopup(bundle.getString("popup.errorFileSize"));
             }
         }else{
-            showErrorPopup("Error: Select or create a note to add files to it!");
+            showErrorPopup(bundle.getString("popup.errorNoSelection"));
+
         }
     }
 
@@ -1341,7 +1349,7 @@ public class NotesCtrl {
      */
     public void showMedia(BasicNote note) {
         if (note == null) {
-            showErrorPopup("Error: Select or create a note to add media");
+            showErrorPopup(bundle.getString("popup.errorAddMedia"));
             mediaBox.setItems(FXCollections.observableArrayList()); // Clear the list if the note is null or has no media
             return;
         }
@@ -1995,11 +2003,11 @@ public class NotesCtrl {
 
         } catch (IOException e) {
             // Handle the case where the FXML file could not be loaded
-            showErrorPopup("Error: Error Loading FXML file: ");
+            showErrorPopup(bundle.getString("popup.errorLoadingFXML"));
             return;
         } catch (NullPointerException e) {
             // Handle the case where the FXML file could not be found (null resource)
-            showErrorPopup("Error: FXML file not found:");
+            showErrorPopup(bundle.getString("popup.errorNotFound"));
             return;
         }
 
@@ -2009,7 +2017,7 @@ public class NotesCtrl {
         try {
             stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
         } catch (NullPointerException e) {
-            showErrorPopup("Error: App icon not found:");
+            showErrorPopup(bundle.getString("popup.iconNotFound"));
         }
         stage.setTitle("Create Note"); // title of the pop-up scene
         stage.setResizable(false); // makes the pop-up window to not change size
@@ -2027,12 +2035,12 @@ public class NotesCtrl {
      */
     public void addNoteToList(BasicNote note) {
         try {
-            showInformationPopup("Info: Note added successfully!");
+            showInformationPopup(bundle.getString("popup.infoNoteAddedSuccess"));
             notesList.getItems().add(noteService.createNote(note));
             notesList.getSelectionModel().select(note); //Selects the note that was just created
 
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to add note to list");
+            showErrorPopup(bundle.getString("popup.errorAddingNote"));
         }
     }
 
@@ -2103,11 +2111,11 @@ public class NotesCtrl {
 
             } catch (IOException e) {
                 // Handle the case where the FXML file could not be loaded
-                showErrorPopup("Error: Error Loading FXML file: ");
+                showErrorPopup(bundle.getString("popup.errorLoadingFXML"));
                 return;
             } catch (NullPointerException e) {
                 // Handle the case where the FXML file could not be found (null resource)
-                showErrorPopup("Error: FXML file not found:");
+                showErrorPopup(bundle.getString("popup.errorNotFound"));
                 return;
             }
 
@@ -2117,7 +2125,7 @@ public class NotesCtrl {
             try {
                 stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
             } catch (NullPointerException e) {
-                showErrorPopup("Error: App icon not found:");
+                showErrorPopup(bundle.getString("popup.iconNotFound"));
             }
 
             stage.setTitle("Edit Collections"); // Set the title of the pop-up window
@@ -2301,7 +2309,7 @@ public class NotesCtrl {
         try {
             noteService.deleteCollection(collection);
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to delete collection from list ");
+            showErrorPopup(bundle.getString("popup.errorDeletingCollect"));
         }
     }
 
@@ -2378,7 +2386,7 @@ public class NotesCtrl {
 
         dialog.showAndWait().ifPresent(noteName -> {
             if (noteName.trim().isEmpty()) {
-                showErrorPopup("Error: Note name cannot be empty");
+                showErrorPopup(bundle.getString("popup.errorEmptyNoteName"));
                 return;
             }
 
@@ -2402,7 +2410,7 @@ public class NotesCtrl {
                 Platform.runLater(() -> contentArea.requestFocus());
                 System.out.println("Created a new note: " + savedNote.getTitle());
             } catch (Exception e) {
-                showErrorPopup("Error: Failed to create note ");
+                showErrorPopup(bundle.getString("popup.errorCreateNote"));
             }
         });
     }
@@ -2536,7 +2544,7 @@ public class NotesCtrl {
 
         dialog.showAndWait().ifPresent(collectionName -> {
             if (collectionName.trim().isEmpty()) {
-                showErrorPopup("Error: Collection name cannot be empty");
+                showErrorPopup(bundle.getString("popup.errorEmptyCollectionName"));
                 return;
             }
 
@@ -2554,14 +2562,15 @@ public class NotesCtrl {
 
                 System.out.println("Created and saved new collection: " + savedCollection.getTitle());
             } catch (Exception e) {
-                showErrorPopup("Error: Failed to save the collection: ");
+                showErrorPopup(bundle.getString("popup.errorSaveCollect"));
             }
         });
     }
 
     private void updateCollectionsInUI() {
         if (collectionsList == null) {
-            System.err.println("Error: collectionList is not initialized. Check FXML binding.");
+            System.err.println(bundle.getString("popup.errorCollectNotInitial"));
+
             return;
         }
 
@@ -2689,7 +2698,7 @@ public class NotesCtrl {
 
             System.out.println("Opened collection: " + collectionName + ", with " + notes.size() + " notes.");
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to load collection: " );
+            showErrorPopup(bundle.getString("popup.errorLoadCollect"));
         }
     }
 
@@ -2707,7 +2716,7 @@ public class NotesCtrl {
                 notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
             }
         } catch (Exception e) {
-            showErrorPopup("Error: An error occurred while reloading the notes");
+            showErrorPopup(bundle.getString("popup.errorReloadingNotes"));
             e.printStackTrace();
         }
     }
