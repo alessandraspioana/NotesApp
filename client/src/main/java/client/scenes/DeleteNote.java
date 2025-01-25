@@ -68,6 +68,12 @@ public class DeleteNote {
             });
         });
 
+        confirmationLabel.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                onDelete(new ActionEvent());
+            }
+        });
+
     }
 
 }

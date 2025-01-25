@@ -16,6 +16,7 @@ import javafx.application.Platform;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -136,6 +137,8 @@ public class NotesCtrl {
     TextArea errorBox;
 
     public BasicNote currentNote;
+
+    public Collection currentCollection;
 
     @FXML
     public ListView<BasicNote> notesList;
@@ -481,8 +484,9 @@ public class NotesCtrl {
         });
 
         // Initialize vertical and horizontal navigation nodes
-        verticalNavigationNodes = List.of(searchBar, collectionsComboBox, languageButton
-        , notesList, titleField, contentArea);
+        verticalNavigationNodes = List.of(searchBar, languageButton, collectionsComboBox,
+                    tagFilterMenu, clearTagsButton, themeButton, notesList,
+                    titleField, changeCollectionCombobox, contentArea);
         horizontalNavigationNodes = List.of(newNote, deleteNote);
 
         // Add a global key event listener to handle "Ctrl + L"
@@ -2596,11 +2600,12 @@ public void clearTags() {
     private void handleKeyboardShortcuts(KeyEvent event) {
         try {
             if (searchBar.isFocused() || collectionsComboBox.isFocused()
-                    || languageButton.isFocused() || showErrorsButton.isFocused()
-                    || tagFilter.isFocused() || clearTagsButton.isFocused()
-                    || notesList.isFocused() || titleField.isFocused()
+                    || languageButton.isFocused() || tagFilterMenu.isFocused()
+                    || clearTagsButton.isFocused() || themeButton.isFocused()
+                    || changeCollectionCombobox.isFocused() || titleField.isFocused()
                     || newNote.isFocused() || deleteNote.isFocused()
-                    || contentArea.isFocused() || addMedia.isFocused())
+                    || contentArea.isFocused() || addMedia.isFocused()
+                    || notesList.isFocused())
             {
                 if (event.getCode() == KeyCode.ESCAPE) {
                     if (contentArea.isFocused()) {
@@ -2634,10 +2639,8 @@ public void clearTags() {
                         }
                         case S -> saveNote(); // Ctrl+S
                         case F -> addMedia(); // Ctrl+F
-                        case D -> {
-                            deleteNote.fire();
-                            event.consume();
-                        }
+                        // for delete notes, navigate to noteslist and tab,tab ,
+                        // then click deletebutton
                         case LEFT -> cycleToNextCollection(true); // Ctrl+Up for previous collection
                         case RIGHT -> cycleToNextCollection(false); // Ctrl+Down for next collection
                         case UP -> goToAdjacentNote(false); // Ctrl+Left for previous note
@@ -2739,20 +2742,22 @@ public void clearTags() {
      * @param next up or down button
      */
     private void goToAdjacentNote(boolean next) throws Exception {
+        ObservableList<BasicNote> ListofNotes = notesList.getItems();
+
         // Get the current selected index in notesList
-        int currentIndex = notesList.getSelectionModel().getSelectedIndex();
+        int currentIndex = ListofNotes.indexOf(currentNote);
 
         // Return early if there are no notes or no selection
-        if (currentIndex == -1 || notesList.getItems().isEmpty()) return;
+        if (currentIndex == -1 || ListofNotes.isEmpty()) return;
 
         // Calculate the new index in a circular fashion
         int newIndex;
         if (next) {
-            newIndex = (currentIndex + 1 + notesList.getItems().size())
-                    % notesList.getItems().size();
+            newIndex = ((currentIndex + 1 + ListofNotes.size())
+                    % ListofNotes.size());
         } else {
-            newIndex = (currentIndex - 1 + notesList.getItems().size())
-                    % notesList.getItems().size();
+            newIndex = (currentIndex - 1 + ListofNotes.size())
+                    % ListofNotes.size();
         }
 
         // Select the new note in notesList
