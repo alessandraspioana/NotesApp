@@ -105,6 +105,8 @@ public class NotesCtrl {
     @FXML
     private Button searchButton;
 
+    @FXML
+    private Button undoButton;
 
     /**
      * The {@link WebView used for displaying the rendered HTML version of the Markdown.
@@ -191,6 +193,16 @@ public class NotesCtrl {
     @FXML
     private MenuButton tagFilterMenu; // Replace ComboBox with MenuButton
 
+    /**
+     * The array list storing past states of the current note for undo
+     */
+    @Inject
+    ArrayList<BasicNote> undoList;
+
+    /**
+     * Timestamp of last time the Crtl-Z bind was used (to make it controllable not instantly undoing everything)
+     */
+    private long lastUndoTime = 0;
 
     /**
      * the note service we'll use to communicate with our server
@@ -601,6 +613,9 @@ public class NotesCtrl {
 
                 changeCollectionCombobox.setValue(null);
                 loadNotesCollectionChangeCombobox();
+                if (oldSelection != null && oldSelection.getID() != newSelection.getID()) {
+                    undoList.clear();
+                }
             } else {
                 titleField.clear();
                 contentArea.clear();
@@ -746,6 +761,21 @@ public class NotesCtrl {
             showErrorPopup("Failed to initialize tags for notes: " + e.getMessage());
         }
 
+        undoButton.sceneProperty().addListener((observable, oldScene, newScene) -> {
+            if (newScene != null) {
+                KeyCombination undoKC = new KeyCodeCombination(KeyCode.Z, KeyCombination.SHORTCUT_DOWN);
+                undoButton.getScene().addMnemonic(new Mnemonic(undoButton, undoKC));
+            }
+        });
+        contentArea.addEventFilter(KeyEvent.ANY, event -> {
+            KeyCombination undoKC = new KeyCodeCombination(KeyCode.Z, KeyCombination.SHORTCUT_DOWN);
+            KeyCombination redoKC = new KeyCodeCombination(KeyCode.Y, KeyCombination.SHORTCUT_DOWN);
+            if (undoKC.match(event) || redoKC.match(event)) {
+                undo();
+                event.consume();
+            }
+        });
+
         loadNotesToList();
 
 /// //////////////////////
@@ -802,7 +832,15 @@ public class NotesCtrl {
         }
     }
 
-
+    @FXML
+    public void reloadNotes() {
+        loadCollectionsToComboBox();
+        tagFilterMenu.getItems().clear();
+        populateSelectTagsMenu();
+        clearTags();
+        loadNotesToList();
+        rerender();
+    }
 
 ///////////////////////////
     // Method for clearing Tags
@@ -820,8 +858,7 @@ public void clearTags() {
 
     // Show all notes
     try {
-        notesList.getItems().clear();
-        notesList.getItems().addAll(noteService.getAllNotes());
+        loadNotesToList();
     } catch (Exception e) {
         showErrorPopup("Failed to clear tags and reload notes: " + e.getMessage());
     }
@@ -846,8 +883,7 @@ public void clearTags() {
 
             // If no tags are selected, show all notes
             if (selectedTags.isEmpty()) {
-                notesList.getItems().clear();
-                notesList.getItems().addAll(noteService.getAllNotes());
+                loadNotesToList();
                 return;
             }
 
@@ -1248,6 +1284,10 @@ public void clearTags() {
         if (currentNote == null)
             return;
 
+        BasicNote tmp = new BasicNote();
+        tmp.setTo(currentNote);
+        undoList.add(tmp);
+
         try {
 
             // Update the current note on the server
@@ -1335,8 +1375,7 @@ public void clearTags() {
             contentArea.setEditable(false);
             currentNote = null; // Reset the current note
             notesList.getItems().remove(currentNote); // Remove from ListView
-            notesList.getItems().clear();
-            notesList.getItems().addAll(noteService.getAllNotes());
+            loadNotesToList();
             showInformationPopup("Info: Note deleted successfully");
             titleField.setEditable(false);
             currentNote = null;
@@ -2772,8 +2811,7 @@ public void clearTags() {
             List<BasicNote> notes = noteService.getNotesForCollection(collectionTitle);
 
             // Update the UI
-            notesList.getItems().clear();
-            notesList.getItems().addAll(notes);
+            loadNotesToList();
             System.out.println("Loaded notes for collection: " + collectionTitle);
         } catch (Exception e) {
             System.err.println("Failed to load notes for collection: " + e.getMessage());
@@ -2959,8 +2997,7 @@ public void clearTags() {
     private void openCollection(String collectionName) {
         try {
             List<BasicNote> notes = noteService.getNotesForCollection(collectionName);
-            notesList.getItems().clear();
-            notesList.getItems().addAll(notes);
+            loadNotesToList();
 
             System.out.println("Opened collection: " + collectionName + ", with " + notes.size() + " notes.");
         } catch (Exception e) {
@@ -3216,8 +3253,7 @@ public void clearTags() {
 
             // If no tags are selected, show all notes
             if (selectedTags.isEmpty()) {
-                notesList.getItems().clear();
-                notesList.getItems().addAll(noteService.getAllNotes());
+                loadNotesToList();
                 return;
             }
 
@@ -3234,5 +3270,43 @@ public void clearTags() {
         }
     }
 
+    /*
+     * The main function for reverting to earlier saved states of current note
+     */
+    @FXML
+    public void undo() {
+        if (currentNote == null)
+            return;
+        if (System.currentTimeMillis()-lastUndoTime < 350) {
+            return;
+        }
+        lastUndoTime = System.currentTimeMillis();
+        if (undoList.size() <= 1) {
+            showInformationPopup("You reached the end of the remembered actions which can be undone");
+            return;
+        }
+        undoList.removeLast();
+        BasicNote undone = undoList.getLast();
+        int tmp = notesList.getItems().indexOf(currentNote);
+        if (tmp == -1) {
+            showErrorPopup("The note to undo not found in note list");
+            return;
+        }
+        nosaving = true;
+        notesList.getItems().set(tmp, undone);
+        currentNote = undone;
 
+        // Reload the UI to make sure the undone changes are shown to the user
+        notesList.refresh();
+        titleField.setText(currentNote.getTitle());
+        contentArea.setText(currentNote.getContent());
+        contentArea.setEditable(true);
+        titleField.setEditable(false);
+        showMedia(currentNote);
+        updatePreview(currentNote.getContent());
+        nosaving = false;
+
+        undoList.removeLast();
+        saveNote();
+    }
 }
