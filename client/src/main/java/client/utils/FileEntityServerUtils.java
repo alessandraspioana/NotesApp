@@ -63,9 +63,7 @@ public class FileEntityServerUtils {
                     .request(MediaType.APPLICATION_JSON)
                     .put(Entity.entity(file, MediaType.APPLICATION_JSON));
 
-            System.out.println(file.getId());
             FileEntity res = response.readEntity(FileEntity.class);
-            System.out.println(res.getId());
             return res;
         } catch (Exception e) {
             e.printStackTrace();

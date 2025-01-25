@@ -29,10 +29,14 @@ public class NotesCtrlTest {
     void setUp() {
         markdownService = new MarkdownService();
         mockNoteService = mock(NoteService.class);
-        mockSyncControl = new SynchronizationControl();
-        TagService mockTagService = mock(TagService.class); // Mock the new dependency
+        try {
+            mockSyncControl = null;
+            TagService mockTagService = mock(TagService.class); // Mock the new dependency
 
-        errorMarkdown = new NotesCtrl(markdownService, mockNoteService, mockTagService, mockSyncControl); // Pass the third parameter
+            errorMarkdown = new NotesCtrl(markdownService, mockNoteService, mockTagService, mockSyncControl); // Pass the third parameter
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
     // Test for the spaceAfterHashtag method
