@@ -2,6 +2,7 @@ package client.scenes;
 
 import client.services.MarkdownService;
 import client.services.NoteService;
+import client.services.TagService;
 import commons.BasicNote;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,11 +20,15 @@ public class NotesCtrlTest {
     private NoteService mockNoteService;
     private MarkdownService markdownService;
 
+
+//Modified test so it supports th changes in NotesCtrl
     @BeforeEach
     void setUp() {
         markdownService = new MarkdownService();
         mockNoteService = mock(NoteService.class);
-        errorMarkdown = new NotesCtrl(markdownService, mockNoteService, null);
+        TagService mockTagService = mock(TagService.class); // Mock the new dependency
+
+        errorMarkdown = new NotesCtrl(markdownService, mockNoteService, mockTagService); // Pass the third parameter
     }
 
     // Test for the spaceAfterHashtag method
