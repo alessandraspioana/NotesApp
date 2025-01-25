@@ -197,6 +197,8 @@ public class NotesCtrl {
      *
      * @param markdownService the service responsible for converting Markdown text to HTML (found in client/services folder).
      * @param noteService the service for communicating with our server
+     * @param tagService the service responsible for handling note tags
+     * @param synchronizationControl real-time synchronization
      */
     @Inject
     public NotesCtrl(MarkdownService markdownService, NoteService noteService, TagService tagService, SynchronizationControl synchronizationControl) {

@@ -66,6 +66,7 @@ public class EditCollectionsCtrl {
 
     /**
      * Initializes the controller by setting up the collections list with an observable array list.
+     * @param noteService note service instance
      */
     @Inject
     @FXML
