@@ -114,22 +114,25 @@
                      </effect>
                   </TextField>
                   <ComboBox fx:id="collectionsComboBox" onAction="#editCollections" prefWidth="160.0" promptText="Collections" />
-                  <MenuButton fx:id="languageButton" styleClass="language-button" />
                   <Button fx:id="showErrorsButton" mnemonicParsing="false" styleClass="top-tab-button" text="Suggestions" />
                </children>
             </HBox>
             <HBox alignment="CENTER_LEFT" prefHeight="29.0" prefWidth="800.0" spacing="10.0">
                <children>
-                  <Label text="Filter By Tag: ">
-                     <HBox.margin>
-                        <Insets left="5.0" />
-                     </HBox.margin></Label>
-                  <ComboBox fx:id="tagFilter" prefWidth="150.0" promptText="Select Tag" />
-                  <Button fx:id="clearTagsButton" mnemonicParsing="false" text="Clear Tags" />
+                  <MenuButton fx:id="tagFilterMenu" prefWidth="150.0" text="Filter by Tag">
+                     <items>
+                        <!-- Add menu items here dynamically from your controller -->
+                     </items>
+                  </MenuButton>
+                  <Button fx:id="clearTagsButton" mnemonicParsing="false" onAction="#clearTags" text="Clear Tags" />
+                  <MenuButton fx:id="languageButton" styleClass="language-button" />
                </children>
                <padding>
-                  <Insets bottom="5.0" top="5.0" />
+                  <Insets bottom="5.0" left="150.0" top="5.0" />
                </padding>
+               <opaqueInsets>
+                  <Insets right="5.0" />
+               </opaqueInsets>
             </HBox>
          </children>
       </VBox>
@@ -140,5 +143,5 @@
       <HBox prefHeight="15.0" styleClass="bottom-HBox" />
 
    </bottom>
-   
+
 </BorderPane>

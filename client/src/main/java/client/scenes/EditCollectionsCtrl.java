@@ -66,11 +66,20 @@ public class EditCollectionsCtrl {
 
     /**
      * Initializes the controller by setting up the collections list with an observable array list.
+     * @param noteService note service instance
      */
     @Inject
     @FXML
     public void initialize(NoteService noteService) {
         this.noteService = noteService;
+
+        createCollection.setOnAction(event -> {
+            try {
+                createNewCollection();
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
 
         //Populate the listview with the existing collections
         repopulateListViewWithExistingCollections(null);
@@ -161,9 +170,9 @@ public class EditCollectionsCtrl {
         }
         Collection c = collectionsList.getSelectionModel().getSelectedItem();
         if(c!=null){
-            c.isDefault = true;
-            noteService.setDefaultCollection(c);
-            collectionsList.getItems().clear();
+        c.isDefault = true;
+        noteService.setDefaultCollection(c);
+        collectionsList.getItems().clear();
             repopulateListViewWithExistingCollections(c);
         }
     }
@@ -259,10 +268,10 @@ public class EditCollectionsCtrl {
 
         if(selectedCollection!= null) {
             for (BasicNote note : noteService.getAllNotes()) {
-                if (note.getIdOfCollection().equals(selectedCollection.getID())) {
-                    collectionContainsNotes = true;
-                    break;
-                }
+            if (note.getIdOfCollection().equals(selectedCollection.getID())) {
+                collectionContainsNotes = true;
+                break;
+            }
             }
         }else{
             return;
@@ -320,7 +329,7 @@ public class EditCollectionsCtrl {
 
             collectionsList.setCellFactory(param -> {
                 ListCell<Collection> cell = new ListCell<Collection>() {
-                    @Override
+                @Override
                     protected void updateItem(Collection item, boolean empty) {
                         super.updateItem(item, empty);
                         setText(empty ? null : item.toString());
@@ -328,7 +337,7 @@ public class EditCollectionsCtrl {
                         if (isSelected()) {
                             setTextFill(Color.WHITE); // White text for selected items
                             setStyle("-fx-background-color: #b4b4b4;"); // Optional: set background color for selection
-                        } else {
+                    } else {
                             setTextFill(Color.BLACK); // Default text color
                             setStyle("-fx-background-color: transparent;"); // Reset background
                         }
@@ -368,8 +377,8 @@ public class EditCollectionsCtrl {
 
                         if (draggedIndex != targetIndex && targetIndex != -1) {
                             Collections.swap(collectionsList.getItems(), draggedIndex, targetIndex);
-                        }
                     }
+                }
                     event.setDropCompleted(true);
                     event.consume();
                 });
