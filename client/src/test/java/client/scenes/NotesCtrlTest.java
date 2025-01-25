@@ -30,7 +30,7 @@ public class NotesCtrlTest {
         markdownService = new MarkdownService();
         mockNoteService = mock(NoteService.class);
         try {
-            mockSyncControl = new SynchronizationControl();
+            mockSyncControl = null;
             TagService mockTagService = mock(TagService.class); // Mock the new dependency
 
             errorMarkdown = new NotesCtrl(markdownService, mockNoteService, mockTagService, mockSyncControl); // Pass the third parameter
