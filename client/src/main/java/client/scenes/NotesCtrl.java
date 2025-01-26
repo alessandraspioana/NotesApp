@@ -1384,9 +1384,10 @@ public void clearTags() {
             showInformationPopup("Info: Note deleted successfully");
             titleField.setEditable(false);
             currentNote = null;
-
+            mediaBox.setItems(FXCollections.observableArrayList()); // Clear the list if the note is null or has no media
             undoForbiddenDelete = true;
-
+            undoList.clear();
+            rerender();
             // Select the next note in the list, if available
             if (!notesList.getItems().isEmpty()) {
                 notesList.getSelectionModel().selectFirst();
