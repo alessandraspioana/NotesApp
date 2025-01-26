@@ -24,3 +24,5 @@ to the `lib`(!) directory (not just the directory that you unzipped)...
 
 *Tip:* Double-check that the path is correct. If you receive abstract error messages, like `Module javafx.web not found`
 or a segmentation fault, you are likely not pointing to the right folder
+
+
