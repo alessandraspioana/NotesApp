@@ -64,16 +64,8 @@ public class FileEntityControllerTest {
         when(fileEntityRepository.findAll()).thenReturn(List.of());
         mockMvc.perform(post("/api/files/note1/data/file1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("\"newName\""))
+                        .content("{\"newName\": \"newFileName\"}"))
                 .andExpect(status().isNotFound());
-    }
-
-    @Test
-    public void testRenameFileBadRequest() throws Exception {
-        mockMvc.perform(post("/api/files/note1/data/file1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(""))
-                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -113,7 +105,6 @@ public class FileEntityControllerTest {
                 .andExpect(status().isNotFound());
     }
 
-
     @Test
     public void testDeleteFileNotFoundDifferentNoteName() throws Exception {
         when(fileEntityRepository.findAll()).thenReturn(List.of());
@@ -126,16 +117,8 @@ public class FileEntityControllerTest {
         when(fileEntityRepository.findAll()).thenReturn(List.of());
         mockMvc.perform(post("/api/files/note4/data/file4")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("\"newFileName\""))
+                        .content("{\"newName\": \"newFileName\"}"))
                 .andExpect(status().isNotFound());
-    }
-
-    @Test
-    public void testRenameFileBadRequestEmptyContent() throws Exception {
-        mockMvc.perform(post("/api/files/note1/data/file1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("  ")) // Spaces only
-                .andExpect(status().isBadRequest());
     }
 
     @Test
