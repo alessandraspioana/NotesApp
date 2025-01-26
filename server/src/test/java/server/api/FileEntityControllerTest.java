@@ -36,11 +36,12 @@ public class FileEntityControllerTest {
         file.noteID = 1L;
 
         BasicNote mockNote = mock(BasicNote.class);
+        mockNote.id = 1L;
         when(noteRepository.findById(1L)).thenReturn(Optional.of(mockNote));
         when(mockNote.getTitle()).thenReturn("note1");
         when(fileEntityRepository.findAll()).thenReturn(List.of(file));
 
-        mockMvc.perform(get("/api/files/note1/data/file1"))
+        mockMvc.perform(get("/api/files/1note1/data/file1"))
                 .andExpect(status().isOk())
                 .andExpect(content().bytes("content".getBytes()));
     }
@@ -48,21 +49,21 @@ public class FileEntityControllerTest {
     @Test
     public void testGetFileNotFound() throws Exception {
         when(fileEntityRepository.findAll()).thenReturn(List.of());
-        mockMvc.perform(get("/api/files/note1/data/file1"))
+        mockMvc.perform(get("/api/files/1note1/data/file1"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     public void testDeleteFileNotFound() throws Exception {
         when(fileEntityRepository.findAll()).thenReturn(List.of());
-        mockMvc.perform(delete("/api/files/note1/data/file1"))
+        mockMvc.perform(delete("/api/files/1note1/data/file1"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     public void testRenameFileNotFound() throws Exception {
         when(fileEntityRepository.findAll()).thenReturn(List.of());
-        mockMvc.perform(post("/api/files/note1/data/file1")
+        mockMvc.perform(post("/api/files/1note1/data/file1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"newName\": \"newFileName\"}"))
                 .andExpect(status().isNotFound());
@@ -74,11 +75,12 @@ public class FileEntityControllerTest {
         file.noteID = 2L;
 
         BasicNote mockNote = mock(BasicNote.class);
+        mockNote.id = 2L;
         when(noteRepository.findById(2L)).thenReturn(Optional.of(mockNote));
         when(mockNote.getTitle()).thenReturn("note2");
         when(fileEntityRepository.findAll()).thenReturn(List.of(file));
 
-        mockMvc.perform(get("/api/files/note2/data/file2"))
+        mockMvc.perform(get("/api/files/2note2/data/file2"))
                 .andExpect(status().isOk())
                 .andExpect(content().bytes("pdf-content".getBytes()));
     }
@@ -89,11 +91,12 @@ public class FileEntityControllerTest {
         file.noteID = 3L;
 
         BasicNote mockNote = mock(BasicNote.class);
+        mockNote.id = 3L;
         when(noteRepository.findById(3L)).thenReturn(Optional.of(mockNote));
         when(mockNote.getTitle()).thenReturn("note3");
         when(fileEntityRepository.findAll()).thenReturn(List.of(file));
 
-        mockMvc.perform(get("/api/files/note3/data/file3"))
+        mockMvc.perform(get("/api/files/3note3/data/file3"))
                 .andExpect(status().isOk())
                 .andExpect(content().bytes("image-content".getBytes()));
     }
@@ -101,21 +104,21 @@ public class FileEntityControllerTest {
     @Test
     public void testGetFileNotFoundDifferentNoteName() throws Exception {
         when(fileEntityRepository.findAll()).thenReturn(List.of());
-        mockMvc.perform(get("/api/files/note3/data/file3"))
+        mockMvc.perform(get("/api/files/3note3/data/file3"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     public void testDeleteFileNotFoundDifferentNoteName() throws Exception {
         when(fileEntityRepository.findAll()).thenReturn(List.of());
-        mockMvc.perform(delete("/api/files/note4/data/file4"))
+        mockMvc.perform(delete("/api/files/4note4/data/file4"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     public void testRenameFileNotFoundDifferentNoteName() throws Exception {
         when(fileEntityRepository.findAll()).thenReturn(List.of());
-        mockMvc.perform(post("/api/files/note4/data/file4")
+        mockMvc.perform(post("/api/files/4note4/data/file4")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"newName\": \"newFileName\"}"))
                 .andExpect(status().isNotFound());
@@ -127,11 +130,12 @@ public class FileEntityControllerTest {
         file.noteID = 2L;
 
         BasicNote mockNote = mock(BasicNote.class);
+        mockNote.id = 2L;
         when(noteRepository.findById(2L)).thenReturn(Optional.of(mockNote));
         when(mockNote.getTitle()).thenReturn("differentNote");
         when(fileEntityRepository.findAll()).thenReturn(List.of(file));
 
-        mockMvc.perform(get("/api/files/differentNote/data/differentFile"))
+        mockMvc.perform(get("/api/files/2differentNote/data/differentFile"))
                 .andExpect(status().isOk())
                 .andExpect(content().bytes("{\"key\":\"value\"}".getBytes()));
     }
@@ -143,11 +147,12 @@ public class FileEntityControllerTest {
         file.noteID = 3L;
 
         BasicNote mockNote = mock(BasicNote.class);
+        mockNote.id = 3L;
         when(noteRepository.findById(3L)).thenReturn(Optional.of(mockNote));
         when(mockNote.getTitle()).thenReturn("binaryNote");
         when(fileEntityRepository.findAll()).thenReturn(List.of(file));
 
-        mockMvc.perform(get("/api/files/binaryNote/data/binaryFile"))
+        mockMvc.perform(get("/api/files/3binaryNote/data/binaryFile"))
                 .andExpect(status().isOk())
                 .andExpect(content().bytes(binaryContent));
     }
@@ -158,11 +163,12 @@ public class FileEntityControllerTest {
         file.noteID = 4L;
 
         BasicNote mockNote = mock(BasicNote.class);
+        mockNote.id = 4L;
         when(noteRepository.findById(4L)).thenReturn(Optional.of(mockNote));
         when(mockNote.getTitle()).thenReturn("specialNote");
         when(fileEntityRepository.findAll()).thenReturn(List.of(file));
 
-        mockMvc.perform(get("/api/files/specialNote/data/file_with_special@chars.txt"))
+        mockMvc.perform(get("/api/files/4specialNote/data/file_with_special@chars.txt"))
                 .andExpect(status().isOk())
                 .andExpect(content().bytes("special-content".getBytes()));
     }
@@ -174,11 +180,12 @@ public class FileEntityControllerTest {
         file.noteID = 5L;
 
         BasicNote mockNote = mock(BasicNote.class);
+        mockNote.id = 5L;
         when(noteRepository.findById(5L)).thenReturn(Optional.of(mockNote));
         when(mockNote.getTitle()).thenReturn("longNote");
         when(fileEntityRepository.findAll()).thenReturn(List.of(file));
 
-        mockMvc.perform(get("/api/files/longNote/data/" + longFileName))
+        mockMvc.perform(get("/api/files/5longNote/data/" + longFileName))
                 .andExpect(status().isOk())
                 .andExpect(content().bytes("long-content".getBytes()));
     }
@@ -189,11 +196,12 @@ public class FileEntityControllerTest {
         file.noteID = 6L;
 
         BasicNote mockNote = mock(BasicNote.class);
+        mockNote.id = 6L;
         when(noteRepository.findById(6L)).thenReturn(Optional.of(mockNote));
         when(mockNote.getTitle()).thenReturn("excelNote");
         when(fileEntityRepository.findAll()).thenReturn(List.of(file));
 
-        mockMvc.perform(get("/api/files/excelNote/data/specialFile"))
+        mockMvc.perform(get("/api/files/6excelNote/data/specialFile"))
                 .andExpect(status().isOk())
                 .andExpect(content().bytes("excel-content".getBytes()));
     }
@@ -204,11 +212,12 @@ public class FileEntityControllerTest {
         file.noteID = 7L;
 
         BasicNote mockNote = mock(BasicNote.class);
+        mockNote.id = 7L;
         when(noteRepository.findById(7L)).thenReturn(Optional.of(mockNote));
         when(mockNote.getTitle()).thenReturn("emptyNote");
         when(fileEntityRepository.findAll()).thenReturn(List.of(file));
 
-        mockMvc.perform(get("/api/files/emptyNote/data/emptyFile"))
+        mockMvc.perform(get("/api/files/7emptyNote/data/emptyFile"))
                 .andExpect(status().isOk())
                 .andExpect(content().bytes(new byte[0]));
     }
