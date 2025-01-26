@@ -1410,12 +1410,12 @@ public void clearTags() {
 
                 fileEntity.setNote(this.currentNote);
 
-                /*for(FileEntity file: fileEntityServerUtils.getFilesFromNote(currentNote)){
-                    if(Arrays.equals(file.getContent(), fileEntity.getContent())){
+                for(FileEntity file: fileEntityServerUtils.getFilesFromNote(currentNote)){
+                    if (file.getName().equals(fileEntity.getName())){
                         showErrorPopup("Error: File already added to the note!");
                         return;
                     }
-                }*/
+                }
 
                 System.out.println(fileEntity.getType());
 
