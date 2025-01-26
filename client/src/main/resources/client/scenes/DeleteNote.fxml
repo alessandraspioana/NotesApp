@@ -6,7 +6,7 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane minHeight="-Infinity" minWidth="-Infinity" prefHeight="180.0" prefWidth="320.0" stylesheets="@Application.css" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.DeleteNote">
+<BorderPane minHeight="-Infinity" minWidth="-Infinity" prefHeight="180.0" prefWidth="320.0" stylesheets="@Contrast.css" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.DeleteNote">
    <top>
       <VBox alignment="CENTER" style="-fx-alignment: CENTER;" BorderPane.alignment="CENTER">
          <BorderPane.margin>
@@ -15,19 +15,19 @@
          <children>
       
                                 <!-- Confirmation Message -->
-              <Label styleClass="all" fx:id="confirmationLabel" alignment="CENTER" contentDisplay="CENTER" prefHeight="60.0" prefWidth="250.0" text="Are you sure you want to delete the selected note?" wrapText="true" />
+              <Label  fx:id="confirmationLabel" alignment="CENTER" contentDisplay="CENTER" prefHeight="60.0" prefWidth="250.0" text="Are you sure you want to delete the selected note?" wrapText="true" />
          </children>
       </VBox>
    </top>
    <left>
-          <Button  styleClass="all" fx:id="cancelButton" onAction="#onCancel" prefHeight="20.0" prefWidth="80.0" id="delete-buttons" text="Cancel" BorderPane.alignment="CENTER">
+          <Button   fx:id="cancelButton" onAction="#onCancel" prefHeight="20.0" prefWidth="80.0" styleClass="delete-buttons" text="Cancel" BorderPane.alignment="CENTER">
          <BorderPane.margin>
             <Insets left="45.0" />
          </BorderPane.margin>
       </Button>
    </left>
    <right>
-          <Button styleClass="all" fx:id="deleteButton" onAction="#onDelete" prefHeight="20.0" prefWidth="80.0" id="delete-buttons" text="Delete" BorderPane.alignment="CENTER">
+          <Button  fx:id="deleteButton" onAction="#onDelete" prefHeight="20.0" prefWidth="80.0" styleClass="delete-buttons" text="Delete" BorderPane.alignment="CENTER">
          <BorderPane.margin>
             <Insets right="45.0" />
          </BorderPane.margin>
