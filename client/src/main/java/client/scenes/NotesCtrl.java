@@ -1139,7 +1139,7 @@ public void clearTags() {
 
                 filePathThing += "[" + fileEntity.getName() + "](" +
                         fileEntityServerUtils.getServerAddress() +
-                        "api/files/" + URLEncoder.encode(oldTitle, StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        "api/files/" + currentNote.id + URLEncoder.encode(oldTitle, StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
                         trimmedName + ")\n";
 
                 String newFilePathThing = "";
@@ -1150,7 +1150,7 @@ public void clearTags() {
 
                 newFilePathThing += "[" + fileEntity.getName() + "](" +
                         fileEntityServerUtils.getServerAddress() +
-                        "api/files/" + URLEncoder.encode(newTitle, StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        "api/files/" + currentNote.id + URLEncoder.encode(newTitle, StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
                         trimmedName + ")\n";
 
                 String editorResult = this.currentNote.getContent().replace(filePathThing, newFilePathThing);
@@ -1206,7 +1206,7 @@ public void clearTags() {
         try {
             Pattern pattern = Pattern.compile("!\\[(.+)]\\[(.+)]");
             Matcher matcher = pattern.matcher(markdownText);
-            String encodedTitle = URLEncoder.encode(currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+            String encodedTitle = currentNote.id+URLEncoder.encode(currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
             while (matcher.find()) {
                 String encodedFilename = URLEncoder.encode(matcher.group(2), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
                 String replacementStr = "!["+matcher.group(1)+"]("+
@@ -1483,7 +1483,7 @@ public void clearTags() {
 //                                        + "of file type " + fileType + '\n'
 //                                        + "of size " + fileEntity.getSize() + '\n');
 
-                fileEntity = fileEntityServerUtils.storeFileEntity(this.currentNote.getTitle(), fileEntity);
+                fileEntity = fileEntityServerUtils.storeFileEntity(currentNote.id, this.currentNote.getTitle(), fileEntity);
 
                 this.nosaving = true;
                 FileEntity f2 = new FileEntity();
@@ -1501,7 +1501,7 @@ public void clearTags() {
 
                 filePathThing += "[" + fileEntity.getName() + "](" +
                         fileEntityServerUtils.getServerAddress() +
-                        "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        "api/files/" + currentNote.id+URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
                         trimmedName + ")\n";
                 System.out.println("File link thingy: " + filePathThing + fileEntity.getType());
 
@@ -1712,7 +1712,7 @@ public void clearTags() {
 
                 filePathThing += "[" + fileEntity.getName() + "](" +
                         fileEntityServerUtils.getServerAddress() +
-                        "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        "api/files/" + currentNote.id+ URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
                         trimmedName + ")\n";
                 System.out.println("File link thingy: " + filePathThing + fileEntity.getType());
 
@@ -1750,7 +1750,7 @@ public void clearTags() {
         List<FileEntity> allFiles = fileEntityServerUtils.getFilesFromNote(this.currentNote);
         for (FileEntity fileEntity : allFiles) {
             if (fileEntity.getName().equals(selectedFile)) {
-                fileEntityServerUtils.deleteFileEntity(this.currentNote.getTitle(), fileEntity);
+                fileEntityServerUtils.deleteFileEntity(currentNote.id, this.currentNote.getTitle(), fileEntity);
                 String trimmedName = URLEncoder.encode(fileEntity.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
 
                 String filePathThing = "";
@@ -1761,7 +1761,7 @@ public void clearTags() {
 
                 filePathThing += "[" + fileEntity.getName() + "](" +
                         fileEntityServerUtils.getServerAddress() +
-                        "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                        "api/files/" +currentNote.id+ URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
                         trimmedName + ")\n";
 
                 String editorResult = this.currentNote.getContent().replace(filePathThing, "");
@@ -1884,7 +1884,7 @@ public void clearTags() {
             newFileName[0] = input; // Save the new file name
             if(newFileName[0] != null) {
                 System.out.println("New file name: " + newFileName[0]);
-                fileEntityServerUtils.renameFileEntity(this.currentNote.getTitle(), selectedFile, ogInput);
+                fileEntityServerUtils.renameFileEntity(currentNote.id, this.currentNote.getTitle(), selectedFile, ogInput);
                 System.out.println(ogInput);
                 List<FileEntity> files = this.currentNote.getFileEntityList();
                 for(FileEntity fileEntity : files) {
@@ -1900,7 +1900,7 @@ public void clearTags() {
 
                         filePathThing += "[" + fileEntity.getName() + "](" +
                                 fileEntityServerUtils.getServerAddress() +
-                                "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                                "api/files/" + currentNote.id+ URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
                                 trimmedName + ")\n";
 
                         fileEntity.setName(newFileName[0]);
@@ -1915,7 +1915,7 @@ public void clearTags() {
 
                         newFilePathThing += "[" + newFileName[0] + "](" +
                                 fileEntityServerUtils.getServerAddress() +
-                                "api/files/" + URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
+                                "api/files/" + currentNote.id+ URLEncoder.encode(this.currentNote.getTitle(), StandardCharsets.UTF_8).replaceAll("\\+", "%20") + "/data/" +
                                 newTrimmedName + ")\n";
 
                         String editorResult = this.currentNote.getContent().replace(filePathThing, newFilePathThing);

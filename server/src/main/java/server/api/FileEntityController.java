@@ -44,7 +44,7 @@ public class FileEntityController {
     public ResponseEntity<byte[]> getFile(@PathVariable String noteName, @PathVariable String fileName) {
         Optional<FileEntity> file = fileEntityRepository.findAll()
                 .stream()
-                .filter(x -> noteRepository.findById(x.noteID).get().getTitle().equals(noteName))
+                .filter(x -> (noteRepository.findById(x.noteID).get().id+noteRepository.findById(x.noteID).get().getTitle()).equals(noteName))
                 .filter(x -> x.getName().equals(fileName))
                 .findFirst();
         if(file.isPresent()) {
@@ -69,7 +69,7 @@ public class FileEntityController {
 
         Optional<FileEntity> testFile = fileEntityRepository.findAll()
                 .stream()
-                .filter(x -> noteRepository.findById(x.noteID).get().getTitle().equals(noteName))
+                .filter(x -> (noteRepository.findById(x.noteID).get().id+noteRepository.findById(x.noteID).get().getTitle()).equals(noteName))
                 .filter(x -> x.getName().equals(file.getName()))
                 .findFirst();
 
@@ -79,7 +79,7 @@ public class FileEntityController {
 
         Optional<BasicNote> note = noteRepository.findAll()
                 .stream()
-                .filter(x -> x.getTitle().equals(noteName))
+                .filter(x -> (x.id+x.getTitle()).equals(noteName))
                 .findFirst();
 
         if(note.isPresent()) {
@@ -102,7 +102,7 @@ public class FileEntityController {
     public List<FileEntity> getAllFiles(@PathVariable String noteName) {
         Optional<BasicNote> note = noteRepository.findAll()
                 .stream()
-                .filter(x -> x.getTitle().equals(noteName))
+                .filter(x -> (x.id+x.getTitle()).equals(noteName))
                 .findFirst();
 
         if(note.isPresent()) {
@@ -122,7 +122,7 @@ public class FileEntityController {
     public ResponseEntity<String> deleteFile(@PathVariable String noteName, @PathVariable String fileName) {
         Optional<FileEntity> file = fileEntityRepository.findAll()
                 .stream()
-                .filter(x -> noteRepository.findById(x.noteID).get().getTitle().equals(noteName))
+                .filter(x -> (noteRepository.findById(x.noteID).get().id+noteRepository.findById(x.noteID).get().getTitle()).equals(noteName))
                 .filter(x -> x.getName().equals(fileName))
                 .findFirst();
 
@@ -152,7 +152,7 @@ public class FileEntityController {
 
         Optional<FileEntity> file = fileEntityRepository.findAll()
                 .stream()
-                .filter(x -> noteRepository.findById(x.noteID).get().getTitle().equals(noteName))
+                .filter(x -> (noteRepository.findById(x.noteID).get().id+noteRepository.findById(x.noteID).get().getTitle()).equals(noteName))
                 .filter(x -> x.getName().equals(fileName))
                 .findFirst();
 
