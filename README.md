@@ -319,3 +319,9 @@ The following sections detail what we implemented as part of the meaningful addi
 - JSON Processing: Jackson
 - Testing: JUnit, Mockito
 - WebSocket: Java-WebSocket, Apache Tomcat
+
+
+## Use of generative AI
+
+- ChatGpt was used to create functions for the drag and drop functionality in the lists of notes and collections.
+- Tags were added to the "Select tags" menu and the user was able to select more tags at the same time. Thus the actual filtering of the  notes based on these tags was not working properly, since the list of appropriate tags was always empty. Generative AI was used to update the list of filtered notes (onTagSelected and populateMenu) and add a method in the TagService so that the selected tags were actually used to filter the notes.
