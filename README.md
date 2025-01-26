@@ -223,6 +223,7 @@ NetNote presents the following additional functionalities:
 
   <p>
   </p>
+  
 ## Meaningful extensions
 
 The following sections detail what we implemented as part of the meaningful additions.
@@ -232,7 +233,60 @@ The following sections detail what we implemented as part of the meaningful addi
 - Informational pop-ups that notify the user if any conditions are not respected(title duplication, deleting the default collection, trying to delete a collection that contains notes, server availability).
 
 #### 4.3 Embedded Files
-- the user can download the added files from a note
+- this section refers to the use of "Embedded Files" inside a note
+- the user can add files from their computer into the content of the note
+- they can do this by pressing the paperclip (Add Media) button placed next beneath the search bar and to the right of the Clear Tags button
+
+<p>
+      <img alt="node" height="100" src="/csep_pictures/add_media.png" width="400">
+   </p>
+
+- when pressing this button, the user is prompted with the file explorer from where they can add their desired file
+- since only png, jpg, jpeg and mp3 files are allowed, all of the other types of files are "greyed out" and cannot be added
+- after a file is added it's name will show up in the media box at the bottom of the screen
+
+<p>
+      <img alt="node" height="100" src="/csep_pictures/added_files.png" width="400">
+   </p>
+
+- upon addition, the following syntax is added to the content area ![file name](URI that points to the file in the database) - this will be referred to as 'long syntax' from now on
+- For mp3 files, the '!' shouldn't be added, and this will create a link to the right, which, when pressed will play the mp3 file (the player is not the best, but this is what flexmark offers)
+
+<p>
+      <img alt="node" height="100" src="/csep_pictures/long_syntax.png" width="400">
+   </p>
+
+- this syntax allows the file to be rendered by the markdown on the right 
+- the user also has the option to use the shortened syntax which is ![file name][file name] (this doesn't work for mp3's however) - this will be referred to as 'short syntax' from now on
+
+<p>
+      <img alt="node" height="100" src="/csep_pictures/short_syntax.png" width="400">
+   </p>
+
+- when the user right-clicks on any file from the aforementioned mediabox, they are prompted with a few options: Add Link, Rename, Delete, Download, Properties
+
+<p>
+      <img alt="node" height="100" src="/csep_pictures/file_options.png" width="400">
+   </p>
+
+- the 'Add Link' options simply adds the long syntax mentioned above of the selected file wherever the cursor is currently placed (going on the next row if the cursor is currently not on an empty row), thus rendering the file on the right
+- the 'Rename' option prompts the user with a pop up in which they can rename the chosen file with a few exceptions: if they try to enter either an empty name, the same name or the name of another file that is in the same note, they will get a red prompt telling them that this is not allowed
+- this option also updates all of the long syntax links with the new file name, thus making them still render after renaming (this doesn't apply for short syntax however)
+- the 'Delete' option simply deletes the file from the note as well as all mentions of the long syntax (again, this doesn't work for short syntax)
+- for performance reasons the markdown preview caches all images for 15 seconds, this allows it not to reload every image on every character typed to avoid flickering with bigger images. This however also means the image's old link might continue to work for a few seconds after a file is deleted/renamed
+- the 'Download' allows the user to download the file and use it locally, since the file are stored on the server
+- upon click, the user is prompted with the file explorer to choose their desired saving location as well as file name
+
+## Meaningful extension
+
+- apart from the quality of life features implemented with the goal of making the embedded files feature as natural and easy-to-use as possible, we have added the abilty to view the metadata of a file by choosing the 'Properties' option
+- the 'Properties' option shows a pop up with some of the metadata of the chosen file including: file name, date of adding, file type and file size
+
+
+<p>
+      <img alt="node" height="100" src="/csep_pictures/file_properties.png" width="400">
+   </p>
+   
 
 #### 4.4 Interconnected content
 - the user can individually deselect unwanted tags instead of clearing them all at the same time
