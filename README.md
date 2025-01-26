@@ -7,6 +7,7 @@
         * [Run the project](#run-the-project)
   * [Overview](#overview)
   * [Functionalities](#functionalities)
+      * [4.1 Basic Requirements](#41-basic-requirements)
   * [Additional functionalities](#additional-functionalities)
       * [4.2 Multi Collections](#42-multi-collections)
       * [4.3 Embedded Files](#43-embedded-files)
@@ -22,6 +23,8 @@
   * [Architecture (to be reviewed)](#architecture-to-be-reviewed)
   * [API Documentation (to be filled in)](#api-documentation-to-be-filled-in)
   * [Prerequisites (to be filled in)](#prerequisites-to-be-filled-in)
+  * [Technology Stack](#technology-stack)
+  * [Key Dependencies](#key-dependencies)
 <!-- TOC -->
 
 
@@ -91,7 +94,7 @@ automated change synchronization using WebSockets, multi-language support,
 and user-friendly collection management. 
 
 ## Functionalities
-###  Basic Requirements
+###  4.1 Basic Requirements
 ####  1.1 **Create/Update/Delete Notes**
 To create a new note, click the `Add` button on the left panel.
 Choose a title, then press the `Create` button. 
@@ -119,6 +122,20 @@ titles or content.
 #### 3. **Change theme** 
    To improve user experience, the application allows to change the theme for a better readability.
    <p></p>     
+
+   4. **Shortcuts**
+   
+      To ease scrolling around, the app can be used using a set of shortcuts:
+      - press ESC to set the focus to the searchbar
+      - create new note: Ctrl + N
+      - add media: Ctrl + F
+      - for delete notes, navigate to noteslist and tab, tab ,then enter deletebutton
+      - cycle through available collection: Ctrl + LEFT or RIGHT
+      - go to next/previous note: Ctrl + UP / DOWN 
+      - Searching for a term, opening the second hit, adding text to the note, ending the edit with a new search: ESC -> TYPE -> ENTER -> ESC
+      - Creating a new note, adding a Markdown description and seeing the rendered version: Ctrl + N
+      - Adding a new note Collection: Ctrl + L -> Click edit collection -> type title -> ENTER 
+      - close any popup: ESC
 
 ## Additional functionalities
 NetNote presents the following additional functionalities:
@@ -169,15 +186,15 @@ NetNote presents the following additional functionalities:
 
 <p></p>
 
-#### 4.5 Automated Change Syncronization
+#### 4.5 Automated Change Synchronization
 - Added message handling for different note operations (create/update/delete/sync)
 - Implemented real-time updates using WebSocket messages
 - Added support for different message types
 
 #### 4.6 Live Language Selection
 - NetNote supports 4 languages: English, German, Polish and Dutch
-- the Language button is situated in the upper cetral part of the app's interface
-- the button is not called explicitely "Language", instead it shows at all times the appropriate flag for the selected language
+- the Language button is situated in the upper central part of the app's interface
+- the button is not called explicitly "Language", instead it shows at all times the appropriate flag for the selected language
 - the contents and the name of notes are not translated, but the general interface is (e.g. "Search" and "Show errors" buttons and default text)
 - language can be switched at any point while using the app
 
@@ -192,6 +209,7 @@ The following sections detail what we implemented as part of the meaningful addi
 - Informational pop-ups that notify the user if any conditions are not respected(title duplication, deleting the default collection, trying to delete a collection that contains notes, server availability).
 
 #### 4.3 Embedded Files
+- the user can download the added files from a note
 
 #### 4.4 Interconnected content
 - the user can individually deselect unwanted tags instead of clearing them all at the same time
