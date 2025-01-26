@@ -31,7 +31,7 @@ public class SynchronizationControl {
         URI uri = new URI("ws://localhost:8080/ws");
         container.connectToServer(client, uri);
         client.addMessageHandler(c -> receiveNote(c));
-        System.out.println(this);
+        //System.out.println(this);
         System.out.println(this);
     }
 
@@ -88,8 +88,8 @@ public class SynchronizationControl {
             WSMessage m = new WSMessage(0, note.getID(), note);
             String jsonCommand = objectMapper.writeValueAsString(m);
             client.sendMessage(jsonCommand);
-            System.out.println(jsonCommand);
-            System.out.println(this);
+            //System.out.println(jsonCommand);
+            //System.out.println(this);
 
         } catch (JsonProcessingException e) {
             e.printStackTrace();
@@ -101,8 +101,8 @@ public class SynchronizationControl {
             WSMessage m = new WSMessage(1, note.getID(), note);
             String jsonCommand = objectMapper.writeValueAsString(m);
             client.sendMessage(jsonCommand);
-            System.out.println(jsonCommand);
-            System.out.println(this);
+            //System.out.println(jsonCommand);
+            //System.out.println(this);
 
         } catch (JsonProcessingException e) {
             e.printStackTrace();
@@ -114,8 +114,8 @@ public class SynchronizationControl {
             WSMessage m = new WSMessage(2, note.getID(), note);
             String jsonCommand = objectMapper.writeValueAsString(m);
             client.sendMessage(jsonCommand);
-            System.out.println(jsonCommand);
-            System.out.println(this);
+            //System.out.println(jsonCommand);
+            //System.out.println(this);
 
         } catch (JsonProcessingException e) {
             e.printStackTrace();
@@ -127,8 +127,8 @@ public class SynchronizationControl {
             WSMessage m = new WSMessage(32, 0, note);
             String jsonCommand = objectMapper.writeValueAsString(m);
             client.sendMessage(jsonCommand);
-            System.out.println(jsonCommand);
-            System.out.println(this);
+            //System.out.println(jsonCommand);
+            //System.out.println(this);
 
         } catch (JsonProcessingException e) {
             e.printStackTrace();
@@ -140,8 +140,8 @@ public class SynchronizationControl {
             WSMessage m = new WSMessage(33, 0, null);
             String jsonCommand = objectMapper.writeValueAsString(m);
             client.sendMessage(jsonCommand);
-            System.out.println(jsonCommand);
-            System.out.println(this);
+            //System.out.println(jsonCommand);
+            //System.out.println(this);
 
         } catch (JsonProcessingException e) {
             e.printStackTrace();

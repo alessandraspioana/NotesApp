@@ -10,6 +10,8 @@
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.effect.InnerShadow?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.ColumnConstraints?>
@@ -24,12 +26,12 @@
 
 <BorderPane xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.NotesCtrl">
    <center>
-      <SplitPane dividerPositions="0.158, 0.652" prefHeight="400.0" prefWidth="900.0">
+      <SplitPane dividerPositions="0.4, 0.652" prefHeight="400.0" prefWidth="900.0">
          <items>
             <!-- Left Section: Notes List -->
-            <BorderPane maxWidth="350.0" minWidth="200.0">
+            <BorderPane maxWidth="350.0" minWidth="200.0" prefHeight="487.0" prefWidth="0.0">
                <center>
-                  <ListView fx:id="notesList" BorderPane.alignment="CENTER" />
+                  <ListView fx:id="notesList" minWidth="120.0" styleClass="all" BorderPane.alignment="CENTER" />
                </center>
                <bottom>
                   <HBox id="buttons-HBox" alignment="CENTER" prefHeight="50.0" spacing="10" BorderPane.alignment="CENTER">
@@ -82,7 +84,7 @@
                         <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
                      </rowConstraints>
                      <children>
-                        <TextField id="note-title-section" fx:id="titleField" prefHeight="30.0" promptText="Enter note title" />
+                        <TextField id="note-title-section" fx:id="titleField" editable="false" prefHeight="30.0" promptText="Enter note title" />
                         <ComboBox fx:id="changeCollectionCombobox" prefWidth="150.0" GridPane.columnIndex="1" />
                      </children>
                   </GridPane>
@@ -90,9 +92,9 @@
             </BorderPane>
 
             <!-- Right Section: Markdown Preview -->
-            <BorderPane id="web-view-wrap" minWidth="200.0">
+            <BorderPane id="web-view-wrap" minWidth="300.0">
                <center>
-                  <WebView fx:id="webView" prefHeight="250.0" prefWidth="200.0" />
+                  <WebView fx:id="webView" minWidth="200.0" prefHeight="250.0" prefWidth="200.0" />
                </center>
                <bottom>
                   <AnchorPane prefHeight="70.0" prefWidth="306.0" style=" -fx-background-color: white" BorderPane.alignment="CENTER">
@@ -161,6 +163,16 @@
                      <HBox.margin>
                         <Insets right="10.0" />
                      </HBox.margin></Button>
+                  <Button fx:id="undoButton" mnemonicParsing="false" onAction="#undo" text="Undo" />
+                  <Button maxHeight="36.0" mnemonicParsing="false" onAction="#reloadNotes">
+                     <graphic>
+                        <ImageView fitHeight="150.0" fitWidth="14.0" pickOnBounds="true" preserveRatio="true">
+                           <image>
+                              <Image url="@refresh.png" />
+                           </image>
+                        </ImageView>
+                     </graphic>
+                  </Button>
                </children>
                <padding>
                   <Insets bottom="5.0" left="150.0" top="5.0" />

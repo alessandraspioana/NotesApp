@@ -1,7 +1,6 @@
 package commons;
 
 import jakarta.persistence.*;
-
 import java.util.*;
 
 @Entity
@@ -251,6 +250,17 @@ public class BasicNote implements Note {
         for (FileEntity i : getFileEntityList()) {
             i.setContent(null);
         }
+    }
+
+    public void setTo(BasicNote target) {
+        this.id = target.id;
+        this.title = target.title;
+        this.IdOfCollection = target.IdOfCollection;
+        this.content = target.content;
+        this.fileEntityList = new ArrayList<>(target.fileEntityList);
+        this.tags = new HashSet<>(target.tags);
+        this.references = new HashSet<>(target.references);
+        this.collection = target.collection;
     }
 }
 
