@@ -135,6 +135,7 @@ public class EditCollectionsCtrl {
             }
         });
 
+        // In Edit Collection Popup, Ctrl+D will delete the selected collection.
         Platform.runLater(() -> {
             Scene scene = collectionsList.getScene();
             if (scene != null) {
@@ -487,6 +488,8 @@ public class EditCollectionsCtrl {
 
     /**
      * this method is for keyboard navigation in Edit Collection PopUp
+     * Vertically, in the listView of collection list, user can use UP or Down to
+     * choose different collection.
      */
     private void moveFocusHorizontally(int direction) {
         Node focusedNode = getFocusedNode();
@@ -504,7 +507,11 @@ public class EditCollectionsCtrl {
                 .orElse(null);
     }
 
-    // Navigation handler for keyboard
+    /**
+     * this method is for keyboard navigation in Edit Collection PopUp
+     * Horizontally, pressing Left or Right would switch between collection list and title field.
+     * @param event
+     */
     private void handleKeyboardNavigation(KeyEvent event) {
         Node focusedNode = getFocusedNode();
 
@@ -519,6 +526,7 @@ public class EditCollectionsCtrl {
 
     /**
      * this method is for deleting collection
+     * when pressing Ctrl+D, the selected collection will be deleted.
      * @param keyEvent keyboard shortcuts
      */
     private void handleKeyboardShortcuts(KeyEvent keyEvent) {

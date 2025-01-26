@@ -2772,6 +2772,10 @@ public void clearTags() {
     }
 
 
+    /**
+     * This method is for fetching all notes of the selected collections
+     * when cycling through different collections.
+     */
     private void fetchCollections() {
         try {
             collections = noteService.getAllCollections().stream()
@@ -2881,6 +2885,10 @@ public void clearTags() {
         });
     }
 
+    /**
+     * this method is for update collections in collectionsCombobox when cycling to
+     * a different collection.
+     */
     private void updateCollectionsInUI() {
         if (collectionsList == null) {
             System.err.println("Error: collectionList is not initialized. Check FXML binding.");
@@ -2907,7 +2915,9 @@ public void clearTags() {
         }
     }
 
-    // Utility method to get the currently focused node
+    /**
+     * Utility method to get the currently focused node.
+     */
     private Node getFocusedNode() {
         return verticalNavigationNodes.stream()
                 .filter(Node::isFocused)
@@ -2915,7 +2925,12 @@ public void clearTags() {
                 .orElse(null);
     }
 
-    // Navigation handler for keyboard
+    /**
+     * this method is for keyboard navigation by Up or Down.
+     * when focus is in content area, the navigation is disabled
+     * so that editing in note can use up, down, left, right.
+     * @param event pressing Up or Down
+     */
     private void handleKeyboardNavigation(KeyEvent event) {
         Node focusedNode = getFocusedNode();
 
@@ -2933,6 +2948,10 @@ public void clearTags() {
         }
     }
 
+    /**
+     * this method handles moving focus vertically.
+     * @param direction press up or down
+     */
     private void moveFocusVertically(int direction) {
         Node focusedNode = getFocusedNode();
         int currentIndex = verticalNavigationNodes.indexOf(focusedNode);
@@ -2951,6 +2970,11 @@ public void clearTags() {
         }
     }
 
+    /**
+     * this method sets the logic of navigation when collectionsCombobox is opened.
+     * users can choose different collection by up or down and select it by
+     * pressing enter.
+     */
     private void setupCollectionsComboBoxNavigation() {
         collectionsComboBox.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ENTER) {
@@ -2997,6 +3021,10 @@ public void clearTags() {
         });
     }
 
+    /**
+     * this method handles opening collection.
+     * @param collectionName the name of collection
+     */
     private void openCollection(String collectionName) {
         try {
             List<BasicNote> notes = noteService.getNotesForCollection(collectionName);
