@@ -123,19 +123,32 @@ titles or content.
    To improve user experience, the application allows to change the theme for a better readability.
    <p></p>     
 
-   4. **Shortcuts**
-   
-      To ease scrolling around, the app can be used using a set of shortcuts:
-      - press ESC to set the focus to the searchbar
-      - create new note: Ctrl + N
-      - add media: Ctrl + F
-      - for delete notes, navigate to noteslist and tab, tab ,then enter deletebutton
-      - cycle through available collection: Ctrl + LEFT or RIGHT
-      - go to next/previous note: Ctrl + UP / DOWN 
-      - Searching for a term, opening the second hit, adding text to the note, ending the edit with a new search: ESC -> TYPE -> ENTER -> ESC
-      - Creating a new note, adding a Markdown description and seeing the rendered version: Ctrl + N
-      - Adding a new note Collection: Ctrl + L -> Click edit collection -> type title -> ENTER 
-      - close any popup: ESC
+#### 4. **Shortcuts**
+
+- To set the focus to the searchbar / close any popup: `ESC`
+- To create new note: `Ctrl + N`
+- To cycle through available collection: `Ctrl + LEFT/RIGHT arrow`
+- To go to next/previous note: `Ctrl + UP / DOWN`
+- To refresh: `Ctrl + H`
+- To add media: `Ctrl + F`
+- To delete notes: the user should first navigate to noteList by `UP / DOWN arrows` , press `Tab`, following another `Tab` then press `Enter`.
+
+- To navigate without a mouse: use `UP arrow` or `DOWN arrow` to navigate to any site
+- Searching for a term, opening the second hit, adding text to the note, ending the edit with a new search:
+  - Press `ESC` to set the focus to the searchbar
+  - Type in the searchbar, then press `ENTER` to search
+  - Press `ENTER` to open the note and start to edit in the textArea
+  - Press `ESC` to end the edit and start a new search
+
+
+- Creating a new note, adding a Markdown description and seeing the rendered version: Use `Ctrl + N`
+- Adding a new note Collection:
+1. Press `Ctrl + L` to open collectionsComboBox
+2. Use `DOWN arrow` to navigate to Edit collection
+3. Click `Edit Collection`
+4. Type title of collection in title field
+5. Press `ENTER` to save.
+Note: when the focus is in the ContentArea, keyboard navigation is disabled for the sake of editing. If user wants to navigate to other sites, press `ESC` to set the focus to the searchbar and then keyboard navigation is enabled.
 
 ## Additional functionalities
 NetNote presents the following additional functionalities:
