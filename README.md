@@ -299,10 +299,9 @@ The following sections detail what we implemented as part of the meaningful addi
 - Client/Server have shared data structures and use Jackson for automated object-mapping to/from JSON.
 - It allows concurrent connection to server for at least 10 clients
 
-## API Documentation 
-- Endpoint descriptions
-- Request/response formats
-- Authentication mechanisms
+## Using non default URL in client
+- the url is loaded with java's preferences API (https://docs.oracle.com/javase/8/docs/api/java/util/prefs/Preferences.html), if a key with the name of "server" exists it uses it's value for the URLs, otherwise `127.0.0.1:8080` will be used
+- the server address format is `://<ip>:<port>/` where the slashes and colon are just characters and `<ip>` and `<port>` are the ip and port accordingly
 
 ## Technology Stack
 
