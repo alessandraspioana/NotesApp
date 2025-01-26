@@ -48,7 +48,7 @@ public class FileEntityController {
                 .filter(x -> x.getName().equals(fileName))
                 .findFirst();
         if(file.isPresent()) {
-            return ResponseEntity.status(HttpStatus.OK).cacheControl(CacheControl.maxAge(60, TimeUnit.MINUTES)).contentType(MediaType
+            return ResponseEntity.status(HttpStatus.OK).cacheControl(CacheControl.maxAge(15, TimeUnit.SECONDS)).contentType(MediaType
                     .parseMediaType(file.get().getType())).body(file.get().getContent());
         }
         return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
