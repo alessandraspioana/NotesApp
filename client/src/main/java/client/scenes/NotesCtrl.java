@@ -484,20 +484,10 @@ public class NotesCtrl {
         });
 
         // Initialize vertical and horizontal navigation nodes
-        verticalNavigationNodes = List.of(searchBar, languageButton, collectionsComboBox,
-                    tagFilterMenu, clearTagsButton, themeButton, notesList,
-                    titleField, changeCollectionCombobox, contentArea);
+        verticalNavigationNodes = List.of(searchBar, collectionsComboBox
+                , notesList, newNote, deleteNote, addMedia, titleField, contentArea);
         horizontalNavigationNodes = List.of(newNote, deleteNote);
 
-        // Add a global key event listener to handle "Ctrl + L"
-        Platform.runLater(() -> {
-            Scene scene = collectionsComboBox.getScene();
-            if (scene != null) {
-                scene.addEventFilter(KeyEvent.KEY_PRESSED, this::handleKeyboardShortcuts);
-            } else {
-                System.err.println("Scene is not attached to collectionsComboBox.");
-            }
-        });
 
         // Add key event handler for navigation
         Platform.runLater(() -> {
@@ -2599,22 +2589,14 @@ public void clearTags() {
      */
     private void handleKeyboardShortcuts(KeyEvent event) {
         try {
-            if (searchBar.isFocused() || collectionsComboBox.isFocused()
-                    || languageButton.isFocused() || tagFilterMenu.isFocused()
-                    || clearTagsButton.isFocused() || themeButton.isFocused()
-                    || changeCollectionCombobox.isFocused() || titleField.isFocused()
-                    || newNote.isFocused() || deleteNote.isFocused()
-                    || contentArea.isFocused() || addMedia.isFocused()
-                    || notesList.isFocused())
-            {
+            if (searchBar.isFocused() || contentArea.isFocused()) {
                 if (event.getCode() == KeyCode.ESCAPE) {
                     if (contentArea.isFocused()) {
                         // Save the note and return focus to the search bar
                         saveNote();
                         Platform.runLater(() -> searchBar.requestFocus());
-                        event.consume();
                     }
-                    Platform.runLater(() -> searchBar.requestFocus());
+                    event.consume();
                 } else if (event.getCode() == KeyCode.ENTER && searchBar.isFocused()) {
                     // Trigger search logic
                     search(new ActionEvent());
@@ -2630,33 +2612,30 @@ public void clearTags() {
                     }
                     event.consume();
                 }
+                return;
+            }
 
-                if (event.isControlDown()) {
-                    switch (event.getCode()) {
-                        case N -> {
-                                newNote.fire();
-                                contentArea.requestFocus();
+            if (event.isControlDown()) {
+                switch (event.getCode()) {
+                    case N -> createNewNote(); // Ctrl+N
+                    case S -> saveCurrentNote(); // Ctrl+S
+                    case F -> Platform.runLater(() -> searchBar.requestFocus()); // Ctrl+F
+                    case D -> deleteSelectedNote(); // Ctrl+D
+                    case UP -> cycleToNextCollection(true); // Ctrl+Up for previous collection
+                    case DOWN -> cycleToNextCollection(false); // Ctrl+Down for next collection
+                    case LEFT -> goToAdjacentNote(false); // Ctrl+Left for previous note
+                    case RIGHT -> goToAdjacentNote(true); // Ctrl+Right for next note
+                    case R -> renderMarkdown();  // Ctrl+R: Render Markdown in the editor
+                    case L -> {
+                        if (event.isShiftDown()) {
+                            createNewCollection();
                         }
-                        case S -> saveNote(); // Ctrl+S
-                        case F -> addMedia(); // Ctrl+F
-                        // for delete notes, navigate to noteslist and tab,tab ,
-                        // then click deletebutton
-                        case LEFT -> cycleToNextCollection(true); // Ctrl+Up for previous collection
-                        case RIGHT -> cycleToNextCollection(false); // Ctrl+Down for next collection
-                        case UP -> goToAdjacentNote(false); // Ctrl+Left for previous note
-                        case DOWN -> goToAdjacentNote(true); // Ctrl+Right for next note
-                        case R -> renameSelectedNote();  // Ctrl+R: Render Markdown in the editor
-                    }
+                    }  //Ctrl+Shift+L: Create a new collection
                 }
+            }
 
-                // Check for "Ctrl + L"
-                if (event.isControlDown() && event.getCode() == KeyCode.L) {
-                    Platform.runLater(() -> {
-                        collectionsComboBox.show(); // Programmatically open the ComboBox
-                    });
-                    event.consume(); // Prevent further propagation of the event
-                }
-
+            if (event.getCode() == KeyCode.ESCAPE) {
+                Platform.runLater(() -> searchBar.requestFocus()); // ESC
             }
 
             // Consume event only for shortcuts; let default behavior happen otherwise
@@ -2742,32 +2721,18 @@ public void clearTags() {
      * @param next up or down button
      */
     private void goToAdjacentNote(boolean next) throws Exception {
-        ObservableList<BasicNote> ListofNotes = notesList.getItems();
+        int currentIndex = notesList.getSelectionModel().getSelectedIndex();
+        if (currentIndex == -1 || notesList.getItems().isEmpty()) return;
 
-        // Get the current selected index in notesList
-        int currentIndex = ListofNotes.indexOf(currentNote);
+        int newIndex = next
+                ? (currentIndex + 1) % notesList.getItems().size()
+                : (currentIndex - 1 + notesList.getItems().size()) % notesList.getItems().size();
 
-        // Return early if there are no notes or no selection
-        if (currentIndex == -1 || ListofNotes.isEmpty()) return;
-
-        // Calculate the new index in a circular fashion
-        int newIndex;
-        if (next) {
-            newIndex = ((currentIndex + 1 + ListofNotes.size())
-                    % ListofNotes.size());
-        } else {
-            newIndex = (currentIndex - 1 + ListofNotes.size())
-                    % ListofNotes.size();
-        }
-
-        // Select the new note in notesList
         notesList.getSelectionModel().select(newIndex);
-
-        // Load the selected note
         BasicNote selectedNote = notesList.getSelectionModel().getSelectedItem();
-        titleField.setText(selectedNote.getTitle()); // Update the title field
-        contentArea.setText(selectedNote.getContent()); // Update the content area
+        loadNote(selectedNote);
 
+        collectionsComboBox.getSelectionModel().select(newIndex); // Update ComboBox
         System.out.println("Navigated to note: " + selectedNote.getTitle());
     }
 
@@ -2985,7 +2950,7 @@ public void clearTags() {
                     event.consume();
                 } else {
                     // Select the currently highlighted item
-                    if (highlightedIndex >= 0 && highlightedIndex < collectionsComboBox.getItems().size() - 1) {
+                    if (highlightedIndex >= 0 && highlightedIndex < collectionsComboBox.getItems().size()) {
                         collectionsComboBox.getSelectionModel().select(highlightedIndex);
                         String selectedCollection = collectionsComboBox.getItems().get(highlightedIndex);
                         openCollection(selectedCollection); // Explicitly open the selected collection
@@ -2996,7 +2961,7 @@ public void clearTags() {
             } else if (event.getCode() == KeyCode.UP || event.getCode() == KeyCode.DOWN) {
                 if (collectionsComboBox.isShowing()) {
                     // Move the highlight up or down
-                    int itemCount = collectionsComboBox.getItems().size() - 1;
+                    int itemCount = collectionsComboBox.getItems().size();
                     if (event.getCode() == KeyCode.UP) {
                         highlightedIndex = (highlightedIndex - 1 + itemCount) % itemCount;
                     } else if (event.getCode() == KeyCode.DOWN) {

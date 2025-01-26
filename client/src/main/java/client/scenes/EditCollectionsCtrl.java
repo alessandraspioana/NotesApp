@@ -114,36 +114,6 @@ public class EditCollectionsCtrl {
             collectionsList.getSelectionModel().selectFirst();
         }
 
-        // Ensure the ESC key closes the popup
-        Platform.runLater(() -> {
-            Stage stage = (Stage) createCollection.getScene().getWindow();
-            stage.getScene().addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-                if (event.getCode() == KeyCode.ESCAPE) {
-                    stage.close(); // Close the stage when ESC is pressed
-                }
-            });
-        });
-
-        horizontalNavigationNodes = List.of(collectionsList, title);
-
-        Platform.runLater(() -> {
-            Scene scene = collectionsList.getScene();
-            if (scene != null) {
-                scene.addEventFilter(KeyEvent.KEY_PRESSED, this::handleKeyboardNavigation);
-            } else {
-                System.err.println("Scene is not attached to the collectionList.");
-            }
-        });
-
-        // In Edit Collection Popup, Ctrl+D will delete the selected collection.
-        Platform.runLater(() -> {
-            Scene scene = collectionsList.getScene();
-            if (scene != null) {
-                scene.addEventFilter(KeyEvent.KEY_PRESSED, this::handleKeyboardShortcuts);
-            } else {
-                System.err.println("Scene is not attached to collectionsComboBox.");
-            }
-        });
 
     }
 
@@ -486,57 +456,4 @@ public class EditCollectionsCtrl {
         });
     }
 
-    /**
-     * this method is for keyboard navigation in Edit Collection PopUp
-     * Vertically, in the listView of collection list, user can use UP or Down to
-     * choose different collection.
-     */
-    private void moveFocusHorizontally(int direction) {
-        Node focusedNode = getFocusedNode();
-        int currentIndex = horizontalNavigationNodes.indexOf(focusedNode);
-        if (currentIndex != -1) {
-            int nextIndex = (currentIndex + direction + horizontalNavigationNodes.size()) % horizontalNavigationNodes.size();
-            horizontalNavigationNodes.get(nextIndex).requestFocus();
-        }
-    }
-
-    private Node getFocusedNode() {
-        return horizontalNavigationNodes.stream()
-                .filter(Node::isFocused)
-                .findFirst()
-                .orElse(null);
-    }
-
-    /**
-     * this method is for keyboard navigation in Edit Collection PopUp
-     * Horizontally, pressing Left or Right would switch between collection list and title field.
-     * @param event
-     */
-    private void handleKeyboardNavigation(KeyEvent event) {
-        Node focusedNode = getFocusedNode();
-
-        if (event.getCode() == KeyCode.LEFT) {
-            moveFocusHorizontally(-1);
-            event.consume();
-        } else if (event.getCode() == KeyCode.RIGHT) {
-            moveFocusHorizontally(1);
-            event.consume();
-        }
-    }
-
-    /**
-     * this method is for deleting collection
-     * when pressing Ctrl+D, the selected collection will be deleted.
-     * @param keyEvent keyboard shortcuts
-     */
-    private void handleKeyboardShortcuts(KeyEvent keyEvent) {
-        if(keyEvent.getCode() == KeyCode.D && keyEvent.isControlDown()){
-            try {
-                deleteCollection.fire();
-            }
-            catch(Exception e){
-                System.err.println("Failed to delete collection: " + e.getMessage());
-            }
-        }
-    }
 }
