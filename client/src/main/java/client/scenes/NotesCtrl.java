@@ -199,6 +199,8 @@ public class NotesCtrl {
     @Inject
     ArrayList<BasicNote> undoList;
 
+    private boolean undoForbiddenDelete = false;
+
     /**
      * Timestamp of last time the Crtl-Z bind was used (to make it controllable not instantly undoing everything)
      */
@@ -615,6 +617,7 @@ public class NotesCtrl {
                 loadNotesCollectionChangeCombobox();
                 if (oldSelection != null && oldSelection.getID() != newSelection.getID()) {
                     undoList.clear();
+                    undoForbiddenDelete = false;
                 }
             } else {
                 titleField.clear();
@@ -778,7 +781,8 @@ public class NotesCtrl {
 
         loadNotesToList();
 
-/// //////////////////////
+        undoList.clear();
+        undoForbiddenDelete = false;
     }
 
     /**
@@ -1287,6 +1291,7 @@ public void clearTags() {
         BasicNote tmp = new BasicNote();
         tmp.setTo(currentNote);
         undoList.add(tmp);
+        undoForbiddenDelete = false;
 
         try {
 
@@ -1379,6 +1384,8 @@ public void clearTags() {
             showInformationPopup("Info: Note deleted successfully");
             titleField.setEditable(false);
             currentNote = null;
+
+            undoForbiddenDelete = true;
 
             // Select the next note in the list, if available
             if (!notesList.getItems().isEmpty()) {
@@ -1765,6 +1772,8 @@ public void clearTags() {
                 showMedia(this.currentNote);
                 this.nosaving = false;
                 this.saveNote();
+                undoList.clear();
+                undoForbiddenDelete = true;
                 showInformationPopup("Info: File deleted successfully!");
             }
         }
@@ -3274,7 +3283,7 @@ public void clearTags() {
      * The main function for reverting to earlier saved states of current note
      */
     @FXML
-    public void undo() {
+    public synchronized void undo() {
         if (currentNote == null)
             return;
         if (System.currentTimeMillis()-lastUndoTime < 350) {
@@ -3282,6 +3291,10 @@ public void clearTags() {
         }
         lastUndoTime = System.currentTimeMillis();
         if (undoList.size() <= 1) {
+            if (undoForbiddenDelete) {
+                showErrorPopup("You can't undo deletion of notes or files");
+                return;
+            }
             showInformationPopup("You reached the end of the remembered actions which can be undone");
             return;
         }
@@ -3304,6 +3317,7 @@ public void clearTags() {
         titleField.setEditable(false);
         loadNotesCollectionChangeCombobox();
         showMedia(currentNote);
+        rerender();
         updatePreview(currentNote.getContent());
         nosaving = false;
 

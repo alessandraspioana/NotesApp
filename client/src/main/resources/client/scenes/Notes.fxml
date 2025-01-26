@@ -28,9 +28,9 @@
       <SplitPane dividerPositions="0.4, 0.652" prefHeight="400.0" prefWidth="900.0">
          <items>
             <!-- Left Section: Notes List -->
-            <BorderPane maxWidth="350.0" minWidth="0.0" prefHeight="487.0" prefWidth="0.0">
+            <BorderPane maxWidth="350.0" minWidth="200.0" prefHeight="487.0" prefWidth="0.0">
                <center>
-                  <ListView fx:id="notesList" styleClass="all" BorderPane.alignment="CENTER" />
+                  <ListView fx:id="notesList" minWidth="120.0" styleClass="all" BorderPane.alignment="CENTER" />
                </center>
                <bottom>
                   <HBox id="buttons-HBox" alignment="CENTER" prefHeight="50.0" spacing="10" BorderPane.alignment="CENTER">
@@ -41,15 +41,6 @@
                         <font>
                            <Font size="11.0" />
                         </font></Button>
-                     <Button maxHeight="36.0" mnemonicParsing="false" onAction="#reloadNotes">
-                        <graphic>
-                           <ImageView fitHeight="150.0" fitWidth="28.0" pickOnBounds="true" preserveRatio="true">
-                              <image>
-                                 <Image url="@refresh.png" />
-                              </image>
-                           </ImageView>
-                        </graphic>
-                     </Button>
                      <Button fx:id="deleteNote" contentDisplay="RIGHT" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" mnemonicParsing="false" onAction="#deleteNotePopup" prefHeight="36.0" prefWidth="80.0" styleClass="all" text="Delete">
                         <graphic>
                            <SVGPath content="M 14.984375 2.4863281 A 1.0001 1.0001 0 0 0 14 3.5 L 14 4 L 8.5 4 A 1.0001 1.0001 0 0 0 7.4863281 5 L 6 5 A 1.0001 1.0001 0 1 0 6 7 L 24 7 A 1.0001 1.0001 0 1 0 24 5 L 22.513672 5 A 1.0001 1.0001 0 0 0 21.5 4 L 16 4 L 16 3.5 A 1.0001 1.0001 0 0 0 14.984375 2.4863281 z M 6 9 L 7.7929688 24.234375 C 7.9109687 25.241375 8.7633438 26 9.7773438 26 L 20.222656 26 C 21.236656 26 22.088031 25.241375 22.207031 24.234375 L 24 9 L 6 9 z" scaleX="0.5" scaleY="0.5" />
@@ -104,9 +95,9 @@
             </BorderPane>
 
             <!-- Right Section: Markdown Preview -->
-            <BorderPane id="web-view-wrap" minWidth="200.0">
+            <BorderPane id="web-view-wrap" minWidth="300.0">
                <center>
-                  <WebView fx:id="webView" prefHeight="250.0" prefWidth="200.0" />
+                  <WebView fx:id="webView" minWidth="200.0" prefHeight="250.0" prefWidth="200.0" />
                </center>
                <bottom>
                   <AnchorPane prefHeight="70.0" prefWidth="306.0" style=" -fx-background-color: white" BorderPane.alignment="CENTER">
@@ -158,6 +149,15 @@
                   <Button fx:id="clearTagsButton" mnemonicParsing="false" onAction="#clearTags" text="Clear Tags" />
                   <Button fx:id="themeButton" mnemonicParsing="false" onAction="#changeTheme" text="Switch Theme" />
                   <Button fx:id="undoButton" mnemonicParsing="false" onAction="#undo" text="Undo" />
+                  <Button maxHeight="36.0" mnemonicParsing="false" onAction="#reloadNotes">
+                     <graphic>
+                        <ImageView fitHeight="150.0" fitWidth="14.0" pickOnBounds="true" preserveRatio="true">
+                           <image>
+                              <Image url="@refresh.png" />
+                           </image>
+                        </ImageView>
+                     </graphic>
+                  </Button>
                </children>
                <padding>
                   <Insets bottom="5.0" left="150.0" top="5.0" />
