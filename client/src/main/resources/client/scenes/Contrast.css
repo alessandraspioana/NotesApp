@@ -1,5 +1,5 @@
 /* Apply font styles to all buttons globally */
-.all {
+* {
     -fx-font-family: "Comic Sans MS";
     -fx-font-size: 14px;
     -fx-font-weight: 700;
@@ -87,25 +87,42 @@
 
 }
 
+.collectionButtons {
+    -fx-background-color: #676767;
+    -fx-text-fill: white;
+}
+
+#renameNote{
+    -fx-background-radius: 15;
+}
+
+.popup-button {
+    -fx-background-color: #676767;
+    -fx-text-fill: white;
+}
+
 .error-box-text-area {
     -fx-border-color: black;
 }
 
 .delete-buttons {
-    -fx-background-color: #e6e6e6;
+    -fx-background-color: #676767;
+    -fx-text-fill: #ffffff;
 }
 
 #createNote.button {
-    -fx-font-family: "Comic Sans MS";
-    -fx-font-size: 14px;
-    -fx-font-weight: 700;
-    -fx-background-color: #3aac0d;
+    -fx-background-color: #676767;
     -fx-text-fill: #ffffff;
 
 }
 
 #cancelNote.button {
-    -fx-background-color: #ae1b1b;
+    -fx-background-color: #676767;
+    -fx-text-fill: #ffffff;
+}
+
+#createNoteField{
+    -fx-background-radius: 15;
 }
 
 #language-button {

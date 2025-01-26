@@ -1,5 +1,5 @@
 /* Apply font styles to all buttons globally */
-.all {
+* {
     -fx-font-family: "Comic Sans MS";
     -fx-font-size: 14px;
     -fx-font-weight: 700;

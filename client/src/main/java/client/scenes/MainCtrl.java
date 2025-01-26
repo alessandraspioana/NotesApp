@@ -39,6 +39,9 @@ public class MainCtrl {
         this.stage = stage;
         scene = new Scene(nodes.getValue(), Color.WHITE);
 
+        stage.setMinHeight(500);
+        stage.setMinWidth(900);
+
         String css = this.getClass().getResource("Contrast.css").toExternalForm();
         scene.getStylesheets().add(css);
         stage.getIcons().add(new Image("client/scenes/AppLogo.png"));

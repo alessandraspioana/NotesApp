@@ -18,6 +18,7 @@ import javafx.animation.Timeline;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -29,6 +30,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -1408,12 +1410,12 @@ public void clearTags() {
 
                 fileEntity.setNote(this.currentNote);
 
-                /*for(FileEntity file: fileEntityServerUtils.getFilesFromNote(currentNote)){
-                    if(Arrays.equals(file.getContent(), fileEntity.getContent())){
+                for(FileEntity file: fileEntityServerUtils.getFilesFromNote(currentNote)){
+                    if (file.getName().equals(fileEntity.getName())){
                         showErrorPopup("Error: File already added to the note!");
                         return;
                     }
-                }*/
+                }
 
                 System.out.println(fileEntity.getType());
 
@@ -1773,22 +1775,41 @@ public void clearTags() {
     }
 
     private void renameFile(String selectedFile) {
+        // Create a new Stage (Popup Window)
         Stage popupStage = new Stage();
         popupStage.initModality(Modality.APPLICATION_MODAL);
-        popupStage.setTitle("Rename File");
+        popupStage.setTitle(getNameBeforeDot(selectedFile));
 
-        // Input field for new file name
+        // Label at the top
+        Label titleLabel = new Label("Rename File");
+        titleLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: 700; -fx-font-family: 'Comic Sans MS'");
+
+        // Input field for renaming the file
         TextField inputField = new TextField();
-        inputField.setPromptText("Enter new file name");
+        inputField.setPromptText(getNameBeforeDot(selectedFile));
         inputField.setText(getNameBeforeDot(selectedFile));
+        inputField.setStyle("-fx-background-radius: 15; -fx-font-family: 'Comic Sans MS'; -fx-font-weight: 700");
 
-        // Label for error messages
-        Label errorLabel = new Label();
-        errorLabel.setStyle("-fx-text-fill: red;");
+        // Red error label (initially invisible)
+        Label errorLabel = new Label("");
+        errorLabel.setStyle("-fx-text-fill: red; -fx-font-size: 12px; -fx-font-family: 'Comic Sans MS'; -fx-font-weight: 700;");
 
-        // Buttons
-        Button confirmButton = new Button("Confirm");
+        // Cancel and Confirm buttons (inverted positions)
         Button cancelButton = new Button("Cancel");
+        cancelButton.setStyle("-fx-background-radius: 10; -fx-background-color:#676767; -fx-text-fill: white;  -fx-font-size: 14px; -fx-font-family: 'Comic Sans MS'; -fx-font-weight: 700; -fx-padding: 6 12; -fx-border-color: black; -fx-border-radius: 10");
+        cancelButton.setMinWidth(100);
+
+        Button confirmButton = new Button("Confirm");
+        confirmButton.setStyle("-fx-background-radius:10; -fx-background-color:#676767; -fx-text-fill: white;  -fx-font-size: 14px; -fx-font-family: 'Comic Sans MS'; -fx-font-weight: 700; -fx-padding: 6 12; -fx-border-color: black; -fx-border-radius: 10");
+        confirmButton.setMinWidth(100);
+
+        HBox buttonBox = new HBox(40, cancelButton, confirmButton); // Cancel on the left, Confirm on the right
+        buttonBox.setAlignment(Pos.CENTER);
+
+        // VBox layout for the popup
+        VBox popupLayout = new VBox(15, titleLabel, inputField, errorLabel, buttonBox);
+        popupLayout.setAlignment(Pos.CENTER);
+        popupLayout.setStyle("-fx-padding: 20;");
 
         // Store the new file name
         final String[] newFileName = {null};
@@ -1814,14 +1835,15 @@ public void clearTags() {
                         break;
                     }
                 }
-                if (fileNameExists) {
+            if (fileNameExists) {
                 errorLabel.setText("A file with this name already exists.");
                 return;
             }
             newFileName[0] = input; // Save the new file name
             if(newFileName[0] != null) {
                 System.out.println("New file name: " + newFileName[0]);
-                fileEntityServerUtils.renameFileEntity(this.currentNote.getTitle(), selectedFile, newFileName[0]);
+                fileEntityServerUtils.renameFileEntity(this.currentNote.getTitle(), selectedFile, ogInput);
+                System.out.println(ogInput);
                 List<FileEntity> files = this.currentNote.getFileEntityList();
                 for(FileEntity fileEntity : files) {
                     if(fileEntity.getName().equals(selectedFile)) {
@@ -1874,33 +1896,22 @@ public void clearTags() {
             }
         });
 
+
         // Cancel button action
         cancelButton.setOnAction(e -> popupStage.close());
-
-        // Layout
-        VBox layout = new VBox(10);
-        layout.getChildren().addAll(new Label("Rename File:"), inputField, errorLabel, confirmButton, cancelButton);
-        layout.setStyle("-fx-padding: 15;");
-
-        // Scene setup
-        Scene scene = new Scene(layout, 300, 200);
-        popupStage.setScene(scene);
 
         // Explicitly set properties to prevent full-screen behavior
         popupStage.setResizable(false);
         popupStage.setFullScreen(false);
         popupStage.setMaximized(false);
 
-        // macOS-specific: Set the pop-up as a utility window
-        popupStage.initStyle(StageStyle.UTILITY);
-
-        // Ensure it always opens at the center of the screen
-        popupStage.centerOnScreen();
-
-        // Make the pop-up modal (blocks interaction with other windows)
-        popupStage.initModality(Modality.APPLICATION_MODAL);
-
+        Scene popupScene = new Scene(popupLayout, 400, 300);
+        popupStage.setScene(popupScene);
         popupStage.showAndWait();
+
+
+
+
 
     }
 
