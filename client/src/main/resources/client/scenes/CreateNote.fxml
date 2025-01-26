@@ -8,14 +8,14 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="180.0" prefWidth="320.0" stylesheets="@Application.css" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.CreateNote">
+<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="180.0" prefWidth="320.0" stylesheets="@Contrast.css" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="client.scenes.CreateNote">
    <center>
       <BorderPane prefHeight="60.0" prefWidth="110.0" BorderPane.alignment="CENTER" />
    </center>
    <top>
       <BorderPane BorderPane.alignment="CENTER">
          <center>
-            <TextField styleClass="all" fx:id="noteName" prefHeight="30.0" prefWidth="200.0" BorderPane.alignment="CENTER">
+            <TextField id="createNoteField" fx:id="noteName" prefHeight="30.0" prefWidth="200.0" BorderPane.alignment="CENTER">
                <BorderPane.margin>
                   <Insets left="10.0" right="10.0" />
                </BorderPane.margin>
