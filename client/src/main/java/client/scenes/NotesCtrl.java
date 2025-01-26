@@ -902,7 +902,7 @@ public void clearTags() {
             notesList.getItems().addAll(filteredNotes);
 
         } catch (Exception e) {
-            showErrorPopup("Failed to filter notes by tags: " + e.getMessage());
+            showErrorPopup(bundle.getString("popup.errorFilterNotesByTags") + e.getMessage());
         }
     }
 
@@ -1354,7 +1354,7 @@ public void clearTags() {
     @FXML
     public void deleteNote() {
             if (currentNote == null) {
-                showErrorPopup("Please select a note to delete.");
+                showErrorPopup(bundle.getString("popup.errorSelectDelete"));
                 return;
             }
 
@@ -3055,7 +3055,8 @@ public void clearTags() {
                             .findFirst();
 
             if (c.isEmpty()) {
-                showErrorPopup("Note has no matching collection");
+                showErrorPopup(bundle.getString("popup.errorNoMatchingCollection"));
+
                 return;
             }
 
@@ -3076,11 +3077,11 @@ public void clearTags() {
                     .filter(c -> c.getName().equals(newCollName))
                     .findFirst();
         } catch (Exception e) {
-            showErrorPopup("Can't find current collection ("+e.getMessage()+")");
+            showErrorPopup(bundle.getString("popup.errorCurrentCollectionNotFound") + "("+e.getMessage()+")");
         }
 
         if (oldColl == null || oldColl.isEmpty()) {
-            this.showErrorPopup("The selected collection doesn't exist");
+            this.showErrorPopup(bundle.getString("popup.errorCollectionNotExist"));
         }
 
         Optional<Collection> newColl = null;
@@ -3089,11 +3090,11 @@ public void clearTags() {
                     .filter(c -> c.getName().equals(newCollName))
                     .findFirst();
         } catch (Exception e) {
-            showErrorPopup("Failed to load collections ("+e.getMessage()+")");
+            showErrorPopup(bundle.getString("popup.errorLoadCollect") + "("+e.getMessage()+")");
         }
 
         if (newColl == null || newColl.isEmpty()) {
-            this.showErrorPopup("The selected collection doesn't exist");
+            this.showErrorPopup(bundle.getString("popup.errorCollectionNotExist"));
         }
 
         this.nosaving = true;
@@ -3182,7 +3183,7 @@ public void clearTags() {
             }
 
         } catch (Exception e) {
-            showErrorPopup("Failed to filter notes by tags: " + e.getMessage());
+            showErrorPopup(bundle.getString("popup.errorFilterNotesByTags") + e.getMessage());
             throw new RuntimeException(e);
         }
     }
@@ -3256,7 +3257,7 @@ public void clearTags() {
             notesList.getItems().clear();
             notesList.getItems().addAll(filteredNotes);
         } catch (Exception e) {
-            showErrorPopup("Failed to filter notes by tags: " + e.getMessage());
+            showErrorPopup(bundle.getString("popup.errorFilterNotesByTags") + e.getMessage());
         }
     }
 
