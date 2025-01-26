@@ -117,6 +117,7 @@ NetNote presents the following additional functionalities:
 - on the right side of the Tags' Menu, there is the "Clear Tags" button which, as expected, removes all the selected tags and the user is now able to see all notes
 - clearing all tags can also be done manually by deselecting all selected tags
 - in case the user is interested solely about a specific collection, filtering based on tags works only within the desired collection
+**Important mention** : AI was used to complete this functionality. It was used for the filtering (updating and/or removing notes) part of this functionality.
 
 <img alt="node" height="100" src="/csep_pictures/tag_buttons.png" width="300"> 
 <br>
