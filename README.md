@@ -2,6 +2,9 @@
 
 <!-- TOC -->
 * [CSEP Team 16](#csep-team-16)
+    * [Installation and Run](#installation-and-run)
+        * [Clone the Repository](#clone-the-repository)
+        * [Run the project](#run-the-project)
   * [Overview](#overview)
   * [Functionalities](#functionalities)
   * [Additional functionalities](#additional-functionalities)
@@ -19,162 +22,21 @@
   * [Architecture (to be reviewed)](#architecture-to-be-reviewed)
   * [API Documentation (to be filled in)](#api-documentation-to-be-filled-in)
   * [Prerequisites (to be filled in)](#prerequisites-to-be-filled-in)
-  * [Installation and Run](#installation-and-run)
-    * [Clone the Repository](#clone-the-repository)
-    * [Run the project](#run-the-project)
 <!-- TOC -->
-
-## Overview
-
-NetNote is a distributed note-taking application enabling collaborative, real-time note creation and sharing across multiple client instances through a centralized server architecture.
-It also allows tags creation for an easier search of interesting notes, file attachments to enhance the content of notes.
-
-## Functionalities
-1. Basic Requirements
-  1. **Create/Update/Delete Notes**
-     To create a new note click the button "Add" on left panel. Choose the title and press the button "Create". All available notes will be visible on the left panel. To rename and existing note, right click on the selected note and choose another name.
-   <p>
-      <img alt="node" height="300" src="/csep_pictures/create_note.png" width="300">
-      <img alt="node" height="300" src="/csep_pictures/2_create_note.png" width="300">      
-   </p>
-   To update the content of a note, just click on the note you want to edit it and change the content of it the panel "Content" using Markdown formatting. The content will be saved on the server automatically. The changes are reflected in real time. 
-   <p>
-      <img alt="node" height="300" src="/csep_pictures/update_note.png" width="300">  
-      <img alt="node" height="300" src="/csep_pictures/update_note_2.png" width="300">  
-   </p> 
-    To delete a note, select the note and click on "Delete" button.
-   <p>
-      <img alt="node" height="300" src="/csep_pictures/delete_note.png" width="300"> 
-   </p>
-
-   2. **Search Notes**
-      Search functionality uses keywords and filters only the notes with matching titles or content.
-   <p>
-      <img alt="node" height="300" src="/csep_pictures/search_title_content.png" width="300">  
-   </p>
-
-   3. **Change theme** 
-      To improve user experience, the application allows to change the theme for a better readability.
-   <p>
-      <img alt="node" height="300" src="/csep_pictures/switch_theme.png" width="300">
-   </p>     
-
-## Additional functionalities
-NetNote presents the following additional functionalities:
-
-- 4.2 : Multi-Collections
-- 4.3 : Embedded files
-- 4.4 : Interconnected content
-- 4.5 : Automated Change-Syncronization
-- 4.6 : Live Language Switch
-
-#### 4.2 Multi Collections
-- this section refers to the use of "Collections" to arrange and group notes based on their content
-- on the upper right side of the app there is the Collections Button. Pressing the arrow allows the user to see all the created collections
-- to create/delete/modify a collection, the user presses on "Edit collections".
-- <p>
-      <img alt="node" height="200" src="/csep_pictures/collections_button.png" width="300">  
-      <img alt="node" height="300" src="/csep_pictures/edit_button.png" width="300">  
-   </p> 
-
-- Once pressed, the user now has a few options:
-  - make a new collection (types in a new title in the title field then presses the "+" button on the left)
-  - delete a collection (selects a collection and presses "-" on the left side)
-  - edit a collection's name (selects the collection, types in the new title and then presses "Save")
-  - make a collection default * (selects a collection and presses "Make default")
-  * at all times there is a single default collection and notes are stored in that collection if they are not added to a specific collection
-  <p>
-      <img alt="node" height="245" src="/csep_pictures/edit_popup.png" width="300">
-   </p>
-#### 4.3 Embedded Files
-- the user can add files from his computer into the content of the note
-- they can do this by pressing the paperclip button
-<p>
-      <img alt="node" height="100" src="/csep_pictures/add_file_button.png" width="400">
-   </p>
-
-#### 4.4 Interconnected content
-- this section refers to the use of "Tags" inside a note
-- a tag is a word preceded by "#" and it is used, alongside collections, to group notes that adress similar subjects
-- once a tag is added to a note, it is automatically and dinamically added to the Tags' Menu, located in the upper-left part of the app's interface, under the name of "Filter by Tags"
-- the user is able to select multiple tags at the same time to filter notes
-- on the right side of the Tags' Menu, there is the "Clear Tags" button which, as expected, removes all the selected tags and the user is now able to see all notes
-- clearing all tags can also be done manually by deselecting all selected tags
-- in case the user is interested solely about a specific collection, filtering based on tags works only within the desired collection
-
-
-<p>
-      <img alt="node" height="100" src="/csep_pictures/tag_buttons.png" width="300">
-      <img alt="node" height="200" src="/csep_pictures/filter_tags1.png" width="300"> 
-      <img alt="node" height="180" src="/csep_pictures/filtered_notes.png" width="300">
-   </p>
-
-#### 4.5 Automated Change Syncronization
-- Added message handling for different note operations (create/update/delete/sync)
-- Implemented real-time updates using WebSocket messages
-- Added support for different message types
-
-#### 4.6 Live Language Selection
-- NetNote supports 4 languages: English, German, Polish and Dutch
-- the Language button is situated in the upper cetral part of the app's interface
-- the button is not called explicitely "Language", instead it shows at all times the appropriate flag for the selected language
-- the contents and the name of notes are not translated, but the general interface is (e.g. "Search" and "Show errors" buttons and default text)
-- language can be switched at any point while using the app
-
-  <p>
-      <img alt="node" height="100" src="/csep_pictures/dutch_language.png" width="300">
-      <img alt="node" height="100" src="/csep_pictures/polish_language.png" width="300">      
-   </p>
-## Meaningful extensions
-
-The following sections detail what we implemented as part of the meaningful additions for the 3 extensions we worked on
-
-#### 4.2 Multi Collections
-
-#### 4.3 Embedded Files
-
-#### 4.4 Interconnected content
-- the user can individually deselect unwanted tags instead of clearing them all at the same time
-
-#### 4.5 Automated Change Syncronization
-
-#### 4.6 Live Language Selection
-- the user can download the added files from a note
-
-
-## Architecture (to be reviewed)
-- Spring Boot to build the backend application
-- Java FX to build the graphical user interfaces
-- Client/Server communication is performed via HTTP and JSON through REST or websockets.
-- Client/Server have shared data structures and use Jackson for automated object-mapping to/from JSON.
-- It allows concurrent connection to server for at least 10 clients
-
-## API Documentation (to be filled in)
-- Endpoint descriptions
-- Request/response formats
-- Authentication mechanisms
-
-## Technology Stack
-
-- Java 23
-- JavaFX
-- Jersey REST Client
-- WebSocket Support
-- Dependency Injection
-
-## Key Dependencies
-
-- Markdown Processing: FlexMark, CommonMark
-- HTTP Client: Apache HttpComponents
-- JSON Processing: Jackson
-- Testing: JUnit, Mockito
-- WebSocket: Java-WebSocket, Apache Tomcat
 
 
 ## Installation and Run
 
 ### Clone the Repository
-TO add the command
+
+Clone with SSH
+
+    git@gitlab.ewi.tudelft.nl:cse1105/2024-2025/teams/csep-team-16.git
+
+Clone with HTTPS
+
+    https://gitlab.ewi.tudelft.nl/cse1105/2024-2025/teams/csep-team-16.git
+
 
 
 ### Run the project
@@ -216,3 +78,154 @@ to the `lib`(!) directory (not just the directory that you unzipped)...
 
 *Tip:* Double-check that the path is correct. If you receive abstract error messages, like `Module javafx.web not found`
 or a segmentation fault, you are likely not pointing to the right folder
+
+## Overview
+
+NetNote Overview
+NetNote is a distributed, client-server note-taking application enabling 
+users to organize, sync, and manage their notes across multiple devices. 
+Users can host notes on decentralized servers, organize them in collections,
+write and render Markdown with real-time updates, and embed media.
+Features include note filtering via tags, internal linking,
+automated change synchronization using WebSockets, multi-language support,
+and user-friendly collection management. 
+
+## Functionalities
+###  Basic Requirements
+####  1.1 **Create/Update/Delete Notes**
+To create a new note, click the `Add` button on the left panel.
+Choose a title, then press the `Create` button. 
+All available notes will be displayed on the left panel. 
+
+To rename an existing note, `right-click` on the selected note,
+choose a new name OR change the title in the title field,
+and press `Enter`.
+   <p></p>
+  To modify the content of a note, click on the note you wish to edit 
+and begin typing.The content will be saved automatically on the server.
+Changes are shown in real time with Markdown rendering.
+   <p></p>
+
+To delete  a note, select it from the list and click the `Delete` button.
+   
+<p></p>
+
+####  2. **Search Notes**
+Search functionality uses keywords and filters the notes with matching 
+titles or content.
+   
+<p></p>
+
+#### 3. **Change theme** 
+   To improve user experience, the application allows to change the theme for a better readability.
+   <p></p>     
+
+## Additional functionalities
+NetNote presents the following additional functionalities:
+
+- 4.2 : Multi-Collections
+- 4.3 : Embedded files
+- 4.4 : Interconnected content
+- 4.5 : Automated Change-Syncronization
+- 4.6 : Live Language Switch
+
+#### 4.2 Multi Collections
+##### This section discusses the use of "Collections" for organizing and grouping notes.
+
+- In the upper right corner of the app, there is a `Collections` combobox. Clicking the arrow allows users to view all created collections.
+
+  - Choosing a specific collection will filter the notes associated with that collection.
+  - Selecting "All" will display all the notes that the user has access to.
+  - If the user creates a note while a specific collection is selected, that note will belong to that collection.
+  - To change a note's collection, the user can select a collection from the combobox located near the title field of the note.
+
+
+- To create, delete, or modify a collection, users can click on `Edit Collections`.
+
+    <p></p> 
+
+
+- Once pressed, the user now has a few options:
+  - make a new collection (types in a new title in the title field then presses the `+` button on the left)
+  - delete a collection (selects a collection and presses `-` on the left side)
+  - edit a collection's name (selects the collection, types in the new title and then presses `Save`)
+  - make a collection default * (selects a collection and presses `Make default`)
+  * at all times there is a single default collection and notes are stored in that collection if they are not added to a specific collection
+  <p> </p>
+#### 4.3 Embedded Files
+- the user can add files from his computer into the content of the note
+- they can do this by pressing the paperclip button
+<p> </p>
+
+#### 4.4 Interconnected content
+- this section refers to the use of "Tags" inside a note
+- a tag is a word preceded by "#" and it is used, alongside collections, to group notes that adress similar subjects
+- once a tag is added to a note, it is automatically and dinamically added to the Tags' Menu, located in the upper-left part of the app's interface, under the name of "Filter by Tags"
+- the user is able to select multiple tags at the same time to filter notes
+- on the right side of the Tags' Menu, there is the "Clear Tags" button which, as expected, removes all the selected tags and the user is now able to see all notes
+- clearing all tags can also be done manually by deselecting all selected tags
+- in case the user is interested solely about a specific collection, filtering based on tags works only within the desired collection
+
+
+<p></p>
+
+#### 4.5 Automated Change Syncronization
+- Added message handling for different note operations (create/update/delete/sync)
+- Implemented real-time updates using WebSocket messages
+- Added support for different message types
+
+#### 4.6 Live Language Selection
+- NetNote supports 4 languages: English, German, Polish and Dutch
+- the Language button is situated in the upper cetral part of the app's interface
+- the button is not called explicitely "Language", instead it shows at all times the appropriate flag for the selected language
+- the contents and the name of notes are not translated, but the general interface is (e.g. "Search" and "Show errors" buttons and default text)
+- language can be switched at any point while using the app
+
+  <p>
+  </p>
+## Meaningful extensions
+
+The following sections detail what we implemented as part of the meaningful additions.
+
+#### 4.2 Multi Collections
+- Drag and drop functionality for rearranging collections in the collection list
+- Informational pop-ups that notify the user if any conditions are not respected(title duplication, deleting the default collection, trying to delete a collection that contains notes, server availability).
+
+#### 4.3 Embedded Files
+
+#### 4.4 Interconnected content
+- the user can individually deselect unwanted tags instead of clearing them all at the same time
+
+#### 4.5 Automated Change Syncronization
+
+#### 4.6 Live Language Selection
+- the user can download the added files from a note
+
+
+## Architecture 
+- Spring Boot to build the backend application
+- Java FX to build the graphical user interfaces
+- Client/Server communication is performed via HTTP and JSON through REST or websockets.
+- Client/Server have shared data structures and use Jackson for automated object-mapping to/from JSON.
+- It allows concurrent connection to server for at least 10 clients
+
+## API Documentation 
+- Endpoint descriptions
+- Request/response formats
+- Authentication mechanisms
+
+## Technology Stack
+
+- Java 23
+- JavaFX
+- Jersey REST Client
+- WebSocket Support
+- Dependency Injection
+
+## Key Dependencies
+
+- Markdown Processing: FlexMark, CommonMark
+- HTTP Client: Apache HttpComponents
+- JSON Processing: Jackson
+- Testing: JUnit, Mockito
+- WebSocket: Java-WebSocket, Apache Tomcat
