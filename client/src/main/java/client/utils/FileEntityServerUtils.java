@@ -1,5 +1,6 @@
 package client.utils;
 
+import client.scenes.NotesCtrl;
 import client.services.NoteService;
 import commons.BasicNote;
 import commons.FileEntity;
@@ -18,6 +19,7 @@ import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.prefs.Preferences;
 
 @Singleton
 public class FileEntityServerUtils {
@@ -41,12 +43,8 @@ public class FileEntityServerUtils {
      * @return the address
      */
     public String getServerAddress() {
-        try {
-            return "http://" + InetAddress.getLocalHost().getHostAddress() + ":8080/";
-        } catch (UnknownHostException e) {
-            System.out.println("Unknown host");
-            return "";
-        }
+        Preferences prefs = Preferences.userNodeForPackage(NotesCtrl.class);
+        return "http"+prefs.get("server", "://localhost:8080/");
     }
 
     /**

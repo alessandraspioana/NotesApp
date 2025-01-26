@@ -34,7 +34,7 @@ public class WebSocketHandler extends TextWebSocketHandler {
 
     @Override
     public void handleTextMessage(WebSocketSession session, TextMessage message) throws JsonProcessingException {
-        System.out.println("Message received: " + message.getPayload() + " from session: " + session.getId());
+        //System.out.println("Message received: " + message.getPayload() + " from session: " + session.getId());
         WSMessage m = objectMapper.readValue(message.getPayload(), WSMessage.class);
 
         if (m.type() == 33) {

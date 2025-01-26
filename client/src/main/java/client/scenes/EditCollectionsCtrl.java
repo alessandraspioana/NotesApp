@@ -49,9 +49,6 @@ public class EditCollectionsCtrl {
     private TextField title;
 
     @FXML
-    private TextField server;
-
-    @FXML
     private TextField collection;
 
     @FXML
@@ -199,7 +196,7 @@ public class EditCollectionsCtrl {
     private void createNewCollection() throws Exception {
         // Get inputs from text fields
         String collectionTitle = title.getText();
-        String collectionServer = server.getText();
+        //String collectionServer = server.getText();
         String collectionName = collection.getText();
 
         // Check for an empty title
@@ -213,10 +210,10 @@ public class EditCollectionsCtrl {
             return;
         }
 
-        if(!server.getText().equals("http://localhost:8080")){
+        /*if(!server.getText().equals("http://localhost:8080")){
             notesCtrl.showErrorPopup("Error: Server not reachable!");
             return;
-        }
+        }*/
 
         // Check for duplicate titles using noteService
         List<Collection> existingCollections = noteService.getAllCollections(); // Fetch all collections
@@ -418,7 +415,7 @@ public class EditCollectionsCtrl {
             // Convert the title to lowercase and replace spaces with hyphens
             collection.setText(newValue.toLowerCase().replace(" ", "-"));
             if (!newValue.isEmpty()) {
-                server.setText("http://localhost:8080");
+                //server.setText("http://localhost:8080");
 
                 try {
                     // Check for duplicate titles using noteService
@@ -437,16 +434,16 @@ public class EditCollectionsCtrl {
                 }
             } else {
                 status.setText("");
-                server.setText("");
+                //server.setText("");
             }
 
         });
 
-        server.textProperty().addListener((observable, oldValue, newValue) -> {
+        /*server.textProperty().addListener((observable, oldValue, newValue) -> {
             if(!newValue.equals("http://localhost:8080")){
                 status.setText("server not reachable");
             }
-        });
+        });*/
     }
 
 
@@ -468,7 +465,7 @@ public class EditCollectionsCtrl {
             if (newSelection != null) {
                 // Set the fields with the selected collection's details
                 title.setText(newSelection.getTitle());
-                server.setText("http://localhost:8080");
+                //server.setText("http://localhost:8080");
                 collection.setText(newSelection.getTitle().toLowerCase().replace(" ", "-"));
 
             }

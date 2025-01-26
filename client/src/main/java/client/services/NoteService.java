@@ -4,6 +4,7 @@ package client.services;
 NoteService is for connecting frontend with backend
  */
 
+import client.scenes.NotesCtrl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.inject.ProvidedBy;
 import commons.BasicNote;
@@ -24,6 +25,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.prefs.Preferences;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -39,8 +41,8 @@ import org.springframework.web.socket.WebSocketSession;
 @ClientEndpoint
 public class NoteService {
 
-    private static final String Base_URL = "http://localhost:8080/api/notes";
-    private static final String Collection_URL = "http://localhost:8080/api/collection";
+    private static String Base_URL = "http://localhost:8080/api/notes";
+    private static String Collection_URL = "http://localhost:8080/api/collection";
 
     private HttpClient httpClient = HttpClient.newHttpClient();
     private Session webSocketSession;
@@ -54,6 +56,13 @@ public class NoteService {
     public NoteService(HttpClient httpClient, ObjectMapper objectMapper) {
         this.httpClient = httpClient;
         this.objectMapper = objectMapper;
+        Base_URL = getserver()+"api/notes";
+        Collection_URL = getserver()+"api/collection";
+    }
+
+    private String getserver() {
+        Preferences prefs = Preferences.userNodeForPackage(NotesCtrl.class);
+        return "http"+prefs.get("server", "://localhost:8080/");
     }
 
     //get all notes
@@ -116,7 +125,7 @@ public class NoteService {
         for (FileEntity i : note.getFileEntityList()) {
             String encodedFilename = URLEncoder.encode(i.getName(), StandardCharsets.UTF_8).replaceAll("\\+", "%20");
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("http://localhost:8080/"+"api/files/" + note.getTitle() + "/data/" + encodedFilename))
+                    .uri(URI.create(getserver()+"api/files/" + note.getTitle() + "/data/" + encodedFilename))
                     .DELETE()
                     .build();
             HttpResponse<Void> response = httpClient.send(request, HttpResponse.BodyHandlers.discarding());
@@ -405,6 +414,9 @@ public class NoteService {
 
     // Get the status of a collection
     public String getCollectionStatus(String name)  throws Exception{
+        if (name.isEmpty()) {
+            return "collection name can't be empty";
+        }
         try {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(Collection_URL + "/collections/status"))

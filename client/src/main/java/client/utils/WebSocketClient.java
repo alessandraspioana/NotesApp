@@ -23,7 +23,7 @@ public class WebSocketClient {
 
     @OnMessage
     public void onMessage(String s) {
-        System.out.println("Messages are received: " + s);
+        //System.out.println("Messages are received: " + s);
         listeners.forEach(listeners -> listeners.apply(s));
     }
 
