@@ -3302,6 +3302,7 @@ public void clearTags() {
         contentArea.setText(currentNote.getContent());
         contentArea.setEditable(true);
         titleField.setEditable(false);
+        loadNotesCollectionChangeCombobox();
         showMedia(currentNote);
         updatePreview(currentNote.getContent());
         nosaving = false;
