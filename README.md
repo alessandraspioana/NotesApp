@@ -4,6 +4,7 @@
 * [CSEP Team 16](#csep-team-16)
   * [Overview](#overview)
   * [Functionalities](#functionalities)
+      * [4.1 Basic Requirements](#41-basic-requirements)
   * [Additional functionalities](#additional-functionalities)
       * [4.2 Multi Collections](#42-multi-collections)
       * [4.3 Embedded Files](#43-embedded-files)
@@ -18,7 +19,8 @@
       * [4.6 Live Language Selection](#46-live-language-selection-1)
   * [Architecture (to be reviewed)](#architecture-to-be-reviewed)
   * [API Documentation (to be filled in)](#api-documentation-to-be-filled-in)
-  * [Prerequisites (to be filled in)](#prerequisites-to-be-filled-in)
+  * [Technology Stack](#technology-stack)
+  * [Key Dependencies](#key-dependencies)
   * [Installation and Run](#installation-and-run)
     * [Clone the Repository](#clone-the-repository)
     * [Run the project](#run-the-project)
@@ -30,7 +32,7 @@ NetNote is a distributed note-taking application enabling collaborative, real-ti
 It also allows tags creation for an easier search of interesting notes, file attachments to enhance the content of notes.
 
 ## Functionalities
-1. Basic Requirements
+####  4.1 Basic Requirements
   1. **Create/Update/Delete Notes**
      To create a new note click the button "Add" on left panel. Choose the title and press the button "Create". All available notes will be visible on the left panel. To rename and existing note, right click on the selected note and choose another name.
    <p>
@@ -57,7 +59,21 @@ It also allows tags creation for an easier search of interesting notes, file att
       To improve user experience, the application allows to change the theme for a better readability.
    <p>
       <img alt="node" height="300" src="/csep_pictures/switch_theme.png" width="300">
-   </p>     
+   </p>  
+
+   4. **Shortcuts**
+   
+      To ease scrolling around, the app can be used using a set of shortcuts:
+      - press ESC to set the focus to the searchbar
+      - create new note: Ctrl + N
+      - add media: Ctrl + F
+      - for delete notes, navigate to noteslist and tab, tab ,then enter deletebutton
+      - cycle through available collection: Ctrl + LEFT or RIGHT
+      - go to next/previous note: Ctrl + UP / DOWN 
+      - Searching for a term, opening the second hit, adding text to the note, ending the edit with a new search: ESC -> TYPE -> ENTER -> ESC
+      - Creating a new note, adding a Markdown description and seeing the rendered version: Ctrl + N
+      - Adding a new note Collection: Ctrl + L -> Click edit collection -> type title -> ENTER 
+      - close any popup: ESC
 
 ## Additional functionalities
 NetNote presents the following additional functionalities:
@@ -72,7 +88,7 @@ NetNote presents the following additional functionalities:
 - this section refers to the use of "Collections" to arrange and group notes based on their content
 - on the upper right side of the app there is the Collections Button. Pressing the arrow allows the user to see all the created collections
 - to create/delete/modify a collection, the user presses on "Edit collections".
-- <p>
+   <p>
       <img alt="node" height="200" src="/csep_pictures/collections_button.png" width="300">  
       <img alt="node" height="300" src="/csep_pictures/edit_button.png" width="300">  
    </p> 
@@ -102,12 +118,10 @@ NetNote presents the following additional functionalities:
 - clearing all tags can also be done manually by deselecting all selected tags
 - in case the user is interested solely about a specific collection, filtering based on tags works only within the desired collection
 
-
-<p>
-      <img alt="node" height="100" src="/csep_pictures/tag_buttons.png" width="300">
-      <img alt="node" height="200" src="/csep_pictures/filter_tags1.png" width="300"> 
-      <img alt="node" height="180" src="/csep_pictures/filtered_notes.png" width="300">
-   </p>
+<img alt="node" height="100" src="/csep_pictures/tag_buttons.png" width="300"> 
+<br>
+<img alt="node" height="200" src="/csep_pictures/filter_tags1.png" width="300"> 
+<img alt="node" height="200" src="/csep_pictures/filtered_notes.png" width="340">
 
 #### 4.5 Automated Change Syncronization
 - Added message handling for different note operations (create/update/delete/sync)
@@ -132,6 +146,7 @@ The following sections detail what we implemented as part of the meaningful addi
 #### 4.2 Multi Collections
 
 #### 4.3 Embedded Files
+- the user can download the added files from a note
 
 #### 4.4 Interconnected content
 - the user can individually deselect unwanted tags instead of clearing them all at the same time
@@ -139,10 +154,10 @@ The following sections detail what we implemented as part of the meaningful addi
 #### 4.5 Automated Change Syncronization
 
 #### 4.6 Live Language Selection
-- the user can download the added files from a note
 
 
-## Architecture (to be reviewed)
+
+## Architecture
 - Spring Boot to build the backend application
 - Java FX to build the graphical user interfaces
 - Client/Server communication is performed via HTTP and JSON through REST or websockets.
