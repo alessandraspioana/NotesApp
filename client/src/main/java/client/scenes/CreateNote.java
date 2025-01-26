@@ -129,6 +129,7 @@ public class CreateNote {
     public void initialize() {
         // Pressing 'Enter' in the TextField triggers the Create button
         noteName.setOnAction(event -> create.fire());
+
     }
 
     public void onSaveNote(ActionEvent actionEvent) {

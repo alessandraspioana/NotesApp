@@ -16,6 +16,7 @@ import javafx.application.Platform;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Pos;
@@ -37,10 +38,9 @@ import javafx.scene.paint.Color;
 import javafx.scene.web.WebView;
 
 import javafx.event.ActionEvent;
-import javafx.stage.FileChooser;
-import javafx.stage.Modality;
-import javafx.stage.Stage;
-import javafx.stage.StageStyle;
+
+import javafx.stage.*;
+
 import javafx.util.Duration;
 
 import java.awt.event.ActionListener;
@@ -141,6 +141,8 @@ public class NotesCtrl {
     TextArea errorBox;
 
     public BasicNote currentNote;
+
+    public Collection currentCollection;
 
     @FXML
     public ListView<BasicNote> notesList;
@@ -499,8 +501,9 @@ public class NotesCtrl {
 
         // Initialize vertical and horizontal navigation nodes
         verticalNavigationNodes = List.of(searchBar, collectionsComboBox
-        , notesList, newNote, deleteNote, addMedia, titleField, contentArea);
+                , notesList, newNote, deleteNote, addMedia, titleField, contentArea);
         horizontalNavigationNodes = List.of(newNote, deleteNote);
+
 
         // Add key event handler for navigation
         Platform.runLater(() -> {
@@ -2773,6 +2776,10 @@ public void clearTags() {
         }
     }
 
+    /**
+     * this method is to switch to next/previous note in the list
+     * @param next up or down button
+     */
     private void goToAdjacentNote(boolean next) throws Exception {
         int currentIndex = notesList.getSelectionModel().getSelectedIndex();
         if (currentIndex == -1 || notesList.getItems().isEmpty()) return;
@@ -2789,6 +2796,11 @@ public void clearTags() {
         System.out.println("Navigated to note: " + selectedNote.getTitle());
     }
 
+
+    /**
+     * This method is for fetching all notes of the selected collections
+     * when cycling through different collections.
+     */
     private void fetchCollections() {
         try {
             collections = noteService.getAllCollections().stream()
@@ -2806,6 +2818,10 @@ public void clearTags() {
         }
     }
 
+    /**
+     * this method is to cycle through available collections
+     * @param previous left or right button
+     */
     private void cycleToNextCollection(boolean previous) {
         if (collections == null || collections.isEmpty()) {
             System.out.println("No collections available to cycle.");
@@ -2893,6 +2909,10 @@ public void clearTags() {
         });
     }
 
+    /**
+     * this method is for update collections in collectionsCombobox when cycling to
+     * a different collection.
+     */
     private void updateCollectionsInUI() {
         if (collectionsList == null) {
             System.err.println("Error: collectionList is not initialized. Check FXML binding.");
@@ -2919,7 +2939,9 @@ public void clearTags() {
         }
     }
 
-    // Utility method to get the currently focused node
+    /**
+     * Utility method to get the currently focused node.
+     */
     private Node getFocusedNode() {
         return verticalNavigationNodes.stream()
                 .filter(Node::isFocused)
@@ -2927,7 +2949,12 @@ public void clearTags() {
                 .orElse(null);
     }
 
-    // Navigation handler for keyboard
+    /**
+     * this method is for keyboard navigation by Up or Down.
+     * when focus is in content area, the navigation is disabled
+     * so that editing in note can use up, down, left, right.
+     * @param event pressing Up or Down
+     */
     private void handleKeyboardNavigation(KeyEvent event) {
         Node focusedNode = getFocusedNode();
 
@@ -2942,15 +2969,13 @@ public void clearTags() {
         } else if (event.getCode() == KeyCode.DOWN) {
             moveFocusVertically(1);
             event.consume();
-        } else if (event.getCode() == KeyCode.LEFT) {
-            moveFocusHorizontally(-1);
-            event.consume();
-        } else if (event.getCode() == KeyCode.RIGHT) {
-            moveFocusHorizontally(1);
-            event.consume();
         }
     }
 
+    /**
+     * this method handles moving focus vertically.
+     * @param direction press up or down
+     */
     private void moveFocusVertically(int direction) {
         Node focusedNode = getFocusedNode();
         int currentIndex = verticalNavigationNodes.indexOf(focusedNode);
@@ -2969,6 +2994,11 @@ public void clearTags() {
         }
     }
 
+    /**
+     * this method sets the logic of navigation when collectionsCombobox is opened.
+     * users can choose different collection by up or down and select it by
+     * pressing enter.
+     */
     private void setupCollectionsComboBoxNavigation() {
         collectionsComboBox.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ENTER) {
@@ -3015,6 +3045,10 @@ public void clearTags() {
         });
     }
 
+    /**
+     * this method handles opening collection.
+     * @param collectionName the name of collection
+     */
     private void openCollection(String collectionName) {
         try {
             List<BasicNote> notes = noteService.getNotesForCollection(collectionName);

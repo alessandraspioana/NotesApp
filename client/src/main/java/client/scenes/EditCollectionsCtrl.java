@@ -5,12 +5,17 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import commons.BasicNote;
 import commons.Collection;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.stage.Stage;
 import javafx.scene.input.TransferMode;
 import javafx.scene.paint.Color;
 
@@ -54,6 +59,7 @@ public class EditCollectionsCtrl {
 
     private NotesCtrl notesCtrl; // Reference to main controller
     private NoteService noteService;
+    private List<Node> horizontalNavigationNodes;
 
     /**
      * Sets the reference to the main NotesCtrl controller.
@@ -107,7 +113,6 @@ public class EditCollectionsCtrl {
         if (!collectionsList.getItems().isEmpty()) {
             collectionsList.getSelectionModel().selectFirst();
         }
-
 
 
     }
@@ -469,4 +474,5 @@ public class EditCollectionsCtrl {
             }
         });
     }
+
 }
