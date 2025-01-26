@@ -131,9 +131,16 @@ titles or content.
 - To go to next/previous note: `Ctrl + UP / DOWN`
 - To refresh: `Ctrl + H`
 - To add media: `Ctrl + F`
-- To delete notes: the user should first navigate to noteList by `UP / DOWN arrows` , press `Tab`, following another `Tab` then press `Enter`.
+- To delete notes: the user should first navigate to noteList by `UP / DOWN arrows` , press `DOWN arrow`, following another `DOWN arrow` then press `ENTER`.
 
-- To navigate without a mouse: use `UP arrow` or `DOWN arrow` to navigate to any site
+- To navigate without a mouse: use `UP arrow` or `DOWN arrow` to navigate to any part:
+  - Navigation in order:
+  searchBar->languageButton->collectionsComboBox
+  ->tagFilterMenu->clearTagsButton->addMedia
+  ->themeButton->undoButton->notesList->newNote
+  ->deleteNote->titleField->changeCollectionCombobox->contentArea
+
+
 - Searching for a term, opening the second hit, adding text to the note, ending the edit with a new search:
   - Press `ESC` to set the focus to the searchbar
   - Type in the searchbar, then press `ENTER` to search
@@ -142,12 +149,15 @@ titles or content.
 
 
 - Creating a new note, adding a Markdown description and seeing the rendered version: Use `Ctrl + N`
+
+
 - Adding a new note Collection:
 1. Press `Ctrl + L` to open collectionsComboBox
 2. Use `DOWN arrow` to navigate to Edit collection
-3. Click `Edit Collection`
+3. `ENTER` Edit Collection
 4. Type title of collection in title field
 5. Press `ENTER` to save.
+
 Note: when the focus is in the ContentArea, keyboard navigation is disabled for the sake of editing. If user wants to navigate to other sites, press `ESC` to set the focus to the searchbar and then keyboard navigation is enabled.
 
 ## Additional functionalities
