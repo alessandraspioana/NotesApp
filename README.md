@@ -154,11 +154,22 @@ The following sections detail what we implemented as part of the meaningful addi
 - Request/response formats
 - Authentication mechanisms
 
+## Technology Stack
 
-## Prerequisites (to be filled in)
-- Java Development Kit (JDK) version 2.0 or higher
-- Maven
-- OpenJFX SDK
+- Java 23
+- JavaFX
+- Jersey REST Client
+- WebSocket Support
+- Dependency Injection
+
+## Key Dependencies
+
+- Markdown Processing: FlexMark, CommonMark
+- HTTP Client: Apache HttpComponents
+- JSON Processing: Jackson
+- Testing: JUnit, Mockito
+- WebSocket: Java-WebSocket, Apache Tomcat
+
 
 ## Installation and Run
 
