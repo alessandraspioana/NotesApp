@@ -19,7 +19,6 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -31,7 +30,6 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -57,7 +55,8 @@ import java.util.prefs.Preferences;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-
+import javafx.scene.layout.HBox;
+import javafx.geometry.Pos;
 import commons.Collection;
 import org.springframework.data.jpa.repository.query.JSqlParserUtils;
 
@@ -81,19 +80,14 @@ public class NotesCtrl {
     private Preferences prefs = Preferences.userNodeForPackage(NotesCtrl.class);
     private static final String LANGUAGE_KEY = "app_language";
     private ResourceBundle bundle;
-
-
-    /**
-     * A variable that can be used to (temporarily) disable saving
-     */
+    private final TagService tagService;
     public boolean nosaving = false;
-
-    private List<String> collections ;
+    private List<String> collections;
     private int currentCollectionIndex = 0;
-
     private List<Node> verticalNavigationNodes;
     private List<Node> horizontalNavigationNodes;
-    private int highlightedIndex = -1; // Tracks the currently highlighted index
+    private int highlightedIndex = -1;
+
 
     @FXML
     private TextField titleField;
@@ -138,6 +132,9 @@ public class NotesCtrl {
     private Button showErrorsButton;
 
     @FXML
+    private Label addedFilesLabel;
+
+    @FXML
     TextArea errorBox;
 
     public BasicNote currentNote;
@@ -173,6 +170,12 @@ public class NotesCtrl {
      */
     @FXML
     private ComboBox tagFilter;
+
+    /**
+     * The label for filtering by tags.
+     */
+    @FXML
+    private Label tagFilterLabel;
 
     /**
      * The button used to clear tags./
@@ -238,7 +241,6 @@ public class NotesCtrl {
         supportedLanguages.put("de", "Deutsch");
         supportedLanguages.put("pl", "Polski");
     }
-
 
     @Inject
     FileEntityServerUtils fileEntityServerUtils;
@@ -525,16 +527,28 @@ public class NotesCtrl {
 
         // Add listeners for auto-save
         contentArea.textProperty().addListener((observable, oldValue, newValue) -> {
+            if (currentNote != null) {
+            currentNote.setContent(newValue);
+                synchronizationControl.sendNote(currentNote);
             if (currentNote != null && !nosaving) {
             currentNote.setContent(newValue);
                 updatePreview(newValue); // Update Markdown preview
                 debounceSave.playFromStart(); // Trigger auto-save
             }
+        }
         });
 
 
 
-        contentArea.setOnKeyTyped(a -> {if (contentArea.isEditable()) {synchronizationControl.sendNote(currentNote);}});
+
+        contentArea.setOnKeyTyped(a -> {
+            if (contentArea.isEditable()) {
+                synchronizationControl.sendNote(currentNote);
+
+
+            }});
+
+
 
         // Variable to store the initial value when the field is first selected
         String[] initialFocusValue = {null};
@@ -591,6 +605,21 @@ public class NotesCtrl {
 
         // Set up event for clicking "Clear Tags"
         clearTagsButton.setOnAction(event -> clearTags());
+
+        // Initialize Tags filter
+        try {
+            List<String> allTags = new ArrayList<>(noteService.getAllTags());
+            Collections.sort(allTags);
+
+            // Set up event when choosing a tag
+            for(String tag : allTags) {
+                CheckBox checkBox = new CheckBox(tag);
+                checkBox.setOnAction(event -> filterNotesByTags());
+                tagFilter.getItems().add(checkBox);
+            }
+        } catch (Exception e) {
+            showErrorPopup(bundle.getString("popup.errorLoadingTag"));
+        }
 
         // Add a listener to the webview
         webView.getEngine().setOnAlert(event -> {
@@ -740,7 +769,7 @@ public class NotesCtrl {
 
         tagFilterMenu.setOnAction(event -> onTagSelected());
 
-/// ///////////////////
+
         // Initialize Tags filter
         try {
             List<String> allTags = new ArrayList<>(noteService.getAllTags());
@@ -790,6 +819,7 @@ public class NotesCtrl {
         undoForbiddenDelete = false;
     }
 
+
     /**
      * Loads notes into the list view based on the selected collection from the ComboBox.
      * If "All" is selected, all notes are displayed. Otherwise, only notes belonging
@@ -837,7 +867,7 @@ public class NotesCtrl {
             }
         } catch (Exception e) {
             // Display an error popup if notes cannot be loaded
-            showErrorPopup("Error: Could not load notes from server: ");
+            showErrorPopup(bundle.getString("popup.errorLoadingNotesFromServer"));
         }
     }
 
@@ -851,7 +881,6 @@ public class NotesCtrl {
         rerender();
     }
 
-///////////////////////////
     // Method for clearing Tags
 @FXML
 public void clearTags() {
@@ -873,7 +902,7 @@ public void clearTags() {
     }
 }
 
-    /////////////////////
+
 
     public void filterNotesByTags() {
         try {
@@ -911,13 +940,12 @@ public void clearTags() {
             notesList.getItems().addAll(filteredNotes);
 
         } catch (Exception e) {
-            showErrorPopup("Failed to filter notes by tags: " + e.getMessage());
+            showErrorPopup(bundle.getString("popup.errorFilterNotesByTags") + e.getMessage());
         }
     }
 
 
 
-    /////////////////////////
 
     void handleLinkClick(String data) {
         if (data.startsWith("tag:")){
@@ -948,9 +976,9 @@ public void clearTags() {
                     return;
                 }
             }
-            showErrorPopup("Error: No note with title: " + title);
+            showErrorPopup(bundle.getString("popup.errorNoteByTitle") + title);
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to switch to note: ");
+            showErrorPopup(bundle.getString("popup.errorSwitchNote"));
         }
     }
 
@@ -959,7 +987,7 @@ public void clearTags() {
             notesList.getItems().clear();
             notesList.getItems().addAll(noteService.searchNotes("#" + tag));
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to search notes:" + e.getMessage());
+            showErrorPopup(bundle.getString("popup.errorSearchNotes") + e.getMessage());
         }
     }
 
@@ -972,9 +1000,9 @@ public void clearTags() {
                     return;
                 }
             }
-            showErrorPopup("Error: The note '"+noteTitle+"' was not found");
+            showErrorPopup(bundle.getString("popup.errorTitleNotFound1") + noteTitle + bundle.getString("popup.errorTitleNotFound2"));
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to load note");
+            showErrorPopup(bundle.getString("popup.errorLoadingNote"));
         }
 
     }
@@ -1066,6 +1094,15 @@ public void clearTags() {
         if(searchBar.getScene() != null) {
         searchButton.setText(bundle.getString("button.search"));
         searchBar.setPromptText(bundle.getString("search.placeholder"));
+        tagFilter.setPromptText(bundle.getString("tagFilter.placeholder"));
+        clearTagsButton.setText(bundle.getString("button.clearTags"));
+        tagFilterLabel.setText(bundle.getString("label.filterTags"));
+        showErrorsButton.setText(bundle.getString("button.showErrors"));
+        addedFilesLabel.setText(bundle.getString("label.addedFiles"));
+
+
+//        errorPopupMessage.setText(bundle.getString("label.errorPopup"));
+//        informationalPopupMessage.setText(bundle.getString("label.infoPopup"));
 //        showErrorsButton.setText(bundle.getString("button.showErrors"));
 
         Button searchButton = (Button) searchBar.getScene().lookup("#searchButton");
@@ -1265,7 +1302,7 @@ public void clearTags() {
             }
         } catch (Exception e) {
             // Show an error popup in case of failure
-            showErrorPopup("Error: Failed to refresh notes list: ");
+            showErrorPopup(bundle.getString("popup.errorRefreshNotesList"));
         }
     }
 
@@ -1280,50 +1317,36 @@ public void clearTags() {
             notesList.getItems().clear();
             notesList.getItems().addAll(results); // Display search results
             if(results.isEmpty()){
-                showErrorPopup("Error: No results found!");
+                showErrorPopup(bundle.getString("popup.errorNoteEmpty"));
             }
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to search notes: ");
+            showErrorPopup(bundle.getString("popup.errorSearchNotes"));
         }
     }
 
     public void saveNote() {
-        if (this.nosaving)
-            return;
-        if (currentNote == null)
-            return;
+            if (this.nosaving || currentNote == null) return;
 
         BasicNote tmp = new BasicNote();
         tmp.setTo(currentNote);
         undoList.add(tmp);
         undoForbiddenDelete = false;
-
-        try {
-
-            // Update the current note on the server
-            BasicNote updatedNote = noteService.updateNote(currentNote);
-            synchronizationControl.sendNote(currentNote);
-            // Update the Markdown preview
-            updatePreview(currentNote.getContent());
-
-            // Update global tags by scanning all notes
-            tagService.updateGlobalTags(noteService.getAllNotes());
-
-            // Refresh the tags menu
-            populateSelectTagsMenu();
-
-            // Optionally log or silently indicate success
-            System.out.println("Note auto-saved: " + currentNote.getTitle());
-        } catch (Exception e) {
-            showErrorPopup("Error: Failed to auto-save note ");
-            e.printStackTrace();
+            try {
+                BasicNote updatedNote = noteService.updateNote(currentNote);
+                synchronizationControl.sendNote(currentNote);
+                updatePreview(currentNote.getContent());
+                tagService.updateGlobalTags(noteService.getAllNotes());
+                populateSelectTagsMenu();
+            } catch (Exception e) {
+                showErrorPopup(bundle.getString("popup.errorAutoSave"));
+                e.printStackTrace();
+            }
         }
-    }
 
     @FXML
     public void deleteNotePopup() {
         if (currentNote == null) {
-            showErrorPopup("Error: Please select a note to delete");
+            showErrorPopup(bundle.getString("popup.errorSelectDelete"));
             return;
         }
 
@@ -1345,11 +1368,11 @@ public void clearTags() {
 
         } catch (IOException e) {
             // Handle the case where the FXML file could not be loaded
-            showErrorPopup("Error: Error loading FXML file: ");
+            showErrorPopup(bundle.getString("popup.errorLoadingFXML"));
             return;
         } catch (NullPointerException e) {
             // Handle the case where the FXML file could not be found (null resource)
-            showErrorPopup("Error: FXML file not found:");
+            showErrorPopup(bundle.getString("popup.errorNotFound"));
             return;
         }
 
@@ -1359,7 +1382,7 @@ public void clearTags() {
         try {
             stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
         } catch (NullPointerException e) {
-            showErrorPopup("Error: App icon not found:");
+            showErrorPopup(bundle.getString("popup.iconNotFound"));
         }
         stage.setTitle("Delete Note"); // title of the pop-up scene
         stage.setResizable(false); // makes the pop-up window to not change size
@@ -1369,13 +1392,13 @@ public void clearTags() {
         stage.showAndWait(); // waits - takes control of the application until we dismiss it
 
     }
-///   /////////////////////
+
     @FXML
     public void deleteNote() {
-        if (currentNote == null) {
-            showErrorPopup("Please select a note to delete.");
-            return;
-        }
+            if (currentNote == null) {
+                showErrorPopup(bundle.getString("popup.errorSelectDelete"));
+                return;
+            }
 
         try {
             noteService.deleteNote(currentNote); // Delete from backend
@@ -1406,7 +1429,7 @@ public void clearTags() {
             // Optionally show a success popup (commented out as per your original code)
             // showInfoPopup("Success", "Note deleted successfully.");
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to delete note: ");
+            showErrorPopup(bundle.getString("popup.errorDeleteNote"));
         }
     }
 /// ///////////////////
@@ -1455,7 +1478,7 @@ public void clearTags() {
 
                 for(FileEntity file: fileEntityServerUtils.getFilesFromNote(currentNote)){
                     if (file.getName().equals(fileEntity.getName())){
-                        showErrorPopup("Error: File already added to the note!");
+                        showErrorPopup(bundle.getString("popup.errorAlreadyAddedFile"));
                         return;
                     }
                 }
@@ -1539,11 +1562,11 @@ public void clearTags() {
                 }
 
             }catch(OutOfMemoryError e){
-                showErrorPopup("Error: File to size too big!");
-
+                showErrorPopup(bundle.getString("popup.errorFileSize"));
             }
         }else{
-            showErrorPopup("Error: Select or create a note to add files to it!");
+            showErrorPopup(bundle.getString("popup.errorNoSelection"));
+
         }
     }
 
@@ -1576,7 +1599,7 @@ public void clearTags() {
      */
     public void showMedia(BasicNote note) {
         if (note == null) {
-            showErrorPopup("Error: Select or create a note to add media");
+            showErrorPopup(bundle.getString("popup.errorAddMedia"));
             mediaBox.setItems(FXCollections.observableArrayList()); // Clear the list if the note is null or has no media
             return;
         }
@@ -1954,10 +1977,6 @@ public void clearTags() {
         popupStage.setScene(popupScene);
         popupStage.showAndWait();
 
-
-
-
-
     }
 
     public void propertiesFile(String selectedFile) {
@@ -2012,6 +2031,7 @@ public void clearTags() {
 
         // Show the pop-up
         popupStage.showAndWait();
+
     }
 
     public static String getFileExtension(String fileName) {
@@ -2331,11 +2351,11 @@ public void clearTags() {
 
         } catch (IOException e) {
             // Handle the case where the FXML file could not be loaded
-            showErrorPopup("Error: Error Loading FXML file: ");
+            showErrorPopup(bundle.getString("popup.errorLoadingFXML"));
             return;
         } catch (NullPointerException e) {
             // Handle the case where the FXML file could not be found (null resource)
-            showErrorPopup("Error: FXML file not found:");
+            showErrorPopup(bundle.getString("popup.errorNotFound"));
             return;
         }
 
@@ -2345,7 +2365,7 @@ public void clearTags() {
         try {
             stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
         } catch (NullPointerException e) {
-            showErrorPopup("Error: App icon not found:");
+            showErrorPopup(bundle.getString("popup.iconNotFound"));
         }
         stage.setTitle("Create Note"); // title of the pop-up scene
         stage.setResizable(false); // makes the pop-up window to not change size
@@ -2364,13 +2384,13 @@ public void clearTags() {
     public void addNoteToList(BasicNote note) {
         try {
             BasicNote created = noteService.createNote(note);
-            showInformationPopup("Info: Note added successfully!");
+            showInformationPopup(bundle.getString("popup.infoNoteAddedSuccess"));
             notesList.getItems().add(created);
             synchronizationControl.broadcastCreate(created);
             notesList.getSelectionModel().select(note); //Selects the note that was just created
 
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to add note to list");
+            showErrorPopup(bundle.getString("popup.errorAddingNote"));
         }
     }
 
@@ -2441,11 +2461,11 @@ public void clearTags() {
 
             } catch (IOException e) {
                 // Handle the case where the FXML file could not be loaded
-                showErrorPopup("Error: Error Loading FXML file: ");
+                showErrorPopup(bundle.getString("popup.errorLoadingFXML"));
                 return;
             } catch (NullPointerException e) {
                 // Handle the case where the FXML file could not be found (null resource)
-                showErrorPopup("Error: FXML file not found:");
+                showErrorPopup(bundle.getString("popup.errorNotFound"));
                 return;
             }
 
@@ -2455,7 +2475,7 @@ public void clearTags() {
             try {
                 stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("AppLogo.png"))));
             } catch (NullPointerException e) {
-                showErrorPopup("Error: App icon not found:");
+                showErrorPopup(bundle.getString("popup.iconNotFound"));
             }
 
             stage.setTitle("Edit Collections"); // Set the title of the pop-up window
@@ -2639,7 +2659,7 @@ public void clearTags() {
         try {
             noteService.deleteCollection(collection);
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to delete collection from list ");
+            showErrorPopup(bundle.getString("popup.errorDeletingCollect"));
         }
     }
 
@@ -2716,7 +2736,7 @@ public void clearTags() {
 
         dialog.showAndWait().ifPresent(noteName -> {
             if (noteName.trim().isEmpty()) {
-                showErrorPopup("Error: Note name cannot be empty");
+                showErrorPopup(bundle.getString("popup.errorEmptyNoteName"));
                 return;
             }
 
@@ -2740,7 +2760,7 @@ public void clearTags() {
                 Platform.runLater(() -> contentArea.requestFocus());
                 System.out.println("Created a new note: " + savedNote.getTitle());
             } catch (Exception e) {
-                showErrorPopup("Error: Failed to create note ");
+                showErrorPopup(bundle.getString("popup.errorCreateNote"));
             }
         });
     }
@@ -2886,7 +2906,7 @@ public void clearTags() {
 
         dialog.showAndWait().ifPresent(collectionName -> {
             if (collectionName.trim().isEmpty()) {
-                showErrorPopup("Error: Collection name cannot be empty");
+                showErrorPopup(bundle.getString("popup.errorEmptyCollectionName"));
                 return;
             }
 
@@ -2904,7 +2924,7 @@ public void clearTags() {
 
                 System.out.println("Created and saved new collection: " + savedCollection.getTitle());
             } catch (Exception e) {
-                showErrorPopup("Error: Failed to save the collection: ");
+                showErrorPopup(bundle.getString("popup.errorSaveCollect"));
             }
         });
     }
@@ -2915,7 +2935,8 @@ public void clearTags() {
      */
     private void updateCollectionsInUI() {
         if (collectionsList == null) {
-            System.err.println("Error: collectionList is not initialized. Check FXML binding.");
+            System.err.println(bundle.getString("popup.errorCollectNotInitial"));
+
             return;
         }
 
@@ -3056,7 +3077,7 @@ public void clearTags() {
 
             System.out.println("Opened collection: " + collectionName + ", with " + notes.size() + " notes.");
         } catch (Exception e) {
-            showErrorPopup("Error: Failed to load collection: " );
+            showErrorPopup(bundle.getString("popup.errorLoadCollect"));
         }
     }
 
@@ -3074,7 +3095,7 @@ public void clearTags() {
                 notesList.getSelectionModel().selectFirst(); // Automatically select the first note if available
             }
         } catch (Exception e) {
-            showErrorPopup("Error: An error occurred while reloading the notes");
+            showErrorPopup(bundle.getString("popup.errorReloadingNotes"));
             e.printStackTrace();
         }
     }
@@ -3119,7 +3140,8 @@ public void clearTags() {
                             .findFirst();
 
             if (c.isEmpty()) {
-                showErrorPopup("Note has no matching collection");
+                showErrorPopup(bundle.getString("popup.errorNoMatchingCollection"));
+
                 return;
             }
 
@@ -3140,11 +3162,11 @@ public void clearTags() {
                     .filter(c -> c.getName().equals(newCollName))
                     .findFirst();
         } catch (Exception e) {
-            showErrorPopup("Can't find current collection ("+e.getMessage()+")");
+            showErrorPopup(bundle.getString("popup.errorCurrentCollectionNotFound") + "("+e.getMessage()+")");
         }
 
         if (oldColl == null || oldColl.isEmpty()) {
-            this.showErrorPopup("The selected collection doesn't exist");
+            this.showErrorPopup(bundle.getString("popup.errorCollectionNotExist"));
         }
 
         Optional<Collection> newColl = null;
@@ -3153,11 +3175,11 @@ public void clearTags() {
                     .filter(c -> c.getName().equals(newCollName))
                     .findFirst();
         } catch (Exception e) {
-            showErrorPopup("Failed to load collections ("+e.getMessage()+")");
+            showErrorPopup(bundle.getString("popup.errorLoadCollect") + "("+e.getMessage()+")");
         }
 
         if (newColl == null || newColl.isEmpty()) {
-            this.showErrorPopup("The selected collection doesn't exist");
+            this.showErrorPopup(bundle.getString("popup.errorCollectionNotExist"));
         }
 
         this.nosaving = true;
@@ -3172,8 +3194,6 @@ public void clearTags() {
         this.serverUtils = serverUtils;
     }
 
-
-    private final TagService tagService;
 
     public void populateSelectTagsMenu() {
         // Clear existing tags
@@ -3249,7 +3269,7 @@ public void clearTags() {
             }
 
         } catch (Exception e) {
-            showErrorPopup("Failed to filter notes by tags: " + e.getMessage());
+            showErrorPopup(bundle.getString("popup.errorFilterNotesByTags") + e.getMessage());
             throw new RuntimeException(e);
         }
     }
@@ -3271,6 +3291,7 @@ public void clearTags() {
             showMedia(note);
         }
     }
+
 
     private void selectFirstNoteIfAvailable() throws Exception {
         if (!notesList.getItems().isEmpty()) {
@@ -3321,7 +3342,7 @@ public void clearTags() {
             notesList.getItems().clear();
             notesList.getItems().addAll(filteredNotes);
         } catch (Exception e) {
-            showErrorPopup("Failed to filter notes by tags: " + e.getMessage());
+            showErrorPopup(bundle.getString("popup.errorFilterNotesByTags") + e.getMessage());
         }
     }
 
