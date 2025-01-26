@@ -38,7 +38,7 @@ public class TagService {
             }
 
             // Debugging: Log the extracted tags
-            System.out.println("Extracted tags: " + foundTags);
+            //System.out.println("Extracted tags: " + foundTags);
 
             return foundTags;
         } catch (Exception e) {

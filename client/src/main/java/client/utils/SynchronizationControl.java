@@ -16,6 +16,7 @@ import javafx.application.Platform;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.prefs.Preferences;
 
 public class SynchronizationControl {
 
@@ -28,11 +29,13 @@ public class SynchronizationControl {
     public SynchronizationControl() throws URISyntaxException, DeploymentException, IOException {
         this.container = ContainerProvider.getWebSocketContainer();
         this.client = new WebSocketClient();
-        URI uri = new URI("ws://localhost:8080/ws");
+        Preferences prefs = Preferences.userNodeForPackage(NotesCtrl.class);
+        String serveraddress = prefs.get("server", "://localhost:8080/");
+        URI uri = new URI("ws"+serveraddress+"ws");
         container.connectToServer(client, uri);
         client.addMessageHandler(c -> receiveNote(c));
         //System.out.println(this);
-        System.out.println(this);
+        //System.out.println(this);
     }
 
     public void initialize(NotesCtrl notesCtrl) {
@@ -45,14 +48,14 @@ public class SynchronizationControl {
             if (m.type()==0) {
                 BasicNote note = m.note();
                 Platform.runLater(() -> {
+                    notesCtrl.nosaving = true;
                     for (BasicNote i : notesCtrl.notesList.getItems()) {
                         if (i.id == note.id) {
-                            notesCtrl.nosaving = true;
                             notesCtrl.notesList.getItems().set(notesCtrl.notesList.getItems().indexOf(i), note);
                             notesCtrl.rerender();
-                            notesCtrl.nosaving = false;
                         }
                     }
+                    notesCtrl.nosaving = false;
                 });
             } else if (m.type()==1) {
                 BasicNote note = m.note();

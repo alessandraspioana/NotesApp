@@ -166,18 +166,6 @@ public class NotesCtrl {
     private ListView<Collection> collectionsList;
 
     /**
-     * The button used to choose which tag.
-     */
-    @FXML
-    private ComboBox tagFilter;
-
-    /**
-     * The label for filtering by tags.
-     */
-    @FXML
-    private Label tagFilterLabel;
-
-    /**
      * The button used to clear tags./
      */
     @FXML
@@ -615,7 +603,6 @@ public class NotesCtrl {
             for(String tag : allTags) {
                 CheckBox checkBox = new CheckBox(tag);
                 checkBox.setOnAction(event -> filterNotesByTags());
-                tagFilter.getItems().add(checkBox);
             }
         } catch (Exception e) {
             showErrorPopup(bundle.getString("popup.errorLoadingTag"));
@@ -1094,9 +1081,9 @@ public void clearTags() {
         if(searchBar.getScene() != null) {
         searchButton.setText(bundle.getString("button.search"));
         searchBar.setPromptText(bundle.getString("search.placeholder"));
-        tagFilter.setPromptText(bundle.getString("tagFilter.placeholder"));
+        //tagFilter.setPromptText(bundle.getString("tagFilter.placeholder"));
         clearTagsButton.setText(bundle.getString("button.clearTags"));
-        tagFilterLabel.setText(bundle.getString("label.filterTags"));
+        //tagFilterLabel.setText(bundle.getString("label.filterTags"));
         showErrorsButton.setText(bundle.getString("button.showErrors"));
         addedFilesLabel.setText(bundle.getString("label.addedFiles"));
 

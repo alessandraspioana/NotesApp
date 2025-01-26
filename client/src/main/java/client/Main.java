@@ -16,19 +16,29 @@
 package client;
 
 import static com.google.inject.Guice.createInjector;
+import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 
 import java.io.IOException;
+import java.net.ConnectException;
 import java.net.URISyntaxException;
+import java.net.http.HttpClient;
+import java.util.prefs.Preferences;
 
 import client.scenes.MainCtrl;
 import client.scenes.NotesCtrl;
+import client.services.NoteService;
 import client.utils.SynchronizationControl;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.inject.Injector;
 
+import jakarta.ws.rs.ProcessingException;
+import jakarta.ws.rs.client.ClientBuilder;
 import javafx.application.Application;
+import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 
 import client.utils.ServerUtils;
+import org.glassfish.jersey.client.ClientConfig;
 
 public class Main extends Application {
 
@@ -53,6 +63,16 @@ public class Main extends Application {
         }
     }
 
+    public boolean isServerAvailable() {
+        try {
+            NoteService ns = new NoteService(HttpClient.newHttpClient(), new ObjectMapper());
+            ns.getAllNotes();
+        } catch (Exception e) {
+            return false;
+        }
+        return true;
+    }
+
     /**
      * this starts up the stage (JavaFX application)
      * This method is called when the application is launched. It loads the FXML for the notes scene,
@@ -67,9 +87,13 @@ public class Main extends Application {
         var serverUtils = INJECTOR.getInstance(ServerUtils.class);
 
         ///this pops up an error message if the server is not started when the client is trying to be run
-        if(!serverUtils.isServerAvailable()) {
-            var msg = "Server needs to be started before the client, but it does not seem to be available. Shutting down.";
-            System.err.println(msg);
+        if(!isServerAvailable()) {
+            Preferences prefs = Preferences.userNodeForPackage(NotesCtrl.class);
+            String serv = "http"+prefs.get("server", "://localhost:8080/");
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle("Error connecting to server");
+            alert.setContentText("No netnote server available under "+serv);
+            alert.showAndWait();
             return;
         }
 
