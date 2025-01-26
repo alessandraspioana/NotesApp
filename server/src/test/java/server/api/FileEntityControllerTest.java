@@ -184,5 +184,51 @@ public class FileEntityControllerTest {
                 .andExpect(content().bytes("special-content".getBytes()));
     }
 
+    @Test
+    public void testGetFileSuccessWithLongFileName() throws Exception {
+        String longFileName = "this_is_a_very_long_file_name_that_exceeds_typical_length_limits.txt";
+        FileEntity file = new FileEntity(longFileName, "text/plain", "long-content".getBytes(), null);
+        file.noteID = 5L;
+
+        BasicNote mockNote = mock(BasicNote.class);
+        when(noteRepository.findById(5L)).thenReturn(Optional.of(mockNote));
+        when(mockNote.getTitle()).thenReturn("longNote");
+        when(fileEntityRepository.findAll()).thenReturn(List.of(file));
+
+        mockMvc.perform(get("/api/files/longNote/data/" + longFileName))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes("long-content".getBytes()));
+    }
+
+    @Test
+    public void testGetFileSuccessWithSpecialMimeType() throws Exception {
+        FileEntity file = new FileEntity("specialFile", "application/vnd.ms-excel", "excel-content".getBytes(), null);
+        file.noteID = 6L;
+
+        BasicNote mockNote = mock(BasicNote.class);
+        when(noteRepository.findById(6L)).thenReturn(Optional.of(mockNote));
+        when(mockNote.getTitle()).thenReturn("excelNote");
+        when(fileEntityRepository.findAll()).thenReturn(List.of(file));
+
+        mockMvc.perform(get("/api/files/excelNote/data/specialFile"))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes("excel-content".getBytes()));
+    }
+
+    @Test
+    public void testGetFileSuccessWithEmptyContent() throws Exception {
+        FileEntity file = new FileEntity("emptyFile", "text/plain", new byte[0], null);
+        file.noteID = 7L;
+
+        BasicNote mockNote = mock(BasicNote.class);
+        when(noteRepository.findById(7L)).thenReturn(Optional.of(mockNote));
+        when(mockNote.getTitle()).thenReturn("emptyNote");
+        when(fileEntityRepository.findAll()).thenReturn(List.of(file));
+
+        mockMvc.perform(get("/api/files/emptyNote/data/emptyFile"))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(new byte[0]));
+    }
+
 }
 
